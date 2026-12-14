@@ -17,7 +17,8 @@ lb config noauto \
   --iso-volume "MADZ_OS" \
   --image-name "madz-os" \
   --memtest none \
-  --bootappend-live "boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8" \
+  --bootappend-live "boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8 persistence persistence-label=persistence" \
+  --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal persistence persistence-label=persistence" \
   --apt-recommends true \
   --security true \
   --updates true \

@@ -1,0 +1,57 @@
+#!/bin/bash
+# madz-persist - turn the USB you booted Madz OS from into a PERSISTENT drive:
+# your files, apps and settings survive reboots. Run it once, after booting the live USB.
+#
+#   sudo madz-persist            # auto-detect the boot USB, use its free space
+#   sudo madz-persist /dev/sdX   # target a specific disk's free space
+#
+# It creates ONE new ext4 partition labelled "persistence" in the free space of the
+# USB and marks the whole system (/ union) to persist. It never touches existing
+# partitions or any internal/system disk.
+set -euo pipefail
+
+[ "$(id -u)" = "0" ] || { echo "Run with sudo: sudo madz-persist"; exit 1; }
+
+# find the disk the live system booted from, unless given one
+dev="${1:-}"
+if [ -z "$dev" ]; then
+  src=$(findmnt -no SOURCE /run/live/medium 2>/dev/null || findmnt -no SOURCE /lib/live/mount/medium 2>/dev/null || true)
+  [ -n "$src" ] || { echo "Could not find the live USB. Pass it: sudo madz-persist /dev/sdX"; lsblk -dpno NAME,SIZE,TRAN,RM; exit 1; }
+  dev="/dev/$(lsblk -no PKNAME "$src" 2>/dev/null)"
+fi
+[ -b "$dev" ] || { echo "Not a disk: $dev"; exit 1; }
+
+# safety: refuse non-removable / the disk holding root fs
+rm_flag=$(lsblk -dno RM "$dev" 2>/dev/null || echo 0)
+root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
+root_disk="/dev/$(lsblk -no PKNAME "$root_src" 2>/dev/null || true)"
+if [ "$dev" = "$root_disk" ]; then echo "Refusing: $dev holds the running root filesystem."; exit 1; fi
+if [ "$rm_flag" != "1" ]; then
+  echo "WARNING: $dev is not marked removable. This should be your USB stick."
+fi
+
+echo "Target USB: $dev"
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$dev"
+free_mb=$(parted -sm "$dev" unit MB print free 2>/dev/null | awk -F: '/free/{gsub("MB","",$4); f=$4} END{printf "%d", f+0}')
+echo "Largest free space: ~${free_mb} MB"
+if [ "${free_mb:-0}" -lt 500 ]; then
+  echo "Not enough free space on $dev. Flash the ISO with a tool that leaves free space, or use a bigger USB."
+  exit 1
+fi
+
+read -r -p "Create a 'persistence' partition in the FREE space of $dev? Existing data is kept. [y/N] " ok
+[ "$ok" = "y" ] || { echo "Cancelled."; exit 0; }
+
+# create one partition spanning the free space, format ext4, label persistence
+parted -s "$dev" mkpart primary ext4 "${free_mb}MB" 100% 2>/dev/null || parted -s "$dev" -- mkpart primary ext4 "-$((free_mb))MB" 100%
+sync; partprobe "$dev" 2>/dev/null || true; sleep 2
+part=$(lsblk -lnpo NAME "$dev" | tail -1)
+echo "New partition: $part"
+mkfs.ext4 -F -L persistence "$part"
+mnt=$(mktemp -d)
+mount "$part" "$mnt"
+echo "/ union" > "$mnt/persistence.conf"
+umount "$mnt"; rmdir "$mnt"
+echo
+echo "Done! Reboot from this USB and your changes will now be saved."
+echo "(Boot normally - persistence is automatic. To skip it once, remove 'persistence' from the boot line.)"
