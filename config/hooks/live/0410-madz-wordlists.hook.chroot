@@ -1,0 +1,20 @@
+#!/bin/sh
+# Provide the familiar /usr/share/wordlists/ paths that pentest tools expect.
+# Debian has no "wordlists" package, so build them from dirb's lists (installed).
+set -e
+mkdir -p /usr/share/wordlists
+if [ -d /usr/share/dirb/wordlists ]; then
+  [ -e /usr/share/wordlists/common.txt ] || ln -sf /usr/share/dirb/wordlists/common.txt /usr/share/wordlists/common.txt
+  [ -e /usr/share/wordlists/big.txt ]    || ln -sf /usr/share/dirb/wordlists/big.txt    /usr/share/wordlists/big.txt
+  # rockyou is not shipped by Debian; default to dirb's big list so commands work.
+  # Replace with the real rockyou.txt any time to get the full list.
+  [ -e /usr/share/wordlists/rockyou.txt ] || ln -sf /usr/share/dirb/wordlists/big.txt /usr/share/wordlists/rockyou.txt
+fi
+cat > /usr/share/wordlists/README.txt <<'TXT'
+Madz OS wordlists
+- common.txt / big.txt -> from dirb (directory/file brute forcing)
+- rockyou.txt -> defaults to big.txt. For the full classic rockyou list:
+    sudo curl -L -o /usr/share/wordlists/rockyou.txt \
+      https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt
+TXT
+exit 0
