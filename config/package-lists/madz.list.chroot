@@ -136,7 +136,6 @@ arp-scan
 netdiscover
 hping3
 bettercap
-mitmproxy
 sslscan
 testssl.sh
 sqlmap
@@ -145,7 +144,6 @@ gobuster
 ffuf
 dirb
 wfuzz
-wapiti
 hydra
 medusa
 ncrack

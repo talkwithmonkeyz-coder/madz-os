@@ -39,7 +39,7 @@ jobs:
         run: |
           sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           apt-get update -q
-          missing=$(grep -vE '^\s*(#|$)' config/package-lists/*.list.chroot | xargs -n1 sh -c 'apt-cache show "$0" >/dev/null 2>&1 || echo "$0"')
+          missing=$(grep -vE '^\s*(#|$)' config/package-lists/*.list.chroot | xargs -n1 sh -c 'apt-cache policy "$0" 2>/dev/null | grep -q "Candidate: [^(]" || echo "$0"')
           if [ -n "$missing" ]; then echo "::error::Packages not in Debian trixie: $missing"; exit 1; fi
       - name: Build ISO
         run: |
