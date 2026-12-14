@@ -1,0 +1,11 @@
+[Unit]
+Description=Madz Remote - phone control dashboard
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/lib/madz/remote_server.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -31,3 +31,8 @@ ButtonsOnRight=
 
 [TabBox]
 LayoutName=thumbnail_grid
+
+[NightColor]
+Active=true
+Mode=Location
+NightTemperature=4500

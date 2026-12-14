@@ -1,3 +1,7 @@
 [Mouse]
 cursorTheme=WhiteSur-cursors
 cursorSize=24
+
+[Libinput][touchpad]
+TapToClick=true
+NaturalScroll=true

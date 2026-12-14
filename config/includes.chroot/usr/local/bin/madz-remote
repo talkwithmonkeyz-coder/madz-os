@@ -1,0 +1,3 @@
+#!/bin/sh
+# Madz Remote: control this PC from your phone's browser (Android & iOS).
+exec python3 /usr/lib/madz/remote_server.py "$@"

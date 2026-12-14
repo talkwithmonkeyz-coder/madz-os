@@ -93,6 +93,13 @@ irqbalance
 zstd
 profile-sync-daemon
 
+# ---- Mobile control + phone link ----
+qrencode
+brightnessctl
+wireplumber
+kdeconnect
+sshfs
+
 # ---- Everyday apps (Windows-style "out of the box" set) ----
 # Office & documents
 libreoffice-writer
@@ -106,7 +113,6 @@ cups
 # Internet & communication
 thunderbird
 qbittorrent
-kdeconnect
 # Media
 vlc
 haruna

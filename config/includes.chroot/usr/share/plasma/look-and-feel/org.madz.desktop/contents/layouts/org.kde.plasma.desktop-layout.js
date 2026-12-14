@@ -65,6 +65,7 @@ tasks.writeConfig("launchers", [
     "applications:thunderbird.desktop",
     "applications:org.kde.haruna.desktop",
     "applications:org.wireshark.Wireshark.desktop",
+    "applications:madz-remote.desktop",
     "applications:org.kde.discover.desktop",
     "applications:systemsettings.desktop"
 ]);
