@@ -28,13 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: debian:trixie
-      options: --privileged -v /usr/share/dotnet:/host/dotnet -v /usr/local/lib/android:/host/android -v /opt/hostedtoolcache:/host/toolcache -v /usr/local/.ghcup:/host/ghcup
+      options: --privileged
     steps:
-      - name: Free runner disk space (KDE live image needs ~15 GB)
-        run: |
-          df -h /
-          rm -rf /host/dotnet/* /host/android/* /host/toolcache/* /host/ghcup/* || true
-          df -h /
       - uses: actions/checkout@v4
       - name: Install live-build
         run: |
