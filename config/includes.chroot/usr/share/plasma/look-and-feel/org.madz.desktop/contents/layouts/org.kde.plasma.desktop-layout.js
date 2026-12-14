@@ -40,4 +40,4 @@ tasks.writeConfig("launchers", [
     "applications:org.kde.kate.desktop",
     "applications:org.kde.discover.desktop",
     "applications:systemsettings.desktop"
-].join(","));
+]);
