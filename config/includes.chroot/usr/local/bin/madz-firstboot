@@ -8,6 +8,8 @@ mkdir -p "$STATE"
 # Never run in the live session (would download GBs into RAM).
 grep -q 'boot=live' /proc/cmdline && exit 0
 
+rm -f /home/*/Desktop/install-madz.desktop /root/Desktop/install-madz.desktop 2>/dev/null || true
+
 ram_gb=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 / 1024 ))
 if   [ "$ram_gb" -ge 30 ]; then chat=qwen3:14b;  code=qwen2.5-coder:14b
 elif [ "$ram_gb" -ge 14 ]; then chat=qwen3:8b;   code=qwen2.5-coder:7b

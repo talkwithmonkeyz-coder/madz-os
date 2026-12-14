@@ -1,51 +1,35 @@
 #!/bin/sh
-# "Madz Glass" look: macOS-style glass theme assets (WhiteSur for KDE: translucent Plasma
-# theme, traffic-light window buttons, Kvantum style, icons, cursors). Only theme files
-# (SVG/PNG/config) are copied from pinned upstream tags; no upstream scripts are run.
+# "Madz Glass" look: assemble the macOS-style WhiteSur window decoration (Aurorae),
+# Plasma desktop theme, Kvantum app style, colour scheme and cursors from pinned
+# upstream theme files. No upstream scripts are run (we mirror what install.sh copies).
 set -u
-# Aurorae (the engine for SVG window decorations) was split out of KWin in Plasma 6;
-# install whichever package provides it in this Debian release.
-apt-cache search aurorae || true
-for pkg in aurorae kwin-decoration-aurorae kwin-aurorae plasma-aurorae; do
-  apt-get install -y --no-install-recommends "$pkg" >/dev/null 2>&1 && { echo "Aurorae: $pkg"; break; }
-done
-find / -xdev -path /proc -prune -o -name '*aurorae*' -print 2>/dev/null | grep -E '\.so|qml' | head -5
-T=$(mktemp -d)
-cd "$T" || exit 0
-get() { git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" "https://github.com/vinceliuice/$1.git" "$1"; }
+T=$(mktemp -d); cd "$T" || exit 0
+git -c advice.detachedHead=false clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git ws || { echo "W: clone failed"; exit 0; }
+S=ws
 
-if get WhiteSur-kde master; then
-  K=WhiteSur-kde
-  mkdir -p /usr/share/aurorae/themes /usr/share/plasma/desktoptheme /usr/share/color-schemes /usr/share/Kvantum
-  # Window decorations (Aurorae): every theme dir that has a decoration.svg
-  find "$K" -name decoration.svg -path '*aurorae*' | while read -r f; do
-    d=$(dirname "$f"); cp -r "$d" "/usr/share/aurorae/themes/$(basename "$d")"; done
-  [ -d "$K/plasma/desktoptheme/WhiteSur-dark" ] && cp -r "$K/plasma/desktoptheme/WhiteSur-dark" /usr/share/plasma/desktoptheme/
-  find "$K" -name '*.colors' -exec cp {} /usr/share/color-schemes/ \;
-  # Kvantum: one folder per .kvconfig (Kvantum looks up <name>/<name>.kvconfig)
-  find "$K" -name '*.kvconfig' -path '*Kvantum*' | while read -r f; do
-    n=$(basename "$f" .kvconfig); mkdir -p "/usr/share/Kvantum/$n"
-    cp "$f" "/usr/share/Kvantum/$n/"; [ -f "$(dirname "$f")/$n.svg" ] && cp "$(dirname "$f")/$n.svg" "/usr/share/Kvantum/$n/"
-  done
+# --- Aurorae window decoration: WhiteSur-dark (round, blurred) ----------------
+A=/usr/share/aurorae/themes/WhiteSur-dark
+if [ -d "$S/aurorae/main/WhiteSur-dark" ]; then
+  rm -rf "$A"; mkdir -p "$A"
+  cp -r "$S/aurorae/main/WhiteSur-dark/." "$A/"                 # decoration.svg
+  cp "$S/aurorae/common/assets-dark/"*.svg "$A/" 2>/dev/null   # titlebar button assets
+  cp "$S/aurorae/metadata.desktop" "$S/aurorae/metadata.json" "$A/" 2>/dev/null
+  cp "$S/aurorae/main/WhiteSur-darkrc" "$A/WhiteSur-darkrc" 2>/dev/null
+  sed -i 's/WhiteSur/WhiteSur-dark/g' "$A/metadata.desktop" "$A/metadata.json" 2>/dev/null
 fi
-# Point the defaults at whatever dark variants were installed
-A=/usr/share/aurorae/themes
-ls -1 "$A" 2>/dev/null
-deco=""
-for c in WhiteSur-dark WhiteSur-dark-round WhiteSur-dark-sharp; do [ -f "$A/$c/decoration.svg" ] && { deco=$c; break; }; done
-[ -z "$deco" ] && deco=$(find "$A" -mindepth 1 -maxdepth 1 -iname '*whitesur*dark*' ! -name '*_x*' -printf '%f\n' 2>/dev/null | head -1)
-[ -n "$deco" ] && sed -i "s|^theme=__aurorae__svg__.*|theme=__aurorae__svg__$deco|" /etc/xdg/kwinrc
-kv=$(find /usr/share/Kvantum -mindepth 1 -maxdepth 1 -iname '*whitesur*' -printf '%f\n' 2>/dev/null | grep -i dark | grep -iv solid | head -1)
-[ -n "$kv" ] && printf '[General]\ntheme=%s\n' "$kv" > /etc/xdg/Kvantum/kvantum.kvconfig
-col=$(find /usr/share/color-schemes -mindepth 1 -maxdepth 1 -iname '*whitesur*' -printf '%f\n' 2>/dev/null | grep -i dark | head -1)
-[ -n "$col" ] && sed -i "s|^ColorScheme=.*|ColorScheme=${col%.colors}|" /etc/xdg/kdeglobals
-LNF=/usr/share/plasma/look-and-feel/org.madz.desktop/contents/defaults
-[ -n "$deco" ] && sed -i "s|^theme=__aurorae__svg__.*|theme=__aurorae__svg__$deco|" "$LNF"
-[ -n "$col" ] && sed -i "s|^ColorScheme=.*|ColorScheme=${col%.colors}|" "$LNF"
-echo "Madz Glass: decoration=$deco kvantum=$kv colors=$col"
-if get WhiteSur-cursors master; then
-  cp -r WhiteSur-cursors/dist /usr/share/icons/WhiteSur-cursors 2>/dev/null
+
+# --- Plasma desktop theme, colour scheme, Kvantum, cursors -------------------
+mkdir -p /usr/share/plasma/desktoptheme /usr/share/color-schemes /usr/share/Kvantum
+[ -d "$S/plasma/desktoptheme/WhiteSur-dark" ] && cp -r "$S/plasma/desktoptheme/WhiteSur-dark" /usr/share/plasma/desktoptheme/
+find "$S" -name '*.colors' -exec cp {} /usr/share/color-schemes/ \;
+for d in "$S"/Kvantum/WhiteSur*; do [ -d "$d" ] && cp -r "$d" /usr/share/Kvantum/; done
+
+T2=$(mktemp -d)
+if git -c advice.detachedHead=false clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git "$T2/c"; then
+  [ -d "$T2/c/dist" ] && cp -r "$T2/c/dist" /usr/share/icons/WhiteSur-cursors
 fi
-ls /usr/share/aurorae/themes /usr/share/plasma/desktoptheme /usr/share/Kvantum /usr/share/icons 2>/dev/null
-cd / && rm -rf "$T"
+
+echo "Madz Glass installed: decoration=$([ -f "$A/decoration.svg" ] && echo WhiteSur-dark || echo MISSING)"
+ls /usr/share/aurorae/themes 2>/dev/null
+cd /; rm -rf "$T" "$T2"
 exit 0

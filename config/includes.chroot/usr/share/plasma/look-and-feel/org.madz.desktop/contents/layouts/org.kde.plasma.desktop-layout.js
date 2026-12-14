@@ -12,6 +12,7 @@ var top = new Panel();
 top.location = "top";
 top.height = Math.round(gridUnit * 1.5);
 top.floating = false;
+top.opacity = "adaptive";   // adaptiveOpacityEnabled: neat translucent bar
 var logo = top.addWidget("org.kde.plasma.kicker");            // compact "M" system menu
 logo.currentConfigGroup = ["General"];
 logo.writeConfig("icon", "madz-logo");
@@ -30,6 +31,7 @@ var dock = new Panel();
 dock.location = "bottom";
 dock.height = Math.round(gridUnit * 3.4);
 dock.floating = true;
+dock.opacity = "adaptive";
 dock.lengthMode = "fit";
 dock.alignment = "center";
 dock.hiding = "dodgewindows";
