@@ -21,7 +21,6 @@ partitionmanager
 
 # ---- Look & feel ----
 qt6-style-kvantum
-aurorae
 qt5-style-kvantum
 fonts-jetbrains-mono
 fonts-inter

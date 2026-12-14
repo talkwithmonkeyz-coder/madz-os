@@ -3,6 +3,13 @@
 # theme, traffic-light window buttons, Kvantum style, icons, cursors). Only theme files
 # (SVG/PNG/config) are copied from pinned upstream tags; no upstream scripts are run.
 set -u
+# Aurorae (the engine for SVG window decorations) was split out of KWin in Plasma 6;
+# install whichever package provides it in this Debian release.
+apt-cache search aurorae || true
+for pkg in aurorae kwin-decoration-aurorae kwin-aurorae plasma-aurorae; do
+  apt-get install -y --no-install-recommends "$pkg" >/dev/null 2>&1 && { echo "Aurorae: $pkg"; break; }
+done
+find / -xdev -path /proc -prune -o -name '*aurorae*' -print 2>/dev/null | grep -E '\.so|qml' | head -5
 T=$(mktemp -d)
 cd "$T" || exit 0
 get() { git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" "https://github.com/vinceliuice/$1.git" "$1"; }
