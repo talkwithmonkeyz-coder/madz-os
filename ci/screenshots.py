@@ -54,15 +54,43 @@ def key(k: str, wait: float = 1) -> None:
     time.sleep(wait)
 
 
+NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash"}
+
+
+def type_text(text: str) -> None:
+    for ch in text:
+        k = NAMES.get(ch, ch.lower())
+        key(f"shift-{k}" if ch.isupper() else k, 0.15)
+
+
+def run_app(query: str, name: str, wait: float = 15) -> None:
+    """Open KRunner (Alt+Space), launch an app by name, screenshot it, close it."""
+    key("alt-spc", 3)
+    type_text(query)
+    time.sleep(3)
+    key("ret", wait)
+    shot(name)
+    key("ctrl-q", 3)
+
+
 try:
     time.sleep(12 * SLOW)
     shot("01-boot-menu")
     key("ret")
     time.sleep(150 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
-    key("meta_l", 4)                # app launcher
-    shot("03-app-launcher")
+    key("meta_l", 4)                # Start menu
+    shot("03-start-menu")
     key("esc", 2)
+    key("meta_l-e", 8)              # File Explorer (Dolphin)
+    shot("06-file-manager")
+    key("ctrl-q", 3)
+    key("ctrl-shift-esc", 10)       # Task Manager (System Monitor)
+    shot("07-task-manager")
+    key("ctrl-q", 3)
+    run_app("LibreOffice Writer", "08-office", 25)
+    run_app("KCalc", "09-calculator", 8)
+    run_app("Discover", "10-app-store", 20)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)

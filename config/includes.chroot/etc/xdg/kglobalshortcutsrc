@@ -3,3 +3,21 @@ _launch=Meta+J
 
 [services][madz-terminal.desktop]
 _launch=Meta+Return
+
+[services][org.kde.dolphin.desktop]
+_launch=Meta+E
+
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc
+
+[services][org.kde.spectacle.desktop]
+RectangularRegionScreenShot=Meta+Shift+S
+
+[services][systemsettings.desktop]
+_launch=Meta+I
+
+[kwin]
+Show Desktop=Meta+D
+Window Maximize=Meta+Up
+Window Minimize=Meta+Down
+Overview=Meta+Tab

@@ -82,3 +82,49 @@ nvidia-detect
 linux-headers-amd64
 bluez
 power-profiles-daemon
+
+# ---- Everyday apps (Windows-style "out of the box" set) ----
+# Office & documents
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-qt6
+skanpage
+print-manager
+cups
+# Internet & communication
+thunderbird
+qbittorrent
+kdeconnect
+krdc
+# Media
+vlc
+haruna
+elisa
+kdenlive
+obs-studio
+audacity
+# Graphics
+gimp
+inkscape
+kolourpaint
+# Utilities (Calculator, Clock, Weather, Search, Disk usage...)
+kcalc
+kclock
+kweather
+kcharselect
+kfind
+filelight
+sweeper
+ksystemlog
+keepassxc
+gnome-disk-utility
+timeshift
+kasts
+# Apps in containers (any distro's apps, Windows-like sandboxing)
+distrobox
+podman
+# Thumbnails in the file manager
+ffmpegthumbs
+kdegraphics-thumbnailers
+kio-extras

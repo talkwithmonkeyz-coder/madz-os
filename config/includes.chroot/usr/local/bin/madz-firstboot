@@ -22,4 +22,12 @@ if [ "$(findmnt -no FSTYPE /)" = "btrfs" ] && command -v snapper >/dev/null; the
   snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=10 2>/dev/null || true
 fi
 
+# Popular modern apps from Flathub (installed once, then kept fresh by madz-update)
+if command -v flatpak >/dev/null; then
+  flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+  while read -r app; do
+    [ -n "$app" ] && flatpak install -y --noninteractive --system flathub "$app" || echo "skip $app"
+  done < /etc/madz/flatpaks.list
+fi
+
 /usr/local/bin/madz-update && touch "$STATE/firstboot-done"
