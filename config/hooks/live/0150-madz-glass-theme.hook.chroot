@@ -22,7 +22,11 @@ if get WhiteSur-kde master; then
   done
 fi
 # Point the defaults at whatever dark variants were installed
-deco=$(find /usr/share/aurorae/themes -mindepth 1 -maxdepth 1 -iname '*whitesur*' -printf '%f\n' 2>/dev/null | grep -i dark | grep -v 'x$' | head -1)
+A=/usr/share/aurorae/themes
+ls -1 "$A" 2>/dev/null
+deco=""
+for c in WhiteSur-dark WhiteSur-dark-round WhiteSur-dark-sharp; do [ -f "$A/$c/decoration.svg" ] && { deco=$c; break; }; done
+[ -z "$deco" ] && deco=$(find "$A" -mindepth 1 -maxdepth 1 -iname '*whitesur*dark*' ! -name '*_x*' -printf '%f\n' 2>/dev/null | head -1)
 [ -n "$deco" ] && sed -i "s|^theme=__aurorae__svg__.*|theme=__aurorae__svg__$deco|" /etc/xdg/kwinrc
 kv=$(find /usr/share/Kvantum -mindepth 1 -maxdepth 1 -iname '*whitesur*' -printf '%f\n' 2>/dev/null | grep -i dark | grep -iv solid | head -1)
 [ -n "$kv" ] && printf '[General]\ntheme=%s\n' "$kv" > /etc/xdg/Kvantum/kvantum.kvconfig
