@@ -91,6 +91,12 @@ try:
     run_app("LibreOffice Writer", "08-office", 25)
     run_app("KCalc", "09-calculator", 8)
     run_app("Discover", "10-app-store", 20)
+    key("meta_l", 4)                # Start menu search for the security toolkit
+    type_text("security")
+    time.sleep(3)
+    shot("11-security-tools")
+    key("esc", 2)
+    run_app("Wireshark", "12-wireshark", 20)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)

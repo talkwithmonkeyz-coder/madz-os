@@ -99,7 +99,6 @@ cups
 thunderbird
 qbittorrent
 kdeconnect
-krdc
 # Media
 vlc
 haruna
@@ -110,19 +109,13 @@ audacity
 # Graphics
 gimp
 inkscape
-kolourpaint
 # Utilities (Calculator, Clock, Weather, Search, Disk usage...)
 kcalc
 kclock
 kweather
-kcharselect
-kfind
 filelight
-sweeper
-ksystemlog
 keepassxc
 gnome-disk-utility
-timeshift
 kasts
 # Apps in containers (any distro's apps, Windows-like sandboxing)
 distrobox
@@ -131,3 +124,52 @@ podman
 ffmpegthumbs
 kdegraphics-thumbnailers
 kio-extras
+
+# ---- Madz Security toolkit (pentest, network, web, passwords, wireless, forensics) ----
+nmap
+ncat
+wireshark
+tshark
+tcpdump
+masscan
+arp-scan
+netdiscover
+hping3
+bettercap
+mitmproxy
+sslscan
+testssl.sh
+sqlmap
+nikto
+gobuster
+ffuf
+dirb
+wfuzz
+wapiti
+hydra
+medusa
+ncrack
+john
+hashcat
+crunch
+cewl
+aircrack-ng
+reaver
+binwalk
+foremost
+sleuthkit
+steghide
+libimage-exiftool-perl
+yara
+lynis
+rkhunter
+chkrootkit
+gdb
+strace
+ltrace
+socat
+netcat-openbsd
+whois
+dnsutils
+proxychains4
+tor

@@ -1,0 +1,50 @@
+#!/bin/sh
+# "Madz Security" menu: one launcher per command-line security tool (opens it in a terminal).
+set -e
+A=/usr/share/applications
+while IFS='|' read -r cmd name desc; do
+  command -v "$cmd" >/dev/null 2>&1 || continue
+  cat > "$A/madz-sec-$cmd.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=$desc
+Exec=/usr/local/bin/madz-sec $cmd
+Icon=utilities-terminal
+Terminal=false
+Categories=X-Madz-Security;
+D
+done <<'LIST'
+nmap|Nmap|Network scanner and port mapper
+masscan|Masscan|Internet-scale fast port scanner
+arp-scan|ARP Scan|Discover devices on the local network
+netdiscover|Netdiscover|Passive/active ARP reconnaissance
+hping3|Hping3|Packet crafting and firewall testing
+bettercap|Bettercap|Network attacks and monitoring framework
+mitmproxy|mitmproxy|Interactive HTTPS proxy
+sslscan|SSLScan|TLS/SSL configuration scanner
+testssl|testssl.sh|Check TLS/SSL ciphers and flaws
+sqlmap|SQLMap|Automatic SQL injection testing
+nikto|Nikto|Web server vulnerability scanner
+gobuster|Gobuster|Directory, DNS and vhost brute forcing
+ffuf|ffuf|Fast web fuzzer
+wfuzz|Wfuzz|Web application fuzzer
+wapiti|Wapiti|Web application vulnerability scanner
+hydra|Hydra|Network login password testing
+medusa|Medusa|Parallel login brute forcer
+john|John the Ripper|Password hash cracker
+hashcat|Hashcat|GPU password recovery
+crunch|Crunch|Wordlist generator
+cewl|CeWL|Custom wordlist from a website
+aircrack-ng|Aircrack-ng|Wi-Fi security auditing
+reaver|Reaver|WPS security testing
+binwalk|Binwalk|Firmware analysis and extraction
+foremost|Foremost|File carving and recovery
+steghide|Steghide|Steganography tool
+exiftool|ExifTool|Read and edit file metadata
+yara|YARA|Malware pattern matching
+lynis|Lynis|System security audit
+rkhunter|Rootkit Hunter|Rootkit scanner
+tshark|TShark|Terminal packet analyser
+LIST
+exit 0
