@@ -17,8 +17,16 @@ lb config noauto \
   --iso-volume "MADZ_OS" \
   --image-name "madz-os" \
   --memtest none \
-  --bootappend-live "boot=live components quiet splash username=madz hostname=madz-os locales=en_US.UTF-8" \
+  --bootappend-live "boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8" \
   --apt-recommends true \
   --security true \
   --updates true \
   "${@}"
+
+# Boot menu branding: start from live-build's own bootloader templates and swap the Debian name
+if [ ! -d config/bootloaders ] && [ -d /usr/share/live/build/bootloaders ]; then
+  cp -a /usr/share/live/build/bootloaders config/bootloaders
+  grep -rlI 'Debian GNU/Linux' config/bootloaders | xargs -r sed -i 's|Debian GNU/Linux|Madz OS|g'
+  grep -rlI 'Debian' config/bootloaders | xargs -r sed -i 's|>Debian<|>Madz OS<|g'
+  find config/bootloaders -name 'splash.svg*' -exec grep -n 'Madz\|@' {} + | head -20 || true
+fi

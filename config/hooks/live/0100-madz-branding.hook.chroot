@@ -43,3 +43,8 @@ grep -q madz.sh /etc/bash.bashrc || echo '[ -f /etc/profile.d/madz.sh ] && . /et
 # New users get zsh
 sed -i 's|^#\?DSHELL=.*|DSHELL=/bin/zsh|' /etc/adduser.conf 2>/dev/null || true
 sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd 2>/dev/null || true
+
+# Skip KDE's generic Welcome Center (Jarvis greets the user instead)
+rm -f /etc/xdg/autostart/org.kde.plasma-welcome.desktop
+mkdir -p /etc/skel/.config
+printf '[General]\nLastSeenVersion=99.0.0\nShowUpdatePage=false\n' > /etc/skel/.config/plasma-welcomerc

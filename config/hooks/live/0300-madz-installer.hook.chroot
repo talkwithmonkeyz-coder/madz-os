@@ -33,8 +33,18 @@ P=/etc/calamares/modules/partition.conf
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Madz OS"/' /etc/default/grub 2>/dev/null || true
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' /etc/default/grub 2>/dev/null || \
   sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 splash"/' /etc/default/grub 2>/dev/null || true
-# Installer icon on the live desktop
+# Installer icon on the live desktop + menu entry, renamed to Madz OS (drop translated Debian names)
+for f in /usr/share/applications/install-debian.desktop /usr/share/applications/calamares.desktop; do
+  [ -f "$f" ] || continue
+  sed -i -e '/^Name\[/d' -e '/^GenericName\[/d' -e '/^Comment\[/d' \
+    -e 's/^Name=.*/Name=Install Madz OS/' -e 's/^GenericName=.*/GenericName=Install Madz OS/' \
+    -e 's|^Icon=.*|Icon=madz-logo|' "$f"
+done
 mkdir -p /etc/skel/Desktop
-cp /usr/share/applications/install-debian.desktop /etc/skel/Desktop/install-madz.desktop 2>/dev/null && \
-  sed -i 's/^Name=.*/Name=Install Madz OS/; s|^Icon=.*|Icon=/usr/share/madz/madz-logo.svg|' /etc/skel/Desktop/install-madz.desktop && \
-  chmod +x /etc/skel/Desktop/install-madz.desktop || true
+if [ -f /usr/share/applications/install-debian.desktop ]; then
+  cp /usr/share/applications/install-debian.desktop /etc/skel/Desktop/install-madz.desktop
+  chmod +x /etc/skel/Desktop/install-madz.desktop
+fi
+# Live-build may drop its own installer shortcut on the desktop; rebrand that too
+grep -rlZ --include='*.desktop' 'Install Debian' /etc/skel /usr/share/applications 2>/dev/null | \
+  xargs -0 -r sed -i -e 's/Install Debian/Install Madz OS/g' || true
