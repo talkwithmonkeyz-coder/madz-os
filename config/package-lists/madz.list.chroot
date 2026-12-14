@@ -20,6 +20,8 @@ kwalletmanager
 partitionmanager
 
 # ---- Look & feel ----
+qt6-style-kvantum
+qt5-style-kvantum
 fonts-jetbrains-mono
 fonts-inter
 fonts-noto-color-emoji

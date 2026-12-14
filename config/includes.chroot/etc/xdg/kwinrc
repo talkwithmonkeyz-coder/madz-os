@@ -1,31 +1,27 @@
 [Plugins]
 blurEnabled=true
 contrastEnabled=true
-wobblywindowsEnabled=true
 magiclampEnabled=true
+squashEnabled=false
+wobblywindowsEnabled=false
 kwin4_effect_scaleEnabled=true
-translucencyEnabled=true
+translucencyEnabled=false
 shakecursorEnabled=true
-cubeEnabled=true
 overviewEnabled=true
 
 [Effect-blur]
-BlurStrength=12
-NoiseStrength=4
-
-[Effect-translucency]
-MoveResize=80
-Inactive=94
-
-[Effect-wobblywindows]
-Drag=60
-Stiffness=8
-WobblynessLevel=1
+BlurStrength=10
+NoiseStrength=2
 
 [Windows]
-BorderlessMaximizedWindows=true
+BorderlessMaximizedWindows=false
 
 [org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__WhiteSur-dark
 BorderSize=None
-ButtonsOnLeft=
-ButtonsOnRight=IAX
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+
+[TabBox]
+LayoutName=thumbnail_grid

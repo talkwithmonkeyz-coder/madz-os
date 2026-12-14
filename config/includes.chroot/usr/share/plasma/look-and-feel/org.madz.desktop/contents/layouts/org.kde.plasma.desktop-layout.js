@@ -1,5 +1,5 @@
-// Madz OS layout: Windows 11 style. One full-width taskbar at the bottom with the
-// Start button and pinned apps centered, system tray + clock on the right.
+// Madz OS layout "Glass": macOS-style top menu bar + floating glass dock,
+// with a Windows 11 style Start menu and search at the left of the dock.
 var wp = "file:///usr/share/wallpapers/MadzOS/contents/images/3840x2160.png";
 desktopsForActivity(currentActivity()).forEach(function (d) {
     d.wallpaperPlugin = "org.kde.image";
@@ -7,21 +7,40 @@ desktopsForActivity(currentActivity()).forEach(function (d) {
     d.writeConfig("Image", wp);
 });
 
-var bar = new Panel();
-bar.location = "bottom";
-bar.height = Math.round(gridUnit * 2.6);
-bar.floating = false;
-bar.lengthMode = "fill";
+// ---- top menu bar (macOS): logo menu, app's global menu | clock | tray
+var top = new Panel();
+top.location = "top";
+top.height = Math.round(gridUnit * 1.5);
+top.floating = false;
+var logo = top.addWidget("org.kde.plasma.kicker");            // compact "M" system menu
+logo.currentConfigGroup = ["General"];
+logo.writeConfig("icon", "madz-logo");
+top.addWidget("org.kde.plasma.appmenu");                       // File / Edit / View of the active app
+top.addWidget("org.kde.plasma.panelspacer");
+top.addWidget("org.kde.plasma.systemtray");
+var clock = top.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", "true");
+clock.writeConfig("dateDisplayFormat", "BesideTime");
+clock.writeConfig("customDateFormat", "ddd d MMM");
+clock.writeConfig("dateFormat", "custom");
 
-bar.addWidget("org.kde.plasma.panelspacer");               // pushes the centre group to the middle
+// ---- floating glass dock (macOS) with Start + search (Windows 11)
+var dock = new Panel();
+dock.location = "bottom";
+dock.height = Math.round(gridUnit * 3.4);
+dock.floating = true;
+dock.lengthMode = "fit";
+dock.alignment = "center";
+dock.hiding = "dodgewindows";
 
-var start = bar.addWidget("org.kde.plasma.kickoff");        // Start menu
+var start = dock.addWidget("org.kde.plasma.kickoff");          // Start menu
 start.currentConfigGroup = ["General"];
 start.writeConfig("icon", "madz-logo");
-start.writeConfig("favoritesDisplay", "0");                 // grid of pinned apps, like Windows 11
+start.writeConfig("favoritesDisplay", "0");
 start.writeConfig("applicationsDisplay", "1");
 start.writeConfig("showActionButtonCaptions", "false");
-start.writeConfig("favoritesPortedToKAstats", "false");      // import this pinned list on first login
+start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
     "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-terminal.desktop", "madz-jarvis.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
@@ -30,9 +49,9 @@ start.writeConfig("favorites", [
     "org.kde.discover.desktop", "systemsettings.desktop", "org.kde.plasma-systemmonitor.desktop",
     "org.keepassxc.KeePassXC.desktop"
 ]);
-
-var search = bar.addWidget("org.kde.milou");                 // search box next to Start
-var tasks = bar.addWidget("org.kde.plasma.icontasks");       // pinned + running apps
+dock.addWidget("org.kde.milou");                               // search
+dock.addWidget("org.kde.plasma.marginsseparator");
+var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
@@ -40,18 +59,13 @@ tasks.writeConfig("launchers", [
     "applications:madz-terminal.desktop",
     "applications:madz-jarvis.desktop",
     "applications:libreoffice-writer.desktop",
+    "applications:thunderbird.desktop",
+    "applications:vlc.desktop",
     "applications:org.kde.discover.desktop",
     "applications:systemsettings.desktop"
 ]);
 tasks.writeConfig("iconSpacing", "2");
+tasks.writeConfig("maxStripes", "1");
 tasks.writeConfig("indicateAudioStreams", "true");
-
-bar.addWidget("org.kde.plasma.panelspacer");
-
-bar.addWidget("org.kde.plasma.systemtray");
-var clock = bar.addWidget("org.kde.plasma.digitalclock");   // time over date, like Windows
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", "true");
-clock.writeConfig("dateDisplayFormat", "BelowTime");
-clock.writeConfig("dateFormat", "shortDate");
-bar.addWidget("org.kde.plasma.showdesktop");                 // corner "peek at desktop"
+dock.addWidget("org.kde.plasma.marginsseparator");
+var trash = dock.addWidget("org.kde.plasma.trash");            // Trash at the end, like macOS

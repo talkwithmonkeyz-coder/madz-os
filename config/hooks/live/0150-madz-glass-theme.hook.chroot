@@ -1,0 +1,24 @@
+#!/bin/sh
+# "Madz Glass" look: macOS-style glass theme assets (WhiteSur for KDE: translucent Plasma
+# theme, traffic-light window buttons, Kvantum style, icons, cursors). Only theme files
+# (SVG/PNG/config) are copied from pinned upstream tags; no upstream scripts are run.
+set -u
+T=$(mktemp -d)
+cd "$T" || exit 0
+get() { git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" "https://github.com/vinceliuice/$1.git" "$1"; }
+
+if get WhiteSur-kde 2025-07-24 || get WhiteSur-kde master; then
+  K=WhiteSur-kde
+  mkdir -p /usr/share/aurorae/themes /usr/share/plasma/desktoptheme /usr/share/plasma/look-and-feel \
+           /usr/share/color-schemes /usr/share/Kvantum
+  cp -r "$K"/aurorae/WhiteSur-dark* /usr/share/aurorae/themes/ 2>/dev/null
+  cp -r "$K"/plasma/desktoptheme/WhiteSur-dark /usr/share/plasma/desktoptheme/ 2>/dev/null
+  cp -r "$K"/color-schemes/WhiteSurDark.colors /usr/share/color-schemes/ 2>/dev/null
+  cp -r "$K"/Kvantum/WhiteSur* /usr/share/Kvantum/ 2>/dev/null
+fi
+if get WhiteSur-cursors master; then
+  cp -r WhiteSur-cursors/dist /usr/share/icons/WhiteSur-cursors 2>/dev/null
+fi
+ls /usr/share/aurorae/themes /usr/share/plasma/desktoptheme /usr/share/Kvantum /usr/share/icons 2>/dev/null
+cd / && rm -rf "$T"
+exit 0

@@ -1,5 +1,5 @@
 [kdeglobals][General]
-ColorScheme=MadzNeon
+ColorScheme=WhiteSurDark
 font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
@@ -7,15 +7,20 @@ fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 Theme=Papirus-Dark
 
 [kdeglobals][KDE]
-widgetStyle=Breeze
-AnimationDurationFactor=0.7
+widgetStyle=kvantum-dark
+AnimationDurationFactor=0.8
 
 [plasmarc][Theme]
-name=breeze-dark
+name=WhiteSur-dark
+
+[kcminputrc][Mouse]
+cursorTheme=WhiteSur-cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__WhiteSur-dark
+ButtonsOnLeft=XIA
+ButtonsOnRight=
 
 [Wallpaper]
 Image=MadzOS
