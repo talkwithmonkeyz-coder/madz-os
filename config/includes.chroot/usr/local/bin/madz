@@ -90,7 +90,7 @@ tooling (and more -- check with `which`):
 - Web: sqlmap, nikto, gobuster, ffuf, wfuzz, dirb, whatweb, wafw00f, sslscan, testssl.sh, (flatpak) OWASP ZAP
 - Passwords/hashes: john, hashcat, hydra, medusa, ncrack, crunch, cewl, wordlists
 - Wireless: aircrack-ng, reaver
-- Exploit/RE: searchsploit (exploitdb), rizin, binwalk, foremost, sleuthkit, steghide, exiftool, yara, gdb,
+- Exploit/RE: searchsploit (exploitdb), binwalk, foremost, sleuthkit, steghide, exiftool, yara, gdb,
   (flatpak) Ghidra, ImHex
 - Defence/audit: lynis, rkhunter, chkrootkit; privacy: tor, proxychains4
 
