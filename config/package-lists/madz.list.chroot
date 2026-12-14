@@ -89,6 +89,7 @@ libreoffice-writer
 libreoffice-calc
 libreoffice-impress
 libreoffice-qt6
+libreoffice-kf6
 skanpage
 print-manager
 cups

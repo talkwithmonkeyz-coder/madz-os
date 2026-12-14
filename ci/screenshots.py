@@ -85,7 +85,7 @@ try:
     key("meta_l-e", 8)              # File Explorer (Dolphin)
     shot("06-file-manager")
     key("ctrl-q", 3)
-    key("ctrl-shift-esc", 10)       # Task Manager (System Monitor)
+    key("ctrl-shift-esc", 25)       # Task Manager (System Monitor)
     shot("07-task-manager")
     key("ctrl-q", 3)
     run_app("LibreOffice Writer", "08-office", 25)

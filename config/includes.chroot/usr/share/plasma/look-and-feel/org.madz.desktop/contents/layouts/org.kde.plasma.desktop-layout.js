@@ -21,6 +21,15 @@ start.writeConfig("icon", "madz-logo");
 start.writeConfig("favoritesDisplay", "0");                 // grid of pinned apps, like Windows 11
 start.writeConfig("applicationsDisplay", "1");
 start.writeConfig("showActionButtonCaptions", "false");
+start.writeConfig("favoritesPortedToKAstats", "false");      // import this pinned list on first login
+start.writeConfig("favorites", [
+    "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-terminal.desktop", "madz-jarvis.desktop",
+    "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
+    "thunderbird.desktop", "vlc.desktop", "org.kde.elisa.desktop", "gimp.desktop",
+    "org.kde.kcalc.desktop", "org.kde.kclock.desktop", "org.kde.kweather.desktop",
+    "org.kde.discover.desktop", "systemsettings.desktop", "org.kde.plasma-systemmonitor.desktop",
+    "org.keepassxc.KeePassXC.desktop"
+]);
 
 var search = bar.addWidget("org.kde.milou");                 // search box next to Start
 var tasks = bar.addWidget("org.kde.plasma.icontasks");       // pinned + running apps
