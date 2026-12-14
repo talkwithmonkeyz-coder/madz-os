@@ -18,7 +18,7 @@ Theme=Papirus-Dark
 [KDE]
 LookAndFeelPackage=org.madz.desktop
 widgetStyle=kvantum-dark
-AnimationDurationFactor=0.8
+AnimationDurationFactor=0.5
 SingleClick=false
 
 [KScreen]

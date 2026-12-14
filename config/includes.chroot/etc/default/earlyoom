@@ -1,0 +1,2 @@
+# Act at 5% free RAM / 5% free swap; prefer browsers & compilers; never kill the session.
+EARLYOOM_ARGS="-m 5 -s 5 -r 60 --avoid '(^|/)(Xorg|kwin_wayland|plasmashell|sddm|systemd)$' --prefer '(^|/)(firefox|chrome|chromium|zen|code|cc1plus|java)$'"

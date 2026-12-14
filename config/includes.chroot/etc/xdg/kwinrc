@@ -1,3 +1,9 @@
+[Compositing]
+GLCore=true
+LatencyPolicy=Low
+WindowsBlockCompositing=true
+AnimationSpeed=4
+
 [Plugins]
 blurEnabled=true
 contrastEnabled=true

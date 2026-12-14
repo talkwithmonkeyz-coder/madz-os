@@ -86,6 +86,13 @@ linux-headers-amd64
 bluez
 power-profiles-daemon
 
+# ---- Performance (responsiveness, no-freeze, faster boot) ----
+zram-tools
+earlyoom
+irqbalance
+zstd
+profile-sync-daemon
+
 # ---- Everyday apps (Windows-style "out of the box" set) ----
 # Office & documents
 libreoffice-writer

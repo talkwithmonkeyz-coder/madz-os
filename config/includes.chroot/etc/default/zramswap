@@ -1,0 +1,4 @@
+# Madz OS: compressed swap in RAM (zstd). Size = half of RAM, capped at 8G.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

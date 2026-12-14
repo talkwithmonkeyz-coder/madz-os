@@ -4,5 +4,16 @@ chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madz-update /
 python3 -m compileall -q /usr/lib/madz
 systemctl enable madz-firstboot.service madz-update.timer
 systemctl enable unattended-upgrades.service || true
+
+# Performance services: compressed swap, no-freeze guard, IRQ balancing
+systemctl enable zramswap.service || true
+systemctl enable earlyoom.service || true
+systemctl enable irqbalance.service || true
+systemctl enable systemd-oomd.service || true
+# Faster, lazier journald (less disk churn)
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=volatile\nSystemMaxUse=50M\nRuntimeMaxUse=50M\n' > /etc/systemd/journald.conf.d/madz.conf
+# Trim SSDs weekly
+systemctl enable fstrim.timer || true
 # Flathub so Discover can install anything
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
