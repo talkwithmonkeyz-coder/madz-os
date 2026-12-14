@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
-chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madz-update /usr/local/bin/madz-firstboot
+chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madz-update /usr/local/bin/madz-firstboot \
+          /usr/local/bin/madz-hackpad /usr/local/bin/madz-vpn /usr/local/bin/madz-editor \
+          /usr/local/bin/madz-warm /usr/local/bin/madz-persist /usr/local/bin/madz-remote /usr/local/bin/madz-sec 2>/dev/null || true
 python3 -m compileall -q /usr/lib/madz
 systemctl enable madz-firstboot.service madz-update.timer
 systemctl enable unattended-upgrades.service || true
@@ -15,5 +17,17 @@ mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nStorage=volatile\nSystemMaxUse=50M\nRuntimeMaxUse=50M\n' > /etc/systemd/journald.conf.d/madz.conf
 # Trim SSDs weekly
 systemctl enable fstrim.timer || true
+# Security hardening: firewall (deny incoming), intrusion blocking, MAC, audit
+if command -v ufw >/dev/null 2>&1; then
+  ufw --force default deny incoming || true
+  ufw --force default allow outgoing || true
+  ufw --force enable || true
+  systemctl enable ufw.service || true
+fi
+systemctl enable fail2ban.service || true
+systemctl enable apparmor.service || true
+systemctl enable auditd.service || true
+systemctl enable nftables.service || true
+
 # Flathub so Discover can install anything
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true

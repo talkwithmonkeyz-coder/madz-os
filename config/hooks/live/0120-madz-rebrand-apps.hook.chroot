@@ -1,0 +1,31 @@
+#!/bin/sh
+# Make the OS feel completely Madz-branded: give the core built-in apps Madz names.
+# Only rewrites the visible Name; the apps themselves are unchanged.
+set -e
+A=/usr/share/applications
+rebrand() { # <desktop-file> <New Name>
+  f="$A/$1"
+  [ -f "$f" ] || return 0
+  # set the primary Name= (leave localised Name[xx]= alone)
+  sed -i "s/^Name=.*/Name=$2/" "$f"
+}
+rebrand org.kde.dolphin.desktop            "Madz Files"
+rebrand org.kde.konsole.desktop            "Madz Console"
+rebrand firefox-esr.desktop                "Madz Browser"
+rebrand firefox.desktop                    "Madz Browser"
+rebrand systemsettings.desktop             "Madz Settings"
+rebrand org.kde.discover.desktop           "Madz Store"
+rebrand org.kde.plasma-systemmonitor.desktop "Madz System Monitor"
+rebrand org.kde.kcalc.desktop              "Madz Calculator"
+rebrand org.kde.kclock.desktop             "Madz Clock"
+rebrand org.kde.kweather.desktop           "Madz Weather"
+rebrand org.kde.kde-spectacle.desktop      "Madz Screenshot"
+rebrand org.kde.spectacle.desktop          "Madz Screenshot"
+rebrand org.kde.gwenview.desktop           "Madz Images"
+rebrand org.kde.ark.desktop                "Madz Archiver"
+rebrand org.kde.kate.desktop               "Madz Notes"
+rebrand org.kde.haruna.desktop             "Madz Player"
+rebrand org.kde.elisa.desktop              "Madz Music"
+rebrand org.kde.okular.desktop             "Madz Documents"
+rebrand org.kde.kwrite.desktop             "Madz Text"
+exit 0

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Madz Editor IDE - VS Code, Madz-branded, with built-in local AI (Cursor-style)
+# powered by the Continue extension talking to Madz OS's own Ollama models. No cloud,
+# no API key. First launch sets up the AI; after that it just opens.
+set -uo pipefail
+APP=com.visualstudio.code
+MARK="$HOME/.local/share/madz/editor-setup-done"
+
+code_run() { flatpak run "$APP" "$@"; }
+
+# Is the editor installed yet? (first boot installs flatpaks in the background)
+if ! flatpak info "$APP" >/dev/null 2>&1; then
+  command -v kdialog >/dev/null && kdialog --title "Madz Editor IDE" \
+    --msgbox "Madz Editor is still installing (first boot downloads it). Try again in a few minutes." &
+  exit 0
+fi
+
+# One-time AI setup: install Continue + point it at the local Madz AI models.
+if [ ! -f "$MARK" ]; then
+  mkdir -p "$HOME/.local/share/madz" "$HOME/.continue"
+  code_run --install-extension Continue.continue >/dev/null 2>&1 || true
+  if [ ! -f "$HOME/.continue/config.json" ]; then
+    cat > "$HOME/.continue/config.json" <<'JSON'
+{
+  "models": [
+    { "title": "Madz AI", "provider": "ollama", "model": "AUTODETECT" }
+  ],
+  "tabAutocompleteModel": { "title": "Madz AI Autocomplete", "provider": "ollama", "model": "qwen2.5-coder:1.5b" },
+  "allowAnonymousTelemetry": false,
+  "docs": []
+}
+JSON
+  fi
+  touch "$MARK"
+fi
+
+exec code_run "$@"

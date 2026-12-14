@@ -11,7 +11,10 @@ kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
 •  Start menu (M, bottom-left of the dock)  —  apps, search, power
 •  Madz AI terminal  —  Meta+Enter  —  just type what you want, in Tanglish too
 •  Madz Security Console  —  'hack' in Start  —  describe a target, it runs the right tools
-•  Jarvis assistant  —  Meta+J  —  ask anything, system help
+•  Madz AI assistant  —  Meta+J  —  ask anything, system help
+•  Madz Editor IDE  —  VS Code with built-in local AI (Cursor-style), no cloud key
+•  Madz Hackpad  —  pick a tool, fill the target, 1-click run; AI suggests the next command
+•  Madz VPN  —  import WireGuard/OpenVPN + Tor, one-click connect
 •  Madz Remote  —  control this PC from your phone browser (Android & iOS); open 'Madz Remote' to scan the QR
 •  Files Meta+E · Settings Meta+I · Screenshot Meta+Shift+S · Show desktop Meta+D
 

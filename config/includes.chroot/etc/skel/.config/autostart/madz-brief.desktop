@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Jarvis briefing
+Name=Madz AI briefing
 Exec=sh -c "sleep 8; jarvis brief --notify"
 X-KDE-autostart-phase=2
 NoDisplay=true

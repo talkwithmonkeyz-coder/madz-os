@@ -1,4 +1,4 @@
-"""Jarvis HUD - a translucent, neon, frameless assistant window for Madz OS (PyQt6)."""
+"""Madz AI HUD - a translucent, neon, frameless assistant window for Madz OS (PyQt6)."""
 from __future__ import annotations
 
 import html
@@ -52,7 +52,7 @@ class Worker(QThread):
 
 
 class Orb(QWidget):
-    """Animated arc-reactor style orb: pulses while Jarvis is thinking."""
+    """Animated arc-reactor style orb: pulses while Madz AI is thinking."""
 
     def __init__(self):
         super().__init__()
@@ -273,7 +273,7 @@ class Hud(QWidget):
 
 def run(persona_fn) -> int:
     app = QApplication.instance() or QApplication([])
-    app.setApplicationName("Jarvis")
+    app.setApplicationName("Madz AI")
     app.setDesktopFileName("madz-jarvis")
     app.setFont(QFont("Inter", 11))
     hud = Hud(persona_fn)

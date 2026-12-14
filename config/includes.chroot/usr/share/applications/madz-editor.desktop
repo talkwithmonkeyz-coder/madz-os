@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Editor IDE
+GenericName=Code Editor / IDE
+Comment=VS Code with built-in local AI (Cursor-style) - powered by Madz AI, no cloud key
+Exec=/usr/local/bin/madz-editor %F
+Icon=/usr/share/madz/madz-logo.svg
+Terminal=false
+Categories=Development;IDE;TextEditor;
+MimeType=text/plain;inode/directory;
+Keywords=code;editor;ide;vscode;cursor;madz;ai;develop;
+StartupNotify=true

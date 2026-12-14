@@ -81,7 +81,7 @@ class Hackpad(QtWidgets.QWidget):
         # AI goal box
         ai_row = QtWidgets.QHBoxLayout()
         self.goal = QtWidgets.QLineEdit()
-        self.goal.setPlaceholderText("Enna pannanum sollu (Tamil / Tanglish / English)… e.g. 10.0.0.5 la enna ports open?")
+        self.goal.setPlaceholderText("Prompt type pannu (Tamil/Tanglish/English). Oru task select pannina andha tool-ku command auto varum.")
         self.goal.returnPressed.connect(self.ask_ai)
         ai_btn = QtWidgets.QPushButton("Ask Madz AI →")
         ai_btn.clicked.connect(self.ask_ai)
@@ -274,12 +274,20 @@ class Hackpad(QtWidgets.QWidget):
         self.goal.setEnabled(False)
         QtWidgets.QApplication.processEvents()
         try:
-            catalog = "; ".join(f"{t['id']}={t['title']}" for t in self.tasks)
-            msgs = [{"role": "system", "content":
-                     "You map a user's goal (Tamil/Tanglish/English) to Madz Hackpad. Reply with ONE line: "
-                     "either 'id: <task_id>' from this list to open that task, or 'cmd: <one bash command>' if "
-                     "none fits. List: " + catalog},
-                    {"role": "user", "content": goal}]
+            if self.current:
+                # Tool-aware: a task is open -> turn the prompt into a command for THIS tool.
+                tool = self.current["tool"]
+                tmpl = self.current["cmd"]
+                sysmsg = (f"You are an expert with the '{tool}' security tool. The user describes, in "
+                          "Tamil/Tanglish/English, what they want to do with it. Reply with ONE line: "
+                          f"'cmd: <one complete {tool} bash command>' using their details. Base template: {tmpl}. "
+                          "Fill real values from the request; keep it to that tool. Authorised testing only.")
+            else:
+                catalog = "; ".join(f"{t['id']}={t['title']}" for t in self.tasks)
+                sysmsg = ("You map a user's goal (Tamil/Tanglish/English) to Madz Hackpad. Reply with ONE line: "
+                          "either 'id: <task_id>' from this list to open that task, or 'cmd: <one bash command>' if "
+                          "none fits. List: " + catalog)
+            msgs = [{"role": "system", "content": sysmsg}, {"role": "user", "content": goal}]
             out = ai.strip_thinking(ai.chat(msgs, purpose="fast")).strip()
         except Exception as e:
             out = ""
@@ -292,11 +300,11 @@ class Hackpad(QtWidgets.QWidget):
                 self.show_task(t)
                 return
         if out.startswith("cmd:"):
-            self.current = None
-            self.title.setText("AI suggestion")
-            self.desc.setText(goal)
             self._edited = True
             self.cmd.setPlainText(out[4:].strip())
+            if not self.current:
+                self.title.setText("AI suggestion")
+                self.desc.setText(goal)
 
 
 def run() -> int:

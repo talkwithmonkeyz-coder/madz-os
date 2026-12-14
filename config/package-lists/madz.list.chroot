@@ -99,6 +99,23 @@ irqbalance
 zstd
 profile-sync-daemon
 
+# ---- Security hardening (firewall, intrusion, MAC, audit) ----
+ufw
+fail2ban
+apparmor
+apparmor-utils
+apparmor-profiles
+nftables
+auditd
+libpam-tmpdir
+
+# ---- More hacking tools ----
+dsniff
+ettercap-graphical
+fping
+snmp
+onesixtyone
+
 # ---- VPN / privacy ----
 wireguard
 wireguard-tools

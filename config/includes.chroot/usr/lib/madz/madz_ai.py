@@ -36,7 +36,7 @@ DEFAULTS = {
     "nvidia_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
     "openai_url": "",
     "openai_model": "",
-    "assistant_name": "Jarvis",
+    "assistant_name": "Madz AI",
     "user_name": "",
     "voice": "off",
     "temperature": "0.4",

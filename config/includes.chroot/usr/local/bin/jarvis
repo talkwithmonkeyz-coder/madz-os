@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """jarvis - the Madz OS assistant.
 
-  jarvis                 open the Jarvis HUD (or a text chat when there is no desktop)
+  jarvis                 open the Madz AI HUD (or a text chat when there is no desktop)
   jarvis "question"      ask from the terminal
   jarvis brief           system briefing + proactive suggestions (also shown at login)
   jarvis brief --notify  same, as a desktop notification

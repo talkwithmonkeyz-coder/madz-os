@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Jarvis
+Name=Madz AI
 GenericName=AI Assistant
 Comment=Your Madz OS AI assistant (Meta+J)
 Exec=jarvis
 Icon=/usr/share/madz/madz-logo.svg
 Categories=Utility;
-Keywords=ai;assistant;chat;jarvis;llm;
+Keywords=ai;assistant;chat;madz;llm;
 X-KDE-Shortcuts=Meta+J
