@@ -1,0 +1,17 @@
+# Madz OS streamed to the browser. Put madz-os.iso in ./data first (deploy.sh does this).
+# deploy.sh adds KVM acceleration (docker-compose.kvm.yml) automatically when the host has /dev/kvm.
+services:
+  madz-os:
+    build: .
+    image: madz-os-cloud
+    container_name: madz-os-cloud
+    restart: unless-stopped
+    ports:
+      - "${MADZ_WEB_PORT:-8080}:8080"
+    environment:
+      MADZ_PASSWORD: "${MADZ_PASSWORD:?set MADZ_PASSWORD in .env - the browser screen is protected by it}"
+      MADZ_RAM_MB: "${MADZ_RAM_MB:-4096}"
+      MADZ_CPUS: "${MADZ_CPUS:-2}"
+      MADZ_DISK_GB: "${MADZ_DISK_GB:-20}"
+    volumes:
+      - ./data:/data

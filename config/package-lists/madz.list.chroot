@@ -198,6 +198,6 @@ dnsrecon
 dnsenum
 smbmap
 nbtscan
-radare2
+rizin
 exploitdb
 wordlists

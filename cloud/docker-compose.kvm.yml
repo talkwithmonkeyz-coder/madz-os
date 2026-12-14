@@ -1,0 +1,5 @@
+# Overlay that enables hardware acceleration. Used automatically when /dev/kvm exists.
+services:
+  madz-os:
+    devices:
+      - "/dev/kvm:/dev/kvm"
