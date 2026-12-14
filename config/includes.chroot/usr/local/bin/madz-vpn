@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Launch the Madz VPN panel."""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import vpn_gui
+if __name__ == "__main__":
+    sys.exit(vpn_gui.run())

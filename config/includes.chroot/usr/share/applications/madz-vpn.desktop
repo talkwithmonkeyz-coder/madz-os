@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz VPN
+GenericName=VPN
+Comment=One-click WireGuard/OpenVPN + Tor. Import a config and connect.
+Exec=/usr/local/bin/madz-vpn
+Icon=network-vpn
+Terminal=false
+Categories=Network;Security;
+Keywords=vpn;wireguard;openvpn;tor;privacy;

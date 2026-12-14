@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Hackpad
+GenericName=Hacking command dictionary
+Comment=Pick a task, fill the target, run in one click. AI suggests the next commands.
+Exec=/usr/local/bin/madz-hackpad
+Icon=/usr/share/madz/madz-logo.svg
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=hack;security;pentest;nmap;commands;

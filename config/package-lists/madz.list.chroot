@@ -99,6 +99,14 @@ irqbalance
 zstd
 profile-sync-daemon
 
+# ---- VPN / privacy ----
+wireguard
+wireguard-tools
+openvpn
+network-manager-openvpn
+network-manager-openconnect
+plasma-nm
+
 # ---- Mobile control + phone link ----
 qrencode
 brightnessctl
@@ -198,5 +206,4 @@ dnsrecon
 dnsenum
 smbmap
 nbtscan
-exploitdb
 wordlists
