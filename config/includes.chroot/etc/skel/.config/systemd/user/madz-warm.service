@@ -1,0 +1,11 @@
+[Unit]
+Description=Preload Madz AI models so the first reply is instant
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 25
+ExecStart=/usr/local/bin/madz-warm
+
+[Install]
+WantedBy=default.target

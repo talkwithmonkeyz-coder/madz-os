@@ -31,6 +31,7 @@ DEFAULTS = {
     "ollama_url": "http://127.0.0.1:11434",
     "chat_model": "qwen3:4b",
     "code_model": "qwen2.5-coder:7b",
+    "fast_model": "qwen2.5:1.5b",   # tiny, instant: intent + quick answers
     "nvidia_url": "https://integrate.api.nvidia.com/v1",
     "nvidia_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
     "openai_url": "",
@@ -39,6 +40,8 @@ DEFAULTS = {
     "user_name": "",
     "voice": "off",
     "temperature": "0.4",
+    "keep_alive": "30m",   # keep the model resident in RAM -> no reload lag on the next reply
+    "num_ctx": "8192",
 }
 
 
@@ -95,10 +98,18 @@ def ollama_models(cfg: dict) -> list[str]:
         return []
 
 
+def _local_model_for(cfg: dict, purpose: str) -> str:
+    if purpose == "code":
+        return cfg["code_model"]
+    if purpose == "fast":
+        return cfg["fast_model"]
+    return cfg["chat_model"]
+
+
 def pick_backend(cfg: dict, purpose: str = "chat") -> tuple[str, str]:
-    """Return (backend, model) for a purpose: 'chat' or 'code'."""
+    """Return (backend, model) for a purpose: 'chat', 'code' or 'fast'."""
     want = cfg["provider"]
-    local_model = cfg["code_model"] if purpose == "code" else cfg["chat_model"]
+    local_model = _local_model_for(cfg, purpose)
     if want in ("auto", "ollama") and ollama_up(cfg):
         have = ollama_models(cfg)
         if local_model in have or not have:
@@ -137,7 +148,9 @@ def chat_stream(messages: list[dict], purpose: str = "chat", cfg: dict | None = 
     backend, model = pick_backend(cfg, purpose)
     temp = float(cfg["temperature"])
     if backend == "ollama":
-        payload = {"model": model, "messages": messages, "stream": True, "options": {"temperature": temp}}
+        payload = {"model": model, "messages": messages, "stream": True,
+                   "keep_alive": cfg.get("keep_alive", "30m"),
+                   "options": {"temperature": temp, "num_ctx": int(cfg.get("num_ctx", 8192))}}
         for line in _post_stream(cfg["ollama_url"] + "/api/chat", payload, {"Content-Type": "application/json"}):
             data = json.loads(line)
             if "error" in data:
@@ -179,6 +192,89 @@ def strip_thinking(text: str) -> str:
         b = text.index("</think>") + len("</think>")
         text = text[:a] + text[b:]
     return text.strip()
+
+
+# --------------------------------------------------------------------------- what the AI can drive
+
+# Tools Madz AI knows how to drive the whole machine with. Grouped so the model
+# picks the right one. Anything newly installed is picked up automatically by
+# tool_catalog() scanning $PATH, so future tools come under Madz control for free.
+_CONTROL_HINTS = {
+    "apps": ["gtk-launch", "kstart", "xdg-open", "gio", "kioclient", "flatpak"],
+    "desktop (KDE/Wayland)": ["qdbus", "kquitapp6", "kscreen-doctor", "kwriteconfig6",
+                              "plasma-apply-colorscheme", "plasma-apply-wallpaperimage",
+                              "kdotool", "ydotool", "wtype", "wl-copy", "wl-paste"],
+    "audio/brightness": ["wpctl", "pactl", "pamixer", "brightnessctl"],
+    "network": ["nmcli", "bluetoothctl", "rfkill", "ip"],
+    "services/system": ["systemctl", "journalctl", "loginctl", "hostnamectl", "timedatectl"],
+    "packages": ["apt-get", "apt", "flatpak", "snap", "pip3"],
+    "power": ["systemctl poweroff/reboot/suspend", "loginctl lock-session"],
+    "files/disk": ["ls", "find", "fd", "rg", "df", "du", "lsblk", "rsync", "trash"],
+}
+
+
+def tool_catalog(max_each: int = 60) -> dict:
+    """Discover what is actually installed right now: desktop apps + CLI tools on
+    $PATH. Cached for a short while so new installs appear on the next session."""
+    cache = USER_DATA / "tools.json"
+    try:
+        if cache.exists() and time.time() - cache.stat().st_mtime < 1800:
+            return json.loads(cache.read_text())
+    except (OSError, ValueError):
+        pass
+    cat: dict = {"control": {}, "apps": [], "cli": []}
+    # control tools that are present
+    for group, names in _CONTROL_HINTS.items():
+        have = [n for n in names if shutil.which(n.split()[0])]
+        if have:
+            cat["control"][group] = have
+    # installed desktop apps (names only)
+    apps: set[str] = set()
+    for d in ("/usr/share/applications", "/var/lib/flatpak/exports/share/applications",
+              str(Path.home() / ".local/share/applications")):
+        try:
+            for f in Path(d).glob("*.desktop"):
+                name = ""
+                for line in f.read_text(errors="ignore").splitlines():
+                    if line.startswith("Name=") and not name:
+                        name = line.split("=", 1)[1].strip()
+                        break
+                if name and not name.lower().startswith("madz"):
+                    apps.add(name)
+        except OSError:
+            continue
+    cat["apps"] = sorted(apps)[:max_each]
+    # notable CLI tools on PATH (so the model knows the box's real toolbox)
+    seen: set[str] = set()
+    for d in os.environ.get("PATH", "/usr/bin:/bin").split(":"):
+        try:
+            for p in Path(d).iterdir():
+                if p.is_file() and os.access(p, os.X_OK):
+                    seen.add(p.name)
+        except OSError:
+            continue
+    cat["cli_count"] = len(seen)
+    try:
+        USER_DATA.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(cat, ensure_ascii=False))
+    except OSError:
+        pass
+    return cat
+
+
+def control_brief() -> str:
+    """One compact block the system prompt can drop in so the AI knows it can
+    drive the whole OS and which real tools are on this machine."""
+    cat = tool_catalog()
+    lines = []
+    for group, tools in cat.get("control", {}).items():
+        lines.append(f"- {group}: {', '.join(tools)}")
+    apps = cat.get("apps", [])
+    if apps:
+        lines.append(f"- installed apps ({len(apps)} shown): {', '.join(apps[:40])}")
+    lines.append(f"- {cat.get('cli_count', 0)} command-line tools are on PATH; run `compgen -c` or "
+                 "`which <name>` to confirm any one, and `apt-get install -y <pkg>` to add a missing tool.")
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- system awareness

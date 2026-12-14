@@ -1,0 +1,15 @@
+#!/bin/bash
+# Preload the local AI models into RAM shortly after login so the first Madz AI
+# reply is instant (no cold-start). Harmless if Ollama is not up yet.
+set -uo pipefail
+CONF=/etc/madz/madz.conf
+url=$(awk -F' *= *' '/^ollama_url/{print $2}' "$CONF" 2>/dev/null); url=${url:-http://127.0.0.1:11434}
+get(){ awk -F' *= *' "/^$1/{print \$2}" "$CONF" 2>/dev/null; }
+# wait briefly for the engine
+for _ in $(seq 1 20); do curl -fsS --max-time 2 "$url/api/tags" >/dev/null 2>&1 && break; sleep 3; done
+for key in fast_model chat_model code_model; do
+  m=$(get "$key"); [ -n "$m" ] || continue
+  curl -fsS --max-time 60 "$url/api/generate" \
+    -d "{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":\"30m\"}" >/dev/null 2>&1 || true
+done
+exit 0

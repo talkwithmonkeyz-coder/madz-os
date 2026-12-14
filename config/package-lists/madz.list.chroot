@@ -185,3 +185,15 @@ whois
 bind9-dnsutils
 proxychains4
 tor
+# modern recon / web / exploit additions
+whatweb
+wafw00f
+dnsrecon
+dnsenum
+enum4linux
+smbmap
+nbtscan
+theharvester
+radare2
+exploitdb
+wordlists

@@ -11,13 +11,14 @@ grep -q 'boot=live' /proc/cmdline && exit 0
 rm -f /home/*/Desktop/install-madz.desktop /root/Desktop/install-madz.desktop 2>/dev/null || true
 
 ram_gb=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 / 1024 ))
-if   [ "$ram_gb" -ge 30 ]; then chat=qwen3:14b;  code=qwen2.5-coder:14b
-elif [ "$ram_gb" -ge 14 ]; then chat=qwen3:8b;   code=qwen2.5-coder:7b
-elif [ "$ram_gb" -ge 7 ];  then chat=qwen3:4b;   code=qwen2.5-coder:3b
-else                            chat=qwen3:1.7b; code=qwen2.5-coder:1.5b
+# fast = tiny model for instant replies/intent; chat = conversation; code = coding/agent
+if   [ "$ram_gb" -ge 30 ]; then chat=qwen3:14b;  code=qwen2.5-coder:14b; fast=qwen2.5:3b
+elif [ "$ram_gb" -ge 14 ]; then chat=qwen3:8b;   code=qwen2.5-coder:7b;  fast=qwen2.5:3b
+elif [ "$ram_gb" -ge 7 ];  then chat=qwen3:4b;   code=qwen2.5-coder:3b;  fast=qwen2.5:1.5b
+else                            chat=qwen3:1.7b; code=qwen2.5-coder:1.5b; fast=qwen2.5:0.5b
 fi
-sed -i "s|^chat_model *=.*|chat_model = $chat|; s|^code_model *=.*|code_model = $code|" "$CONF"
-echo "RAM ${ram_gb}G -> chat=$chat code=$code"
+sed -i "s|^chat_model *=.*|chat_model = $chat|; s|^code_model *=.*|code_model = $code|; s|^fast_model *=.*|fast_model = $fast|" "$CONF"
+echo "RAM ${ram_gb}G -> chat=$chat code=$code fast=$fast"
 
 if [ "$(findmnt -no FSTYPE /)" = "btrfs" ] && command -v snapper >/dev/null; then
   snapper -c root create-config / 2>/dev/null || true

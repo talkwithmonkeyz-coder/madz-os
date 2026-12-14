@@ -1,6 +1,9 @@
 {
   "_comment": "Model channel. Set channel_url in /etc/madz/madz.conf to the raw URL of this file and every Madz OS machine adopts new entries on its next daily update (only models that fit its RAM).",
   "models": [
+    { "name": "qwen2.5:0.5b",       "role": "fast", "min_ram_gb": 2 },
+    { "name": "qwen2.5:1.5b",       "role": "fast", "min_ram_gb": 6 },
+    { "name": "qwen2.5:3b",         "role": "fast", "min_ram_gb": 12 },
     { "name": "qwen3:4b",           "role": "chat", "min_ram_gb": 7 },
     { "name": "qwen2.5-coder:7b",   "role": "code", "min_ram_gb": 12 },
     { "name": "qwen3:8b",           "role": "chat", "min_ram_gb": 14 },

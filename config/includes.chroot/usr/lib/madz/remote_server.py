@@ -119,8 +119,9 @@ def ai_command(prompt: str, do_run: bool) -> dict:
     if not ai:
         return {"reply": "AI core unavailable"}
     try:
-        msgs = [{"role": "system", "content": "Convert the request (often Tanglish) into ONE safe bash "
-                 "command for Debian/KDE. Output only the command, no explanation, no fences."},
+        msgs = [{"role": "system", "content": "Convert the request into ONE safe bash command for Debian/KDE. "
+                 "The request may be in Tamil, Tanglish (Tamil in English letters), English or a mix -- understand "
+                 "any of them. Output only the command, no explanation, no fences."},
                 {"role": "user", "content": prompt}]
         cmd = ai.strip_thinking(ai.chat(msgs, purpose="code")).strip().strip("`")
         cmd = next((l for l in cmd.splitlines() if l.strip()), "")
