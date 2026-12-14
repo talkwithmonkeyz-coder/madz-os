@@ -168,6 +168,6 @@ ltrace
 socat
 netcat-openbsd
 whois
-dnsutils
+bind9-dnsutils
 proxychains4
 tor
