@@ -1,0 +1,3 @@
+#!/bin/sh
+# Madz Security console (AI-driven). Authorised testing only.
+exec konsole --separate -p tabtitle="Madz Security" -e /usr/local/bin/madz hack "$@"

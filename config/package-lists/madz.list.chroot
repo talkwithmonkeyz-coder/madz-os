@@ -40,6 +40,7 @@ python3-pyqt6
 python3-psutil
 espeak-ng
 libnotify-bin
+kdialog
 curl
 ca-certificates
 zstd

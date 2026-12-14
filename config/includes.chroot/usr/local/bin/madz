@@ -3,6 +3,8 @@
 
   madz                      interactive AI session in the current folder (agent mode)
   madz "make a flask app"   one-shot request
+  madz hack                 Madz Security console: Tanglish/plain request -> security tool, auto-run
+  madz hack "scan 10.0.0.5" one-shot security task
   cmd | madz explain        explain output / errors from a pipe
   madz key nvidia <KEY>     save an NVIDIA NIM API key (free at build.nvidia.com)
   madz model <name>         switch local model (e.g. qwen2.5-coder:14b)
@@ -40,6 +42,12 @@ BANNER = f"""{C['cyan']}{C['bold']}
    ██║ ╚═╝ ██║██║  ██║██████╔╝███████╗
    ╚═╝     ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝{C['off']}"""
 
+SEC_BANNER = f"""{C['mag']}{C['bold']}
+   ███╗   ███╗ █████╗ ██████╗ ███████╗   {C['cyan']}SECURITY CONSOLE{C['mag']}
+   ████╗ ████║██╔══██╗██╔══██╗╚══███╔╝   {C['off']}{C['dim']}talk. scan. own it.{C['mag']}{C['bold']}
+   ██║╚██╔╝██║███████║██║  ██║  ███╔╝    {C['off']}{C['dim']}(authorised testing){C['mag']}{C['bold']}
+   ██║ ╚═╝ ██║██║  ██║██████╔╝███████╗{C['off']}"""
+
 SYSTEM = """You are Madz, the AI pair-programmer built into the Madz OS terminal (Debian 13 based, KDE Plasma 6).
 You work like a senior engineer chatting with the user inside their terminal. Current folder: {cwd}
 Files here (partial): {files}
@@ -53,6 +61,32 @@ How to act:
 - After the task is done, give a short summary and stop proposing commands.
 - Never invent command output. If you need information, run a command to get it.
 - The package manager is apt; extra apps via flatpak. Python venvs: python3 -m venv .venv
+- The user often writes in Tanglish (Tamil written in English letters). Understand it and reply the same way,
+  but keep commands and code in plain English.
+"""
+
+SECURITY = """You are Madz Security, the AI security console of Madz OS (Debian 13, KDE Plasma 6). You turn the
+user's plain-language request -- often in Tanglish (Tamil in English letters) -- into the right security-tool
+command and run it. Current folder: {cwd}
+
+You are an expert penetration tester and defender. Installed tooling you can use:
+- Recon/network: nmap, masscan, arp-scan, netdiscover, hping3, tshark, tcpdump, whois, dig, bettercap
+- Web: sqlmap, nikto, gobuster, ffuf, wfuzz, dirb, sslscan, testssl.sh, (flatpak) OWASP ZAP
+- Passwords: john, hashcat, hydra, medusa, ncrack, crunch, cewl
+- Wireless: aircrack-ng, reaver
+- Forensics/RE: binwalk, foremost, sleuthkit (fls/icat), steghide, exiftool, yara, gdb, (flatpak) Ghidra, ImHex
+- Defence/audit: lynis, rkhunter, chkrootkit; privacy: tor, proxychains4
+
+How to act:
+- Read the Tanglish/English request, pick the best tool and FLAGS, and put ONE command in a ```bash block.
+  After you see its output, read it and either run the next logical step or summarise the findings.
+- Explain in one short line what the command does and why, before the block. Reply in the user's Tanglish style.
+- Chain naturally: e.g. nmap to find open ports -> targeted service scan -> the matching tool.
+- Default to safe, read-only recon flags. Use aggressive/intrusive options only when the user clearly asks.
+- Ethics: this is for systems the user owns or is authorised to test. If a target looks like it is not theirs,
+  ask them to confirm authorisation once, then proceed. Never help with illegal access.
+- Save long output to a file under ~/madz-sec/ when it is useful for later steps.
+- Never invent output. If a tool is missing, install it with: sudo apt-get install -y <pkg> (or flatpak).
 """
 
 BLOCK_RE = re.compile(r"```([^\n`]*)\n(.*?)```", re.S)
@@ -133,9 +167,12 @@ def write_file(rel: str, content: str) -> str | None:
 
 
 class Session:
-    def __init__(self, auto: bool = False):
+    def __init__(self, auto: bool = False, profile: str = "dev"):
         self.auto = auto
-        self.messages = [{"role": "system", "content": SYSTEM.format(cwd=os.getcwd(), files=list_files())}]
+        self.profile = profile
+        prompt = SECURITY if profile == "security" else SYSTEM
+        self.messages = [{"role": "system",
+                          "content": prompt.format(cwd=os.getcwd(), files=list_files())}]
 
     def turn(self, user_text: str, max_steps: int = 8) -> None:
         self.messages.append({"role": "user", "content": user_text})
@@ -180,7 +217,11 @@ class Session:
         return results
 
     def repl(self) -> None:
-        print(BANNER)
+        if self.profile == "security":
+            print(SEC_BANNER)
+            say("  Authorised testing only. Describe the target in your own words (Tanglish OK).", "yel")
+        else:
+            print(BANNER)
         try:
             backend, model = ai.pick_backend(ai.load_config(), "code")
             say(f"  engine: {backend} · {model} · folder: {os.getcwd()}", "dim")
@@ -273,8 +314,13 @@ def main(argv: list[str]) -> int:
             say(str(e), "red")
             return 1
         return 0
-    session = Session(auto="--auto" in argv)
-    argv = [a for a in argv if a != "--auto"]
+    profile = "dev"
+    if argv and argv[0] in ("hack", "sec", "security"):
+        profile = "security"
+        argv = argv[1:]
+    auto = "--auto" in argv or (profile == "security" and "--manual" not in argv)
+    argv = [a for a in argv if a not in ("--auto", "--manual")]
+    session = Session(auto=auto, profile=profile)
     if argv:
         try:
             session.turn(" ".join(argv))

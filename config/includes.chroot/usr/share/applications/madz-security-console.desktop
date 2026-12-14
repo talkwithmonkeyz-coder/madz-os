@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Security Console
+GenericName=AI Security Console
+Comment=Describe a target in plain words (Tanglish OK); Madz runs the right security tools
+Exec=/usr/local/bin/madzhack
+Icon=security-high
+Terminal=false
+Categories=X-Madz-Security;System;
+Keywords=hack;pentest;security;nmap;ai;

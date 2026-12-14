@@ -42,7 +42,7 @@ start.writeConfig("applicationsDisplay", "1");
 start.writeConfig("showActionButtonCaptions", "false");
 start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
-    "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-terminal.desktop", "madz-jarvis.desktop",
+    "madz-terminal.desktop", "madz-security-console.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
     "thunderbird.desktop", "org.kde.haruna.desktop", "org.wireshark.Wireshark.desktop", "org.kde.elisa.desktop", "gimp.desktop",
     "org.kde.kcalc.desktop", "org.kde.kclock.desktop", "org.kde.kweather.desktop",
@@ -58,6 +58,7 @@ tasks.writeConfig("launchers", [
     "applications:firefox-esr.desktop",
     "applications:madz-terminal.desktop",
     "applications:madz-jarvis.desktop",
+    "applications:madz-security-console.desktop",
     "applications:libreoffice-writer.desktop",
     "applications:thunderbird.desktop",
     "applications:org.kde.haruna.desktop",

@@ -96,7 +96,8 @@ try:
     time.sleep(3)
     shot("11-security-tools")
     key("esc", 2)
-    run_app("Wireshark", "12-wireshark", 20)
+    run_app("Madz Security Console", "12-security-console", 16)
+    run_app("Wireshark", "13-wireshark", 20)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)

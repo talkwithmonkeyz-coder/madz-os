@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Madz welcome
+Exec=/usr/local/bin/madz-welcome
+X-KDE-autostart-phase=2
+NoDisplay=true

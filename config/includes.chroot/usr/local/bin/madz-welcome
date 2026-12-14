@@ -1,0 +1,17 @@
+#!/bin/bash
+# One-time friendly welcome, shown on first login. Points at the main features.
+mark="$HOME/.local/share/madz/welcome-shown"
+[ -e "$mark" ] && exit 0
+mkdir -p "$(dirname "$mark")"; touch "$mark"
+sleep 6
+command -v kdialog >/dev/null || exit 0
+kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
+"Welcome, $(whoami)! A quick tour:
+
+•  Start menu (M, bottom-left of the dock)  —  apps, search, power
+•  Madz AI terminal  —  Meta+Enter  —  just type what you want, in Tanglish too
+•  Madz Security Console  —  'hack' in Start  —  describe a target, it runs the right tools
+•  Jarvis assistant  —  Meta+J  —  ask anything, system help
+•  Files Meta+E · Settings Meta+I · Screenshot Meta+Shift+S · Show desktop Meta+D
+
+Everything updates itself. Security tools are for systems you own or may test."
