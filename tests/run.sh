@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-pet
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -35,22 +35,6 @@ for dsk in glob.glob(f"{R}/usr/share/applications/madz-*.desktop"):
         missing.append(f"{os.path.basename(dsk)} -> {m.group(1)}")
 assert not missing, "missing icon files: " + str(missing)
 print(len(glob.glob(f"{R}/usr/share/madz/icons/*.svg")), "icons ok")
-PY
-echo "== madzu 3D pet scene present"
-python3 - "$R" <<'PY'
-import os, sys
-R = sys.argv[1]
-d = R + "/usr/share/madz/pet/3d"
-html = d + "/pet3d.html"
-three = d + "/three.module.min.js"
-assert os.path.exists(html), "pet3d.html missing"
-assert os.path.getsize(three) > 100000, "three.module.min.js missing/too small"
-s = open(html).read()
-assert "importmap" in s and "./three.module.min.js" in s, "three not bundled locally"
-for tok in ("window.madzu", "setState", "speak", "__madzuReady"):
-    assert tok in s, "scene api missing: " + tok
-assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
-print("3D pet scene ok")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \

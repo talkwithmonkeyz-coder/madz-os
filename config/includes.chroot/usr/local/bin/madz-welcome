@@ -25,7 +25,6 @@ kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
 •  Madz Mesh  —  Tailscale: link all your devices on one private network
 •  Madz Android  —  run Android apps (Waydroid) · Face/Fingerprint unlock in 'Madz Face Unlock'
 •  Gaming  —  Steam + ProtonUp + Bottles (Windows games/apps), gamemode + MangoHUD built in
-•  Madz Pet (Madzu)  —  cute desktop creature: roams, jumps, sleeps; right-click to make it follow your mouse; double-click to talk (Madz AI)
 •  Files Meta+E · Settings Meta+I · Screenshot Meta+Shift+S · Show desktop Meta+D
 
 Everything updates itself. Security tools are for systems you own or may test."
