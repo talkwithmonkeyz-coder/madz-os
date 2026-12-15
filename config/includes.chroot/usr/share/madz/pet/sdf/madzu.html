@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Madzu</title>
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:system-ui,sans-serif}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  #say{position:absolute;left:50%;top:6px;transform:translateX(-50%);max-width:86%;
+       background:#fff;color:#2a1a10;border-radius:14px;padding:6px 11px;font-size:13px;font-weight:600;
+       box-shadow:0 3px 10px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;text-align:center;pointer-events:none}
+  #say.on{opacity:1}
+  #zzz{position:absolute;right:16%;top:18%;color:#9fd8ff;font-weight:800;font-size:20px;opacity:0;pointer-events:none;
+       text-shadow:0 0 6px rgba(0,240,255,.6)}
+  #hud{display:none}
+  body.demo{background:radial-gradient(circle at 50% 35%,#1d2340,#0b0e1c 70%)}
+  body.demo #hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;position:absolute;left:0;right:0;bottom:14px}
+  #hud button{background:rgba(255,255,255,.08);color:#e9f6ff;border:1px solid rgba(0,240,255,.45);border-radius:20px;
+       padding:7px 14px;font-size:13px;cursor:pointer}
+  #hud button.on{background:#00F0FF;color:#07101e}
+  #title{display:none}
+  body.demo #title{display:block;position:absolute;top:14px;left:0;right:0;text-align:center;color:#e9f6ff;font-size:15px;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="say"></div>
+<div id="zzz">z Z z</div>
+<div id="title">Madzu &middot; drag to look around</div>
+<div id="hud"></div>
+<script>
+// Madzu: a smooth, cute 3D puppy drawn with signed distance fields (no model file).
+// Every body part is blended into one seamless shape, so it reads well from any angle.
+'use strict';
+const VS = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const FS = `
+precision highp float;
+uniform vec2 uRes; uniform float uTime;
+uniform vec3 uCam, uTgt;
+uniform float uYaw; uniform vec3 uRoot;
+uniform vec3 uHip, uChest; uniform vec2 uBodyR;
+uniform vec3 uHeadPos; uniform mat3 uHeadRot;
+uniform vec3 uLeg[12];
+uniform vec3 uTail[3];
+uniform vec2 uEar; uniform float uMouth, uBlink, uTongue;
+uniform vec2 uLook;
+
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float sdE(vec3 p,vec3 r){float k0=length(p/r);float k1=length(p/(r*r));return k0*(k0-1.)/k1;}
+float sdRC(vec3 p,vec3 a,vec3 b,float r1,float r2){
+  vec3 ba=b-a; float l2=dot(ba,ba); float rr=r1-r2; float a2=l2-rr*rr; float il2=1./l2;
+  vec3 pa=p-a; float y=dot(pa,ba); float z=y-l2; vec3 xv=pa*l2-ba*y; float x2=dot(xv,xv);
+  float y2=y*y*l2; float z2=z*z*l2; float k=sign(rr)*rr*rr*x2;
+  if(sign(z)*a2*z2>k) return sqrt(x2+z2)*il2-r2;
+  if(sign(y)*a2*y2<k) return sqrt(x2+y2)*il2-r1;
+  return (sqrt(x2*a2*il2)+y*rr)*il2-r1;
+}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+
+vec3 toLocal(vec3 p){ p-=uRoot; p.xz = rot(uYaw)*p.xz; return p; }
+
+// returns dist, material, and extra info in globals
+float gEar; float gMouthCav; vec3 gHp;
+vec2 map(vec3 pw){
+  vec3 p=toLocal(pw);
+  // body + legs + tail
+  float d=sdRC(p,uHip,uChest,uBodyR.x,uBodyR.y);
+  for(int i=0;i<4;i++){
+    vec3 a=uLeg[i*3], b=uLeg[i*3+1], c=uLeg[i*3+2];
+    float r1 = i<2 ? .115 : .2;
+    float r2 = i<2 ? .1 : .12;
+    float dl=sdRC(p,a,b,r1,r2);
+    dl=min(dl,sdRC(p,b,c,r2,.09));
+    dl=smin(dl,sdE(p-(c+vec3(0.,-.005,.05)),vec3(.13,.08,.16)),.05);
+    d=smin(d,dl,.07);
+  }
+  float dt=sdRC(p,uTail[0],uTail[1],.09,.075);
+  dt=smin(dt,sdRC(p,uTail[1],uTail[2],.075,.06),.05);
+  d=smin(d,dt,.07);
+
+  // head in head space
+  vec3 hp=(p-uHeadPos)*uHeadRot; gHp=hp;
+  vec3 q=hp; q.x=abs(q.x);
+  float h=sdE(hp,vec3(.52,.46,.46));
+  h=smin(h,sdE(q-vec3(.2,-.14,.18),vec3(.25,.22,.22)),.1);
+  h=smin(h,sdE(hp-vec3(0.,-.15,.33),vec3(.2,.15,.16)),.08);
+  h=smin(h,sdE(q-vec3(.19,.17,.29),vec3(.13,.07,.1)),.06);
+  // ears
+  vec3 el=q-vec3(.43,.16,-.04);
+  float ang = hp.x>0. ? uEar.x : uEar.y;
+  el.xy=rot(-ang)*el.xy;
+  float ear=sdE(el-vec3(.08,-.29,0.),vec3(.095,.32,.2));
+  gEar=ear;
+  h=smin(h,ear,.05);
+  // open smiling mouth (carved)
+  float m=sdE(hp-vec3(0.,-.265,.37),vec3(.12,.03+.06*uMouth,.11));
+  gMouthCav=m;
+  h=smax(h,-m,.02);
+  d=smin(d,h,.1);
+  vec2 res=vec2(d,1.);
+  // eyes
+  float e=length(q-vec3(.195,.05,.35))-.115;
+  if(e<res.x) res=vec2(e,2.);
+  // nose
+  float n=sdE(hp-vec3(0.,-.07,.48),vec3(.085,.06,.06));
+  if(n<res.x) res=vec2(n,3.);
+  // tongue
+  float t=sdE(hp-vec3(0.,-.29-.02*uMouth,.37+.06*uTongue),vec3(.07,.025,.08+.03*uTongue));
+  if(uTongue>.01 && t<res.x) res=vec2(t,5.);
+  return res;
+}
+
+vec3 normal(vec3 p){
+  vec2 e=vec2(.0015,-.0015);
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);
+}
+float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float ao(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<=4;i++){float h=.04*float(i);o+=(h-map(p+n*h).x)*s;s*=.6;}return clamp(1.-2.2*o,0.,1.);}
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+  vec3 ww=normalize(uTgt-uCam), uu=normalize(cross(ww,vec3(0,1,0))), vv=cross(uu,ww);
+  vec3 rd=normalize(uv.x*uu+uv.y*vv+2.1*ww);
+  vec3 ro=uCam;
+  // bounding sphere
+  vec3 bc=uRoot+vec3(0.,.85,0.); vec3 oc=ro-bc; float b=dot(oc,rd); float cc=dot(oc,oc)-2.0*2.0;
+  float disc=b*b-cc;
+  float tHit=-1.; vec2 hit;
+  if(disc>0.){
+    float t=max(0.,-b-sqrt(disc)); float tEnd=-b+sqrt(disc);
+    for(int i=0;i<96;i++){
+      hit=map(ro+rd*t);
+      if(hit.x<.0012){tHit=t;break;}
+      t+=hit.x*.9; if(t>tEnd)break;
+    }
+  }
+  if(tHit<0.){
+    // contact shadow on the ground (y=0)
+    float a=0.;
+    if(rd.y<0.){
+      float tg=-ro.y/rd.y; vec3 g=ro+rd*tg;
+      float ds=map(g+vec3(0.,.12,0.)).x;
+      a=.42*(1.-smoothstep(0.,.45,ds))/(1.+uRoot.y*2.5);
+    }
+    gl_FragColor=vec4(0.,0.,0.,a);
+    return;
+  }
+  vec3 pw=ro+rd*tHit; vec3 n=normal(pw); vec3 p=toLocal(pw);
+  float mat=hit.y;
+  vec3 L=normalize(vec3(-.55,.85,.7));
+  vec3 col;
+  float spec=0., sp=40.;
+  if(mat<1.5){
+    // golden fur with a soft felt look
+    vec3 base=vec3(.86,.55,.23);
+    vec3 light=vec3(.98,.79,.52);
+    vec3 hp=gHp;
+    float muz=1.-smoothstep(.05,.2,length((hp-vec3(0.,-.2,.36))*vec3(1.,1.3,1.)));
+    float chest=1.-smoothstep(.05,.32,length((p-uChest-vec3(0.,-.06,.22))*vec3(1.4,.8,1.)));
+    col=mix(base,light,max(muz*.75,chest*.7));
+    if(gEar<.02) col=mix(col,vec3(.66,.33,.1),.55);
+    // smile line + brows
+    float sx=hp.x, sy=hp.y;
+    if(hp.z>.25){
+      float curve=-.235+1.6*(abs(sx)-.06)*(abs(sx)-.06);
+      if(abs(sx)>.04 && abs(sx)<.19 && abs(sy-curve)<.009) col*=.45;
+      float brow=.19-1.5*(abs(sx)-.2)*(abs(sx)-.2);
+      if(abs(sx)>.1 && abs(sx)<.29 && abs(sy-brow)<.012 && hp.z>.3) col*=.72;
+    }
+    // mouth interior
+    if(gMouthCav>-.012 && gMouthCav<.012 && hp.z>.25 && hp.y<-.22) col=vec3(.45,.12,.12);
+    // fur micro shading
+    float f=noise(p*55.)*.6+noise(p*120.)*.4;
+    n=normalize(n+.16*(vec3(noise(p*70.),noise(p*70.+3.),noise(p*70.+7.))-.5));
+    col*=.93+.14*f;
+    spec=.08; sp=12.;
+  } else if(mat<2.5){
+    vec3 hp=gHp; vec3 q=hp; float sgn=sign(hp.x); q.x=abs(q.x);
+    vec3 d=normalize(q-vec3(.195,.05,.35));
+    vec3 g=normalize(vec3(.12+uLook.x*.35*sgn,uLook.y*.25,1.));
+    float c=dot(d,g);
+    col=vec3(.97);
+    if(c>.74) col=mix(vec3(.55,.3,.1),vec3(.28,.13,.04),smoothstep(.74,.88,c));
+    if(c>.9) col=vec3(.02);
+    spec=1.4; sp=90.;
+    // eyelid when blinking
+    if(d.y>1.-2.*uBlink){ col=vec3(.86,.55,.23); spec=.05; sp=10.; }
+    if(uBlink>.9 && abs(d.y)<.06) col=vec3(.25,.12,.05);
+  } else if(mat<3.5){ col=vec3(.07,.045,.04); spec=.9; sp=50.; }
+  else { col=vec3(.93,.45,.5); spec=.4; sp=30.; }
+
+  float dif=clamp((dot(n,L)+.35)/1.35,0.,1.);
+  float sky=.5+.5*n.y;
+  float occ=ao(pw,n);
+  float rim=pow(1.-max(dot(n,-rd),0.),2.5);
+  vec3 lin=dif*vec3(1.1,1.0,.9)*1.2 + sky*vec3(.42,.44,.52)*occ + rim*vec3(.55,.4,.25)*(mat<1.5?.7:.2);
+  vec3 c2=col*lin*(.55+.45*occ);
+  vec3 r=reflect(rd,n);
+  c2+=spec*pow(max(dot(r,L),0.),sp)*vec3(1.);
+  if(mat>1.5&&mat<2.5) c2+=1.2*pow(max(dot(r,normalize(vec3(.3,.6,.9))),0.),220.);
+  c2=c2/(1.+.15*c2);
+  gl_FragColor=vec4(c2,1.);
+}`;
+
+// ---------- poses (puppy local space: ground y=0, facing +z, left legs at +x) ----------
+const V=(x,y,z)=>[x,y,z];
+const POSES={
+  sit:{hip:V(0,.42,-.14),chest:V(0,.88,.12),br:[.47,.38],head:V(0,1.48,.17),hpitch:.05,
+    legF:[V(.19,.83,.22),V(.2,.45,.33),V(.21,.09,.4)],
+    legB:[V(.3,.42,-.16),V(.38,.27,.1),V(.39,.08,.26)],
+    tail:[V(0,.22,-.52),V(.26,.32,-.72),V(.44,.64,-.66)]},
+  stand:{hip:V(0,.62,-.4),chest:V(0,.72,.28),br:[.36,.38],head:V(0,1.2,.62),hpitch:.1,
+    legF:[V(.19,.62,.33),V(.19,.33,.37),V(.19,.08,.4)],
+    legB:[V(.22,.64,-.44),V(.25,.36,-.36),V(.24,.08,-.44)],
+    tail:[V(0,.74,-.68),V(0,.98,-.82),V(0,1.18,-.74)]},
+  lie:{hip:V(0,.3,-0.56),chest:V(0,.33,-0.02),br:[.36,.34],head:V(0,.46,0.46),hpitch:.32,
+    legF:[V(.2,.3,0.1),V(.2,.12,0.35),V(.2,.08,0.58)],
+    legB:[V(.28,.3,-0.6),V(.36,.18,-0.3),V(.33,.08,-0.14)],
+    tail:[V(0,.2,-0.86),V(.32,.12,-0.82),V(.46,.1,-0.52)]},
+};
+const BASE={idle:'sit',sit:'sit',talk:'sit',walk:'stand',run:'stand',jump:'stand',sleep:'lie',follow:'stand'};
+
+function clonePose(P){return JSON.parse(JSON.stringify(P));}
+let cur=clonePose(POSES.sit);
+function lerpPose(a,b,k){
+  const L=(u,v)=>{for(let i=0;i<u.length;i++)u[i]+=(v[i]-u[i])*k;};
+  L(a.hip,b.hip);L(a.chest,b.chest);L(a.br,b.br);L(a.head,b.head);a.hpitch+=(b.hpitch-a.hpitch)*k;
+  for(let i=0;i<3;i++){L(a.legF[i],b.legF[i]);L(a.legB[i],b.legB[i]);L(a.tail[i],b.tail[i]);}
+}
+
+// ---------- state ----------
+const S={state:'idle',face:1,yaw:.3,look:[0,0],lookT:[0,0],talkUntil:0,blinkAt:2,blink:0,
+  phase:0,jumpT:0,orbit:0,pitch:.17,demo:/[?&]demo/.test(location.search)};
+
+const cv=document.getElementById('c');
+const gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(pr);gl.useProgram(pr);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+const U={};['uRes','uTime','uCam','uTgt','uYaw','uRoot','uHip','uChest','uBodyR','uHeadPos','uHeadRot','uLeg','uTail',
+  'uEar','uMouth','uBlink','uTongue','uLook'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+
+// render scale drops automatically on slow (software-only) machines to keep it smooth
+let rScale=1, slowAvg=0;
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,S.demo?1.25:1.5)*rScale;
+  cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);gl.viewport(0,0,cv.width,cv.height);
+}
+addEventListener('resize',resize);resize();
+
+function headRot(yaw,pitch,roll){
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
+  // R = Ry * Rx * Rz  (row-major build, then sent column-major)
+  const Ry=[[cy,0,sy],[0,1,0],[-sy,0,cy]],Rx=[[1,0,0],[0,cp,-sp],[0,sp,cp]],Rz=[[cr,-sr,0],[sr,cr,0],[0,0,1]];
+  const mul=(A,B)=>A.map((r,i)=>B[0].map((_,j)=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+  const R=mul(mul(Ry,Rx),Rz);
+  return new Float32Array([R[0][0],R[1][0],R[2][0],R[0][1],R[1][1],R[2][1],R[0][2],R[1][2],R[2][2]]);
+}
+
+let last=performance.now()/1000, T=0;
+function frame(){
+  const now=performance.now()/1000; const dt=Math.min(.05,now-last); last=now; T+=dt;
+  slowAvg=slowAvg*.95+dt*.05;
+  if(T>3&&slowAvg>.05&&rScale>.55){rScale-=.15;slowAvg=.03;resize();}
+  const st=S.state, talking=now<S.talkUntil;
+  const target=POSES[BASE[st]||'sit'];
+  lerpPose(cur,target,1-Math.exp(-dt*5));
+  const P=clonePose(cur);
+  // yaw: look at the viewer while resting, turn three-quarter while moving
+  let ty = (st==='walk'||st==='run'||st==='follow') ? S.face*1.1 : (st==='jump'? S.face*.8 : st==='sleep'? S.face*.85 : S.face*.32);
+  if(S.demo) ty+=S.orbit;
+  S.yaw+=(ty-S.yaw)*(1-Math.exp(-dt*4));
+  S.look[0]+=(S.lookT[0]-S.look[0])*(1-Math.exp(-dt*6));S.look[1]+=(S.lookT[1]-S.look[1])*(1-Math.exp(-dt*6));
+
+  let root=[0,0,0], hy=0, hp=P.hpitch, hr=0, ear=[.2,.2], mouth=.55, tongue=1, wag=8, wagA=.12;
+  const br=Math.sin(T*2.3);
+  P.chest[1]+=.012*br; P.br[1]+=.006*br; P.head[1]+=.01*br;
+  if(st==='walk'||st==='run'||st==='follow'){
+    const run=st==='run'; const sp=run?13:8; S.phase+=dt*sp;
+    const A=run?.2:.13, lift=run?.12:.08;
+    const legs=[[P.legF,0],[P.legB,Math.PI]];
+    // left legs; right legs are mirrored later with their own phase
+    P._right={F:clonePose({x:P.legF}).x,B:clonePose({x:P.legB}).x};
+    const swing=(leg,ph)=>{const s=Math.sin(ph),c=Math.cos(ph);
+      leg[2][2]+=A*s; leg[2][1]+=lift*Math.max(0,c); leg[1][2]+=A*.55*s; leg[1][1]+=lift*.5*Math.max(0,c);};
+    swing(P.legF,S.phase); swing(P.legB,S.phase+Math.PI);
+    swing(P._right.F,S.phase+Math.PI); swing(P._right.B,S.phase);
+    const bob=Math.abs(Math.sin(S.phase))*(run?.05:.025);
+    root[1]+=bob; P.head[1]+=.02*Math.sin(S.phase*2);
+    ear=[.12+.3*Math.max(0,Math.sin(S.phase*2)),.12+.3*Math.max(0,Math.sin(S.phase*2+.5))];
+    wag=run?14:10; wagA=.16; hp+=run?.08:0;
+  } else if(st==='jump'){
+    S.jumpT+=dt; const k=(S.jumpT%0.9)/0.9;
+    root[1]=Math.max(0,Math.sin(Math.PI*Math.min(1,k/0.8)))*.55;
+    const tuck=root[1]>.05?1:0;
+    P.legF[2][2]+=.12*tuck;P.legF[2][1]+=.08*tuck;P.legB[2][2]-=.14*tuck;P.legB[2][1]+=.06*tuck;
+    ear=[.5*tuck+.1,.5*tuck+.1]; wag=14;
+  } else if(st==='sleep'){
+    mouth=0; tongue=0; wagA=.02; wag=1;
+    const b2=Math.sin(T*1.3); P.chest[1]+=.02*b2; P.br[1]+=.012*b2; P.head[1]+=.008*b2;
+    hr=.25;
+  } else {
+    // idle / sit / talk: head tilt, curious ears, tail wag
+    hr=.1*Math.sin(T*.7)+.06*Math.sin(T*1.9);
+    ear=[.2+.06*Math.sin(T*1.1),.2+.06*Math.sin(T*1.3+1)];
+  }
+  // keep the whole body centred in the window while it turns
+  const piv = BASE[st]==='stand' ? .2 : BASE[st]==='lie' ? .12 : 0;
+  S.piv=(S.piv||0)+(piv-(S.piv||0))*(1-Math.exp(-dt*4));
+  root[0]-=Math.sin(S.yaw)*S.piv; root[2]-=Math.cos(S.yaw)*S.piv;
+  if(talking){ mouth=.35+.45*Math.abs(Math.sin(T*11)); tongue=.6; }
+  // tail wag
+  const w=Math.sin(T*wag);
+  P.tail[1][0]+=wagA*w; P.tail[2][0]+=wagA*2*Math.sin(T*wag-.5);
+  // look at the cursor
+  hy+=S.look[0]*.45; hp+=-S.look[1]*.25;
+  // blink
+  if(st!=='sleep'){
+    if(T>S.blinkAt){S.blink=1; if(T>S.blinkAt+.13){S.blink=0;S.blinkAt=T+2.5+Math.random()*3;}}
+  } else S.blink=1;
+  const blinkV=st==='sleep'?1:(S.blink?1:0);
+
+  // build leg array: FL(+x) FR(-x) BL(+x) BR(-x)
+  const mir=l=>l.map(v=>[-v[0],v[1],v[2]]);
+  const FR=P._right?mir(P._right.F):mir(P.legF), BR=P._right?mir(P._right.B):mir(P.legB);
+  const legs=[...P.legF,...FR,...P.legB,...BR].flat();
+
+  // camera
+  const camD=5.35, cp=S.pitch;
+  const cam=[0, .9+camD*Math.sin(cp), camD*Math.cos(cp)];
+  gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform1f(U.uTime,T);
+  gl.uniform3fv(U.uCam,cam); gl.uniform3f(U.uTgt,0,.9,0);
+  gl.uniform1f(U.uYaw,S.yaw); gl.uniform3fv(U.uRoot,root);
+  gl.uniform3fv(U.uHip,P.hip); gl.uniform3fv(U.uChest,P.chest); gl.uniform2fv(U.uBodyR,P.br);
+  gl.uniform3fv(U.uHeadPos,P.head); gl.uniformMatrix3fv(U.uHeadRot,false,headRot(hy,hp,hr));
+  gl.uniform3fv(U.uLeg,new Float32Array(legs)); gl.uniform3fv(U.uTail,new Float32Array(P.tail.flat()));
+  gl.uniform2fv(U.uEar,ear); gl.uniform1f(U.uMouth,mouth); gl.uniform1f(U.uBlink,blinkV);
+  gl.uniform1f(U.uTongue,tongue); gl.uniform2fv(U.uLook,S.look);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES,0,3);
+  document.getElementById('zzz').style.opacity = st==='sleep' ? (0.55+0.45*Math.sin(T*2)) : 0;
+  if(S.demo) director(dt);
+  requestAnimationFrame(frame);
+}
+
+// ---------- public API used by the desktop pet (pet_gui.py) ----------
+const sayEl=document.getElementById('say'); let sayTimer=null;
+window.madzu={
+  setState(s,f){ if(s==='rest')s='sit'; if(!BASE[s])s='idle'; if(s!==S.state&&s==='jump')S.jumpT=0; S.state=s; if(f)S.face=f>0?1:-1; },
+  setFace(f){ S.face=f>0?1:-1; },
+  look(dx,dy){ S.lookT=[Math.max(-1,Math.min(1,dx)),Math.max(-1,Math.min(1,dy))]; },
+  speak(txt,secs){ secs=secs||3; sayEl.textContent=txt; sayEl.classList.add('on'); S.talkUntil=performance.now()/1000+Math.min(secs,4);
+    clearTimeout(sayTimer); sayTimer=setTimeout(()=>sayEl.classList.remove('on'),secs*1000); },
+  state(){ return S.state; }
+};
+
+// ---------- demo mode (?demo): buttons, drag to orbit, auto director ----------
+let dirOn=true, dirT=0, dirI=0;
+const SEQ=[['idle',3.5],['talk',3],['walk',4],['sit',3],['run',3],['jump',2.7],['sleep',4.5]];
+function director(dt){ if(!dirOn)return; dirT-=dt; if(dirT<=0){ const [s,d]=SEQ[dirI%SEQ.length]; dirI++; dirT=d;
+  if(s==='walk'||s==='run') S.face=-S.face; madzu.setState(s);
+  if(s==='talk') madzu.speak('Vanakkam! Naan dhaan Madzu 🐶',3); mark(s);} }
+function mark(s){ document.querySelectorAll('#hud button').forEach(b=>b.classList.toggle('on',b.dataset.s===s)); }
+if(S.demo){
+  document.body.classList.add('demo');
+  const hud=document.getElementById('hud');
+  [['auto','▶ Auto'],['idle','Idle'],['sit','Sit'],['talk','Talk'],['walk','Walk'],['run','Run'],['jump','Jump'],['sleep','Sleep']].forEach(([s,l])=>{
+    const b=document.createElement('button');b.textContent=l;b.dataset.s=s;hud.appendChild(b);
+    b.onclick=()=>{ if(s==='auto'){dirOn=true;dirT=0;return;} dirOn=false; madzu.setState(s); mark(s);
+      if(s==='talk') madzu.speak('Enna venum dood? 😄',3); };
+  });
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,S.orbit,S.pitch];});
+  addEventListener('pointerup',()=>drag=null);
+  addEventListener('pointermove',e=>{
+    if(drag){ S.orbit=drag[2]+(e.clientX-drag[0])*.01; S.pitch=Math.max(-.05,Math.min(.8,drag[3]+(e.clientY-drag[1])*.005)); }
+    else { madzu.look((e.clientX/innerWidth-.5)*2,(e.clientY/innerHeight-.45)*2); }
+  });
+}
+requestAnimationFrame(frame);
+window.__madzuReady=true;
+</script>
+</body>
+</html>

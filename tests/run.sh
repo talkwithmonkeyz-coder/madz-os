@@ -65,8 +65,15 @@ t = open(sv).read()
 for tok in ("window.madzu", "setState", "speak", "look(", "__madzuReady", "poseSit", "poseWalk", "poseSleep"):
     assert tok in t, "svg puppy api missing: " + tok
 assert t.count("{") == t.count("}"), "svg puppy: unbalanced braces"
+# cute smooth 3D puppy (signed-distance shader) = the default desktop pet
+cu = R + "/usr/share/madz/pet/sdf/madzu.html"
+assert os.path.exists(cu), "cute 3D puppy scene missing"
+c = open(cu).read()
+for tok in ("window.madzu", "setState", "speak", "look(", "__madzuReady", "sit:", "stand:", "lie:", "gl_FragColor"):
+    assert tok in c, "cute puppy api missing: " + tok
+assert c.count("{") == c.count("}"), "cute puppy: unbalanced braces"
 pg = open(R + "/usr/lib/madz/pet_gui.py").read()
-assert "/usr/share/madz/pet/3d/pet3d.html" in pg, "pet_gui does not load the 3D scene"
+assert "/usr/share/madz/pet/sdf/madzu.html" in pg, "pet_gui does not load the cute 3D puppy"
 assert os.path.exists(d + "/madzu.glb") and os.path.exists(d + "/MODEL-CREDITS.txt"), "dog model or its CC BY credit missing"
 print("pet scenes ok")
 PY

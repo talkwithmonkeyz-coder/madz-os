@@ -39,7 +39,7 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # real rigged Golden Retriever (madzu.glb); svg/madzu.html = 2D toy puppy
+SCENE_URL = "file:///usr/share/madz/pet/sdf/madzu.html"   # cute smooth 3D puppy; 3d/pet3d.html = realistic retriever, svg/madzu.html = 2D toy
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
 
 
@@ -429,7 +429,7 @@ def run() -> int:
     # software-GL flags so WebGL renders even without a GPU driver
     os.environ.setdefault(
         "QTWEBENGINE_CHROMIUM_FLAGS",
-        "--ignore-gpu-blocklist --enable-webgl --use-gl=angle --use-angle=swiftshader --in-process-gpu")
+        "--ignore-gpu-blocklist --enable-webgl --enable-unsafe-swiftshader")  # real GPU when present, software fallback otherwise
     if HAVE_WEB:
         QtWidgets.QApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QtWidgets.QApplication(sys.argv)
