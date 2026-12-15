@@ -39,7 +39,7 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"
+SCENE_URL = "file:///usr/share/madz/pet/svg/madzu.html"   # 2D "3D toy" golden puppy (3D scene kept in pet/3d)
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
 
 
@@ -342,6 +342,18 @@ class PetWeb(Behaviour, QtWidgets.QWidget):
         if key != self._last_push:
             self._last_push = key
             self._js(f"window.madzu&&madzu.setState('{act}',{self.face})")
+        # eyes follow the mouse when it is near
+        try:
+            c = self.cursor_global()
+            dx = max(-1.0, min(1.0, (c.x() - self.x) / 260.0))
+            dy = max(-1.0, min(1.0, (c.y() - (self.y - 110)) / 260.0))
+            near = abs(c.x() - self.x) < 500 and abs(c.y() - self.y) < 400
+            look = (round(dx, 1), round(dy, 1)) if near else None
+            if look and look != getattr(self, "_last_look", None):
+                self._last_look = look
+                self._js(f"window.madzu&&madzu.look&&madzu.look({look[0]},{look[1]})")
+        except Exception:
+            pass
 
 
 class PetSprite(Behaviour, QtWidgets.QWidget):

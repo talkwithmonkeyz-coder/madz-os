@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Madzu</title>
+<style>
+  /* Madzu, the Madz OS desktop puppy. A soft "3D toy" drawn in SVG: gradients for volume,
+     legs with knees, a spine that bends, floppy ears and a tapered tail that wags.
+     The Qt window moves Madzu around the desktop; this page only animates the body.
+     API (same as the 3D scene): window.madzu.setState(s, face), setFace(f), speak(text, secs), look(dx, dy) */
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #pup { position: absolute; left: 50%; bottom: calc(16% - 8px); width: 80%; max-width: 260px; transform: translateX(-50%);
+         overflow: visible; filter: drop-shadow(0 1px 1.4px rgba(0,0,0,.35)); }
+  #pup svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 95%; }
+  #pup svg.pop { animation: pop .22s ease-out; }
+  @keyframes pop { 0% { transform: scale(1.06, .92); } 100% { transform: none; } }
+  #bubble { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); max-width: 92%;
+    font: 600 13px/1.25 -apple-system, Inter, "Noto Sans", system-ui, sans-serif; color: #eafcff;
+    background: rgba(10, 18, 34, .94); border: 1px solid #00f0ff; border-radius: 12px; padding: 6px 11px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; pointer-events: none;
+    box-shadow: 0 2px 12px rgba(0, 240, 255, .25); }
+  #bubble.on { opacity: 1; }
+  .z { position: absolute; font: 700 16px/1 -apple-system, system-ui, sans-serif; color: #9fdcff; pointer-events: none;
+       animation: rise 2.4s ease-out forwards; text-shadow: 0 0 6px rgba(0, 240, 255, .5); }
+  .heart { position: absolute; width: 16px; height: 15px; pointer-events: none; animation: rise 1.5s ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; }
+                    100% { opacity: 0; transform: translateY(-60px) scale(1.1); } }
+</style>
+</head>
+<body>
+<div id="bubble"></div>
+<div id="pup"><svg id="svg" viewBox="0 0 160 130" aria-hidden="true"></svg></div>
+<script>
+(() => {
+  const $ = (s) => svg.querySelector(s);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const svg = document.getElementById('svg');
+
+  // ---------------------------------------------------------------- palette (golden puppy)
+  const F = '#F2B25E', D = '#C98636', INK = '#3A2414', NEAR = '#EDAA55', FAR = '#C98A3F', EAR = '#B9732C';
+  const gloss = (cx, cy, rx, ry, rot, o) =>
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${o || 0.5}" filter="url(#fSoft)"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`;
+  const tail = (k) => `<path id="${k}Tail" fill="url(#gTail)"/><path id="${k}TailH" fill="none" stroke="#FFE9C6" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><circle id="${k}Tip" r="4" fill="url(#gCream)"/>`;
+
+  // A leg: chunky thigh + shin with a round knee, cream paw with toe lines.
+  const leg = (id, hx, hy, far) => {
+    const col = far ? FAR : NEAR;
+    return `<g id="${id}" transform="translate(${hx},${hy})">
+       <path d="M-8.5,-5 C-8.5,-12 8.5,-12 8.5,-5 C9,3 7.6,9 6.8,13 L-6.8,13 C-7.6,9 -9,3 -8.5,-5 Z" fill="${col}"/>
+       <g class="low" transform="translate(0,12)">
+         <circle r="6.9" fill="${col}"/>
+         <path d="M-6.9,0 C-6.8,5 -6.2,8.5 -5.9,11.5 L5.9,11.5 C6.2,8.5 6.8,5 6.9,0 Z" fill="${col}"/>
+         ${far ? '' : '<path d="M-3.6,-1 C-3.8,4 -3.4,7 -3.2,9.5" fill="none" stroke="#FFE2B8" stroke-width="2.3" stroke-linecap="round" opacity=".35"/>'}
+         <ellipse cx="1.8" cy="13" rx="8.6" ry="4.9" fill="url(#gCream)"/>
+         <path d="M0.6,10.6 v3.4 M4.4,10.8 v3.2" stroke="#D9B98E" stroke-width="1" stroke-linecap="round"/>
+         <ellipse cx="0" cy="11.4" rx="3.6" ry="1.1" fill="#fff" opacity=".6"/>
+       </g>
+       ${far ? '' : '<path d="M-5.4,-5 C-5.8,1 -4.8,6 -4.2,10" fill="none" stroke="#FFE2B8" stroke-width="2.5" stroke-linecap="round" opacity=".3"/>'}
+     </g>`;
+  };
+  // Big glossy puppy eye (front view): opens, blinks, looks around, turns to a happy arc.
+  const eye = (id, x, y) =>
+    `<g id="${id}" transform="translate(${x},${y})">
+       <g class="open">
+         <ellipse rx="7.6" ry="8.6" fill="url(#gEye)"/>
+         <g clip-path="url(#clipEye)"><g class="look">
+           <path d="M-5.4,3.8 Q0,7.8 5.4,3.8" fill="none" stroke="#B9824A" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+           <ellipse cx="-2.4" cy="-3.2" rx="2.9" ry="3.3" fill="#fff"/>
+           <circle cx="3" cy="2.8" r="1.4" fill="#fff" opacity=".9"/>
+         </g></g>
+         <ellipse rx="7.6" ry="8.6" fill="none" stroke="rgba(60,30,8,.45)" stroke-width="1"/>
+       </g>
+       <path class="shut" d="M-6.6,1.5 Q0,-5.5 6.6,1.5" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" style="display:none"/>
+     </g>`;
+  const smallEye = (x, y) =>
+    `<g id="sideEye" transform="translate(${x},${y})"><g class="open"><ellipse rx="5.4" ry="6.2" fill="url(#gEye)"/>
+       <ellipse cx="-1.4" cy="-2.4" rx="2" ry="2.3" fill="#fff"/><circle cx="2" cy="2" r=".95" fill="#fff" opacity=".9"/></g>
+       <path class="shut" d="M-4.6,1 Q0,-3.6 4.6,1" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" style="display:none"/></g>`;
+  const nose = (x, y, s) =>
+    `<g transform="translate(${x},${y}) scale(${s})"><path d="M-5,-2.4 Q0,-4.6 5,-2.4 Q4.4,2.6 0,4 Q-4.4,2.6 -5,-2.4 Z" fill="url(#gNose)"/>
+       <ellipse cx="-1.4" cy="-2" rx="2" ry=".9" fill="#fff" opacity=".75"/></g>`;
+  const collar = (d, tx, ty) =>
+    `<path d="${d}" fill="none" stroke="#FF2BD6" stroke-width="4.6" stroke-linecap="round"/>
+     <path d="${d}" fill="none" stroke="#FF8BEA" stroke-width="1.4" stroke-linecap="round" opacity=".7" transform="translate(0,-1.2)"/>
+     <g class="tag" transform="translate(${tx},${ty})"><circle r="4.4" fill="url(#gGold)"/><circle r="4.4" fill="none" stroke="#9A6A12" stroke-width=".8"/>
+       <path d="M-1.8,-1.4 L-1.8,1.8 M-1.8,-1.4 L0,0.6 L1.8,-1.4 L1.8,1.8" fill="none" stroke="#7A4E08" stroke-width=".9" stroke-linecap="round"/>
+       <ellipse cx="-1.4" cy="-2.2" rx="1.6" ry=".8" fill="#fff" opacity=".7"/></g>`;
+
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="gBody" cx=".36" cy=".26" r=".92"><stop offset="0" stop-color="#FFE3B4"/><stop offset=".45" stop-color="#F4B864"/><stop offset="1" stop-color="#CF8A38"/></radialGradient>
+      <radialGradient id="gHead" cx=".38" cy=".26" r=".9"><stop offset="0" stop-color="#FFE6BC"/><stop offset=".46" stop-color="#F5BC6A"/><stop offset="1" stop-color="#CC8632"/></radialGradient>
+      <radialGradient id="gEar" cx=".35" cy=".2" r="1"><stop offset="0" stop-color="#D89448"/><stop offset=".6" stop-color="#B9732C"/><stop offset="1" stop-color="#8E5418"/></radialGradient>
+      <linearGradient id="gTail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8C277"/><stop offset="1" stop-color="#E29A45"/></linearGradient>
+      <radialGradient id="gCream" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FFF4E2"/><stop offset="1" stop-color="#EBCFA6"/></radialGradient>
+      <radialGradient id="gEye" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#7A4A26"/><stop offset=".5" stop-color="#2A160A"/><stop offset="1" stop-color="#0B0604"/></radialGradient>
+      <radialGradient id="gNose" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#6B4A3C"/><stop offset="1" stop-color="#1E120C"/></radialGradient>
+      <radialGradient id="gTongue" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#FFB3C2"/><stop offset="1" stop-color="#E5607E"/></radialGradient>
+      <radialGradient id="gGold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF1A8"/><stop offset=".5" stop-color="#F2C230"/><stop offset="1" stop-color="#B9861A"/></radialGradient>
+      <filter id="fSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+      <filter id="fShade" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+      <clipPath id="clipEye"><ellipse rx="7.6" ry="8.6"/></clipPath>
+    </defs>
+    <ellipse id="shade" cx="80" cy="124" rx="46" ry="5" fill="rgba(10,6,2,.32)" filter="url(#fSoft)"/>
+
+    <!-- ============ WALK / RUN / JUMP (side view, facing right) ============ -->
+    <g id="poseWalk" style="display:none"><g id="walkFlip">
+      ${tail('w')}
+      ${leg('legFB', 50, 86, true)}${leg('legFF', 98, 86, true)}
+      <g id="wBody">
+        <path id="wBodyP" fill="url(#gBody)"/>
+        <path id="wBelly" fill="url(#gCream)"/>
+        <g id="wGloss">${gloss(66, 58, 16, 4, -3, 0.5)}</g>
+        <ellipse id="wNeck" cx="106" cy="72" rx="12" ry="15" fill="#8A4A08" opacity=".22" filter="url(#fShade)"/>
+      </g>
+      ${leg('legNB', 56, 88, false)}${leg('legNF', 104, 88, false)}
+      <ellipse id="wHipB" cx="56" cy="80" rx="12" ry="9" fill="#F0B058" filter="url(#fSoft)"/>
+      <ellipse id="wHipF" cx="104" cy="79" rx="12" ry="9" fill="#EAA650" filter="url(#fSoft)"/>
+      <g id="wHead">
+        ${collar('M98,66 Q108,74 120,66', 110, 72)}
+        <ellipse cx="120" cy="47" rx="24" ry="21.5" fill="url(#gHead)"/>
+        ${gloss(111, 35, 10, 4, -22, 0.55)}
+        <ellipse cx="140" cy="57" rx="14" ry="10" fill="url(#gCream)"/>
+        <path d="M132,63 Q141,67 150,61" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
+        <g id="wTongue" style="display:none"><path d="M139,63 Q138,73 143,74 Q148,73 146,63 Z" fill="url(#gTongue)"/><path d="M142.6,64 v6" stroke="#C84868" stroke-width=".9" stroke-linecap="round"/></g>
+        ${nose(151, 52, 0.9)}
+        <ellipse cx="128" cy="58" rx="4.4" ry="2.6" fill="#FF8E8E" opacity=".45" filter="url(#fSoft)"/>
+        ${smallEye(125, 44)}
+        <path d="M120,34.5 q5,-2.5 9,0" fill="none" stroke="${D}" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+        <g id="wEar"><path d="M106,30 C96,30 92,44 94,58 C95,66 102,70 107,66 C111,58 112,42 110,32 Z" fill="url(#gEar)"/>
+          <path d="M101,38 C99,46 99,56 101,63" fill="none" stroke="#E6A458" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>
+      </g>
+    </g></g>
+
+    <!-- ============ SIT / IDLE (front view) ============ -->
+    <g id="poseSit">
+      ${tail('s')}
+      <g id="sBody">
+        <ellipse cx="56" cy="110" rx="15" ry="11" fill="#E2A350"/><ellipse cx="104" cy="110" rx="15" ry="11" fill="#E2A350"/>
+        <path d="M80,58 C61,58 52,84 52,102 C52,114 62,121 80,121 C98,121 108,114 108,102 C108,84 99,58 80,58 Z" fill="url(#gBody)"/>
+        <ellipse cx="80" cy="92" rx="15.5" ry="20" fill="url(#gCream)"/>
+        <ellipse cx="80" cy="66" rx="21" ry="9" fill="#8A4A08" opacity=".25" filter="url(#fShade)"/>
+        <ellipse cx="51" cy="120" rx="9" ry="4.6" fill="url(#gCream)"/><ellipse cx="109" cy="120" rx="9" ry="4.6" fill="url(#gCream)"/>
+        <path d="M65,96 C64.4,104 65.4,110 66.2,115 L77.8,115 C78.6,110 79.6,104 79,96 C78,90 66,90 65,96 Z" fill="${NEAR}"/>
+        <path d="M81,96 C80.4,104 81.4,110 82.2,115 L93.8,115 C94.6,110 95.6,104 95,96 C94,90 82,90 81,96 Z" fill="${NEAR}"/>
+        <path d="M68.4,97 C68,103 68.6,107 69,110 M84.4,97 C84,103 84.6,107 85,110" fill="none" stroke="#FFE2B8" stroke-width="2.3" stroke-linecap="round" opacity=".35"/>
+        <ellipse cx="71.6" cy="117.6" rx="9" ry="5" fill="url(#gCream)"/><ellipse cx="88.4" cy="117.6" rx="9" ry="5" fill="url(#gCream)"/>
+        <path d="M69,115.4 v3.4 M73.6,115.4 v3.4 M86,115.4 v3.4 M90.6,115.4 v3.4" stroke="#D9B98E" stroke-width="1" stroke-linecap="round"/>
+        ${collar('M62,66 Q80,78 98,66', 80, 75)}
+      </g>
+      <g id="sHead">
+        <ellipse cx="80" cy="41" rx="33" ry="29" fill="url(#gHead)"/>
+        <path d="M80,13 C76,18 76,24 80,28 C84,24 84,18 80,13 Z" fill="#FFF1DA" opacity=".55"/>
+        ${gloss(65, 24, 14, 5.2, -22, 0.55)}
+        <ellipse cx="80" cy="57" rx="16" ry="12" fill="url(#gCream)"/>
+        <ellipse cx="55" cy="54" rx="6" ry="3.6" fill="#FF8E8E" opacity=".5" filter="url(#fSoft)"/><ellipse cx="105" cy="54" rx="6" ry="3.6" fill="#FF8E8E" opacity=".5" filter="url(#fSoft)"/>
+        <ellipse cx="67" cy="29.5" rx="4" ry="2.4" fill="${D}" opacity=".55"/><ellipse cx="93" cy="29.5" rx="4" ry="2.4" fill="${D}" opacity=".55"/>
+        ${eye('eyeL', 66, 41)}${eye('eyeR', 94, 41)}
+        ${nose(80, 52, 1)}
+        <path id="sMouth" d="M80,56 v2.6 M80,58.6 q-4,4 -8,1 M80,58.6 q4,4 8,1" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
+        <g id="sTongue" style="display:none"><path d="M75.5,60 Q75,70 80,71 Q85,70 84.5,60 Z" fill="url(#gTongue)"/><path d="M80,61 v6.5" stroke="#C84868" stroke-width=".9" stroke-linecap="round"/></g>
+        <g id="earL"><path d="M52,22 C40,22 34,40 37,56 C39,66 47,70 52,64 C57,54 59,36 56,24 Z" fill="url(#gEar)"/>
+          <path d="M45,32 C42,40 42,52 45,60" fill="none" stroke="#E6A458" stroke-width="2.2" stroke-linecap="round" opacity=".5"/></g>
+        <g id="earR"><path d="M108,22 C120,22 126,40 123,56 C121,66 113,70 108,64 C103,54 101,36 104,24 Z" fill="url(#gEar)"/>
+          <path d="M115,32 C118,40 118,52 115,60" fill="none" stroke="#E6A458" stroke-width="2.2" stroke-linecap="round" opacity=".5"/></g>
+      </g>
+    </g>
+
+    <!-- ============ SLEEP (curled up) ============ -->
+    <g id="poseSleep" style="display:none">
+      <g id="zBody">
+        <path d="M40,102 C40,89 62,82 88,82 C110,82 128,89 128,102 C128,114 113,121 88,121 C60,121 40,114 40,102 Z" fill="url(#gBody)"/>
+        <path d="M58,116 C70,120 100,121 118,114" fill="none" stroke="#FFF1DA" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+        ${gloss(92, 87, 16, 3.6, 3, 0.5)}
+        ${tail('z')}
+      </g>
+      <g id="zHead">
+        <ellipse cx="52" cy="104" rx="11" ry="6" fill="url(#gCream)"/><ellipse cx="72" cy="113" rx="10" ry="5" fill="url(#gCream)"/>
+        <ellipse cx="50" cy="93" rx="27" ry="21" fill="url(#gHead)"/>
+        ${gloss(40, 80, 10, 3.8, -22, 0.55)}
+        <ellipse cx="38" cy="102" rx="12" ry="8" fill="url(#gCream)"/>
+        ${nose(29, 99, 0.78)}
+        <path d="M37,90 q4,3.6 8.4,0 M55,90 q4,3.6 8.4,0" fill="none" stroke="${INK}" stroke-width="2.1" stroke-linecap="round"/>
+        <ellipse cx="60" cy="99" rx="5" ry="3" fill="#FF8E8E" opacity=".5" filter="url(#fSoft)"/>
+        <g id="zEar"><path d="M66,76 C78,76 84,90 80,104 C77,112 70,113 66,107 C62,98 61,84 63,78 Z" fill="url(#gEar)"/></g>
+      </g>
+    </g>`;
+
+  // ---------------------------------------------------------------- tail: thick-to-thin, wave runs to the tip
+  const WAVE = { w: [5, 11], s: [6, 11], z: [0.6, 1.2] };
+  let wagBoost = 1;
+  const setTail = (k, d) => {
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = d.match(/-?\d+(\.\d+)?/g).map(Number);
+    const N = 18, now = performance.now() / 1000, [amp0, rate0] = WAVE[k], amp = amp0 * wagBoost, rate = rate0 * wagBoost, P = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, u = 1 - t;
+      const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+      const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+      const dx = 3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2);
+      const dy = 3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2);
+      const L = Math.hypot(dx, dy) || 1, w = Math.sin(now * rate - t * 4) * amp * t * t;
+      P.push([x - (dy / L) * w, y + (dx / L) * w]);
+    }
+    const A = [], B = [], H = [];
+    for (let i = 0; i <= N; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+      const half = 7 - 2.6 * (i / N);
+      A.push([P[i][0] + nx * half, P[i][1] + ny * half]); B.push([P[i][0] - nx * half, P[i][1] - ny * half]);
+      if (i > 1 && i < N - 1) H.push([P[i][0] - nx * half * 0.45, P[i][1] - ny * half * 0.45]);
+    }
+    const p = (q) => q[0].toFixed(1) + ',' + q[1].toFixed(1);
+    const fill = 'M' + A.map(p).join(' L') + ' L' + B.slice().reverse().map(p).join(' L') + ' Z' +
+      ` M${(P[0][0] - 6.4).toFixed(1)},${P[0][1].toFixed(1)} a6.4,6.4 0 1,0 12.8,0 a6.4,6.4 0 1,0 -12.8,0 Z`;
+    $('#' + k + 'Tail').setAttribute('d', fill);
+    $('#' + k + 'TailH').setAttribute('d', 'M' + H.map(p).join(' L'));
+    const tip = $('#' + k + 'Tip'); tip.setAttribute('cx', P[N][0].toFixed(1)); tip.setAttribute('cy', P[N][1].toFixed(1));
+  };
+  setTail('z', 'M122,106 C138,112 120,124 92,120');
+
+  // ---------------------------------------------------------------- spine: body redrawn per frame
+  const bodyEl = $('#wBodyP'), bellyEl = $('#wBelly');
+  const setBody = (h, s, arch, sag) => {
+    const f = (v) => v.toFixed(1), m = (h + s) / 2;
+    const back = `Q80,${f(50 - arch * 2 + m)} 98,${f(50 + s * 0.8)}`, under = `Q72,${f(98 + sag * 2 + m)} 53,${f(96 + h * 0.7)}`;
+    bodyEl.setAttribute('d', `M34,${f(74 + h)} C34,${f(62 + h)} 46,${f(54 + h)} 61,${f(52 + h * 0.8)} ${back} C113,${f(50 + s)} 119,${f(65 + s)} 117,${f(80 + s)} C115,${f(94 + s)} 104,${f(97 + s * 0.8)} 94,${f(97 + s * 0.7)} ${under} C42,${f(95 + h)} 34,${f(87 + h)} 34,${f(74 + h)} Z`);
+    bellyEl.setAttribute('d', `M47,${f(93.6 + h * 0.7)} Q74,${f(85 + sag * 2 + m)} 107,${f(93 + s * 0.7)} C103,${f(97 + s * 0.8)} 98,${f(97 + s * 0.7)} 94,${f(97 + s * 0.7)} ${under} C50.5,${f(95.3 + h * 0.7)} 48.5,${f(94.8 + h * 0.7)} 47,${f(93.6 + h * 0.7)} Z`);
+    $('#wGloss').setAttribute('transform', `translate(0,${f(h * 0.7 - arch * 0.6)})`);
+    $('#wNeck').setAttribute('transform', `translate(0,${f(s)})`);
+    $('#wHipB').setAttribute('transform', `translate(0,${f(h)})`);
+    $('#wHipF').setAttribute('transform', `translate(0,${f(s)})`);
+  };
+  setBody(0, 0, 0, 0);
+
+  const LEGS = ['legNB', 'legNF', 'legFB', 'legFF'].map((id) => {
+    const g = $('#' + id), [bx, by] = /translate\(([^)]+)\)/.exec(g.getAttribute('transform'))[1].split(',').map(Number);
+    return { g, low: g.querySelector('.low'), bx, by };
+  });
+  const setLeg = (i, swing, lift, dy) => {
+    const L = LEGS[i];
+    L.g.setAttribute('transform', `translate(${L.bx},${(L.by + dy).toFixed(2)}) rotate(${swing.toFixed(1)})`);
+    L.low.setAttribute('transform', `translate(0,12) rotate(${lift.toFixed(1)})`);
+  };
+  const LEG_PH = { walk: [0, Math.PI / 2, Math.PI, Math.PI * 1.5], run: [0, Math.PI, 0.5, Math.PI + 0.5] };
+
+  // ---------------------------------------------------------------- state
+  const POSE = { walk: $('#poseWalk'), sit: $('#poseSit'), sleep: $('#poseSleep') };
+  const eyes = ['#eyeL', '#eyeR'].map((s) => { const g = $(s); return { open: g.querySelector('.open'), look: g.querySelector('.look'), shut: g.querySelector('.shut') }; });
+  const sideEye = { open: $('#sideEye .open'), shut: $('#sideEye .shut') };
+  const bubble = document.getElementById('bubble'), wrap = document.getElementById('pup');
+
+  let state = 'idle', face = 1, pose = 'sit', t = 0, phase = 0, jumpT = -1, sayLeft = 0, zAt = 0;
+  let blink = 0, nextBlink = rand(2, 5), tilt = 0, tiltTo = 0, nextTilt = rand(3, 7);
+  let lookX = 0, lookY = 0, wantX = 0, wantY = 0, lookAt = -99, wander = { x: 0, y: 0, at: 0 };
+  let happy = 0, earFlick = 0, nextFlick = rand(3, 7), flickSide = 0;
+
+  function setPose(p) {
+    if (pose === p) return;
+    pose = p;
+    for (const k in POSE) POSE[k].style.display = k === p ? '' : 'none';
+    svg.classList.remove('pop'); void svg.getBoundingClientRect(); svg.classList.add('pop');
+  }
+  function floatUp(kind) {
+    const n = document.createElement('span');
+    const r = wrap.getBoundingClientRect();
+    if (kind === 'z') { n.className = 'z'; n.textContent = 'z'; n.style.left = (r.left + r.width * 0.26) + 'px'; n.style.top = (r.top + r.height * 0.45) + 'px'; }
+    else { n.className = 'heart'; n.innerHTML = '<svg viewBox="0 0 24 22" width="16" height="15"><path fill="#FF2BD6" d="M12 21s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z"/></svg>';
+      n.style.left = (r.left + r.width * rand(0.35, 0.6)) + 'px'; n.style.top = (r.top + r.height * 0.05) + 'px'; }
+    n.addEventListener('animationend', () => n.remove());
+    document.body.appendChild(n);
+  }
+  const flip = (extra) => $('#walkFlip').setAttribute('transform', (face < 0 ? 'translate(160,0) scale(-1,1)' : '') + (extra || ''));
+
+  // ---------------------------------------------------------------- drawing
+  function drawWalk(dt, run) {
+    phase += dt * (run ? 13 : 7.5);
+    flip();
+    const swing = run ? 42 : 25, bend = run ? 54 : 34;
+    const hip = run ? Math.sin(phase) * 3.4 : Math.sin(phase * 2) * 1.5;
+    const sh = run ? -Math.sin(phase) * 3.4 : Math.sin(phase * 2 + 2.2) * 1.5;
+    const arch = run ? Math.cos(phase) * 2.4 : Math.sin(phase * 2 + 1) * 0.5;
+    setBody(hip, sh, arch, run ? -Math.cos(phase) * 1.2 : 0);
+    const ph = LEG_PH[run ? 'run' : 'walk'];
+    LEGS.forEach((L, i) => {
+      const a = phase + ph[i], dy = (i === 1 || i === 3) ? sh : hip;
+      setLeg(i, -swing * Math.sin(a), bend * Math.max(0, Math.cos(a)) + 4, dy);
+    });
+    $('#wHead').setAttribute('transform', `translate(0,${(sh * 1.1).toFixed(2)}) rotate(${(Math.sin(phase * 2 + 1) * 2 + (run ? Math.sin(phase) * 3 : 0)).toFixed(2)} 108 66)`);
+    $('#wEar').setAttribute('transform', `rotate(${(Math.sin(phase + 0.8) * (run ? 16 : 8) + (run ? -10 : 0)).toFixed(1)} 106 32)`);
+    $('#wTongue').style.display = run || sayLeft > 0 ? '' : 'none';
+    sideEye.open.style.display = ''; sideEye.shut.style.display = 'none';
+    wagBoost = run ? 1.3 : 1;
+    const s = Math.sin(t * 2.2), ty = (70 + hip).toFixed(1);
+    setTail('w', run ? `M37,${ty} C27,${(66 + s * 2).toFixed(1)} 20,${(60 + s * 3).toFixed(1)} 13,${(55 + s * 4).toFixed(1)}`
+                     : `M37,${ty} C26,66 19,54 23,${(41 + s * 2).toFixed(1)}`);
+  }
+
+  function drawJump(dt) {
+    jumpT += dt / 0.6;
+    const k = Math.min(1, jumpT), tuck = Math.sin(Math.PI * k);
+    flip(` rotate(${((k - 0.5) * 24).toFixed(1)} 80 86)`);
+    LEGS.forEach((L, i) => { const front = i === 1 || i === 3; setLeg(i, front ? -54 * tuck : 46 * tuck, front ? 10 : 32 * tuck, 0); });
+    $('#wHead').setAttribute('transform', ''); $('#wEar').setAttribute('transform', `rotate(${(-26 * tuck).toFixed(1)} 106 32)`);
+    $('#wTongue').style.display = '';
+    setBody(0, 0, 2.6 * tuck, -1.4 * tuck);
+    wagBoost = 1.4;
+    setTail('w', `M37,70 C26,64 18,${(54 - tuck * 6).toFixed(1)} 20,${(42 - tuck * 6).toFixed(1)}`);
+    if (jumpT >= 1) { jumpT = -1; flip(); setBody(0, 0, 0, 0); if (state === 'jump') state = 'idle'; }
+  }
+
+  function drawSit(dt) {
+    const talking = sayLeft > 0;
+    const breath = 1 + Math.sin(t * 1.7) * 0.022;
+    const pant = talking || happy > 0 ? Math.sin(t * 12) * 0.012 : 0;
+    $('#sBody').setAttribute('transform', `translate(0,121) skewX(${(-lookX * 1.1).toFixed(2)}) scale(${(2 - breath - pant).toFixed(4)},${(breath + pant).toFixed(4)}) translate(0,-121)`);
+
+    // happy = fast wag; calm = lazy sway
+    wagBoost = talking || happy > 0 ? 1.25 : 0.45;
+    setTail('s', `M98,112 C116,116 123,106 ${(121 + Math.sin(t * 0.7) * 2).toFixed(1)},94`);
+
+    // gaze: the Qt side sends the cursor direction; otherwise look around
+    if (t - lookAt < 2.5) { wantX = clamp(wantX, -1, 1); }
+    else { if (t > wander.at) { wander = { x: rand(-1, 1), y: rand(-0.5, 0.7), at: t + rand(1.5, 4) }; if (Math.random() < 0.35) wander.x = wander.y = 0; } }
+    const gx = (t - lookAt < 2.5 ? wantX : wander.x) * 2.6, gy = (t - lookAt < 2.5 ? wantY : wander.y) * 2.2;
+    lookX += (gx - lookX) * Math.min(1, dt * 8); lookY += (gy - lookY) * Math.min(1, dt * 8);
+
+    nextBlink -= dt;
+    if (nextBlink <= 0) { blink = 0.16; nextBlink = rand(2.2, 6); if (Math.random() < 0.2) nextBlink = 0.3; }
+    let openK = 1;
+    if (blink > 0) { blink -= dt; openK = 0.08 + 0.92 * Math.abs(blink - 0.08) / 0.08; }
+    const joy = happy > 0;
+    for (const e of eyes) {
+      e.open.style.display = joy ? 'none' : ''; e.shut.style.display = joy ? '' : 'none';
+      e.open.setAttribute('transform', `scale(1,${clamp(openK, 0.08, 1).toFixed(3)})`);
+      e.look.setAttribute('transform', `translate(${lookX.toFixed(2)},${lookY.toFixed(2)})`);
+    }
+    $('#sTongue').style.display = talking || joy ? '' : 'none';
+    $('#sTongue').setAttribute('transform', talking ? `translate(80,60) scale(1,${(1 + Math.abs(Math.sin(t * 9)) * 0.25).toFixed(3)}) translate(-80,-60)` : '');
+
+    // floppy ears: bounce with breathing, flick now and then, perk up when happy
+    nextFlick -= dt;
+    if (nextFlick <= 0) { earFlick = 0.3; flickSide = Math.random() < 0.5 ? 0 : 1; nextFlick = rand(3, 8); }
+    let aL = Math.sin(t * 1.7) * 2, aR = -Math.sin(t * 1.7) * 2;
+    if (earFlick > 0) { earFlick -= dt; const k = Math.sin((1 - earFlick / 0.3) * Math.PI) * 14; if (flickSide) aR -= k; else aL += k; }
+    if (joy || talking) { aL += 10 + Math.sin(t * 10) * 4; aR -= 10 + Math.sin(t * 10) * 4; }
+    $('#earL').setAttribute('transform', `rotate(${aL.toFixed(1)} 53 24)`);
+    $('#earR').setAttribute('transform', `rotate(${aR.toFixed(1)} 107 24)`);
+
+    // head: follows the gaze, curious tilt, nods while talking
+    nextTilt -= dt;
+    if (nextTilt <= 0) { tiltTo = Math.random() < 0.45 ? 0 : rand(-9, 9); nextTilt = rand(3, 7); }
+    tilt += ((joy ? -6 : tiltTo) - tilt) * Math.min(1, dt * 4);
+    const nod = talking ? Math.sin(t * 8) * 1.2 : 0;
+    $('#sHead').setAttribute('transform', `translate(${(lookX * 1.4).toFixed(2)},${(lookY * 0.5 + Math.sin(t * 1.7) * 0.5 + nod).toFixed(2)}) rotate(${tilt.toFixed(2)} 80 64)`);
+  }
+
+  function drawSleep() {
+    const b = 1 + Math.sin(t * 1.15) * 0.045;
+    $('#zBody').setAttribute('transform', `translate(84,121) scale(1,${b.toFixed(4)}) translate(-84,-121)`);
+    $('#zHead').setAttribute('transform', `translate(0,${(Math.sin(t * 1.15) * -0.6).toFixed(2)})`);
+    $('#zEar').setAttribute('transform', `rotate(${(Math.sin(t * 1.15) * 2).toFixed(1)} 66 78)`);
+    wagBoost = 1;
+    setTail('z', 'M122,106 C138,112 120,124 92,120');
+    if (t > zAt) { floatUp('z'); zAt = t + 1.5; }
+  }
+
+  // ---------------------------------------------------------------- loop
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.08, (now - last) / 1000); last = now; t += dt;
+    if (sayLeft > 0) { sayLeft -= dt; if (sayLeft <= 0) bubble.classList.remove('on'); }
+    if (happy > 0) happy -= dt;
+    if (jumpT >= 0) { setPose('walk'); drawJump(dt); }
+    else if (state === 'walk' || state === 'run') { setPose('walk'); drawWalk(dt, state === 'run'); }
+    else if (state === 'sleep') { setPose('sleep'); drawSleep(); }
+    else { setPose('sit'); drawSit(dt); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame((n) => { last = n; frame(n); });
+
+  // ---------------------------------------------------------------- API used by the Qt pet window
+  window.madzu = {
+    setState(s, f) {
+      if (typeof f === 'number') face = f < 0 ? -1 : 1;
+      if (!s || s === state) return;
+      if (s === 'jump') { if (jumpT < 0) jumpT = 0; }
+      if (state === 'sleep' && s !== 'sleep') happy = 1.2;
+      state = s;
+    },
+    setFace(f) { face = f < 0 ? -1 : 1; },
+    speak(text, secs) {
+      bubble.textContent = text || ''; bubble.classList.toggle('on', !!text);
+      sayLeft = text ? (secs || 3) : 0; if (text) { happy = Math.max(happy, 1.5); floatUp('heart'); }
+    },
+    look(dx, dy) { wantX = dx; wantY = dy; lookAt = t; },
+    pet() { happy = 2.4; floatUp('heart'); setTimeout(() => floatUp('heart'), 200); },
+  };
+  window.__madzuReady = true;
+  window.__madzuModel = 'svg-puppy';
+})();
+</script>
+</body>
+</html>

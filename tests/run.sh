@@ -58,7 +58,16 @@ g = d + "/madzu.glb"
 if os.path.exists(g):
     assert open(g, "rb").read(4) == b"glTF", "madzu.glb is not a binary glTF"
     assert os.path.getsize(g) < 25 * 1024 * 1024, "madzu.glb too big for a desktop pet (run tools/optimize-pet-model.sh)"
-print("3D pet scene ok")
+# 2D "3D toy" puppy scene the desktop pet loads
+sv = R + "/usr/share/madz/pet/svg/madzu.html"
+assert os.path.exists(sv), "svg puppy scene missing"
+t = open(sv).read()
+for tok in ("window.madzu", "setState", "speak", "look(", "__madzuReady", "poseSit", "poseWalk", "poseSleep"):
+    assert tok in t, "svg puppy api missing: " + tok
+assert t.count("{") == t.count("}"), "svg puppy: unbalanced braces"
+pg = open(R + "/usr/lib/madz/pet_gui.py").read()
+assert "/usr/share/madz/pet/svg/madzu.html" in pg, "pet_gui does not load the svg puppy"
+print("pet scenes ok")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
