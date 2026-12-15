@@ -231,33 +231,35 @@ class Pet(QtWidgets.QWidget):
 
         talking = bool(self.say_text) and self.t < self.say_until
         excited = talking or self.squash > 0.3
-        bw, bh = BODY, BODY  # kept for bubble anchor
 
-        # --- puppy palette ---
-        cream = QtGui.QColor("#fff3de")
-        cream_sh = QtGui.QColor("#e8d3b0")
-        pcyan = QtGui.QColor("#39d8f2")
-        pcyan_dk = QtGui.QColor("#1aa6cf")
-        dark = QtGui.QColor("#242a3a")
-        pink = QtGui.QColor("#ff8fc0")
+        # --- realistic puppy palette ---
+        c_top = QtGui.QColor("#f9efd8")
+        c_bot = QtGui.QColor("#e6cfa6")
+        c_out = QtGui.QColor("#cbb084")
+        ear_c = QtGui.QColor("#c79a66")
+        ear_dk = QtGui.QColor("#a87c4d")
+        muzzle = QtGui.QColor("#fdf6e6")
+        nose_c = QtGui.QColor("#3a2a22")
+        eye_c = QtGui.QColor("#2b1d15")
+        pink = QtGui.QColor("#ff86ad")
 
         # ground shadow
         p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(QtGui.QColor(0, 0, 0, 70))
-        shw = BODY * (1.05 if not airborne else 0.6)
+        p.setBrush(QtGui.QColor(0, 0, 0, 65))
+        shw = BODY * (1.1 if not airborne else 0.6)
         p.drawEllipse(QtCore.QRectF(cx - shw / 2, feet_y + 1, shw, 9))
 
-        # gait + wag
+        # motion
         if walking:
             period = 6 if running else 10
             ph = (self.t % period) / period * 2 * math.pi
-            amp = 9 if running else 6
+            amp = 8 if running else 5
         else:
             ph, amp = 0.0, 0.0
         swA = math.sin(ph) * amp
         swB = math.sin(ph + math.pi) * amp
-        wag = math.sin(self.t * (0.8 if excited else (0.9 if walking else 0.35))) * (15 if excited else 10)
-        lie = 12 if sleeping else 0
+        wag = math.sin(self.t * (0.8 if excited else (0.9 if walking else 0.33))) * (14 if excited else 9)
+        lie = 14 if sleeping else 0
         lx = self.look.x() * self.face
         ly = self.look.y()
 
@@ -266,109 +268,141 @@ class Pet(QtWidgets.QWidget):
             p.translate(SIZE, 0)
             p.scale(-1, 1)
 
-        bcy = feet_y - 20 + lie
-        hx, hy = cx + 20, feet_y - 30 + lie * 1.3
+        bcy = feet_y - 24 + lie
+        hx, hy = cx + 23, feet_y - 34 + lie * 1.4
 
-        def leg(px, dx, w, color):
-            p.setPen(QtGui.QPen(color, w, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
-            p.drawLine(QtCore.QPointF(px, bcy + 5), QtCore.QPointF(px + dx, feet_y - 2))
-            p.setPen(QtCore.Qt.PenStyle.NoPen)
-            p.setBrush(color)
-            p.drawEllipse(QtCore.QPointF(px + dx, feet_y - 1), 5, 3.4)
+        def cream_leg(hxp, footx, lift):
+            p.setPen(QtGui.QPen(c_bot, 11, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
+            p.drawLine(QtCore.QPointF(hxp, bcy + 6), QtCore.QPointF(footx, feet_y - 2 - lift))
+
+        # tail (behind body), same cream so it merges
+        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        tail = QtGui.QPainterPath()
+        tail.moveTo(cx - 24, bcy)
+        tail.quadTo(cx - 36, bcy - 9 - wag * 0.3, cx - 33 + wag * 0.5, bcy - 20 - wag * 0.5)
+        p.setPen(QtGui.QPen(c_bot, 11, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
+        p.drawPath(tail)
 
         # far legs (behind body)
         if not sleeping:
-            leg(cx - 12, swA * 0.6, 7, cream_sh)   # back-far
-            leg(cx + 12, swB * 0.6, 7, cream_sh)   # front-far
+            cream_leg(cx - 14, cx - 16 + swA, abs(swA) * 0.3)
+            cream_leg(cx + 13, cx + 11 + swB, abs(swB) * 0.3)
 
-        # tail (behind body), wagging
-        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
-        tail = QtGui.QPainterPath()
-        tail.moveTo(cx - 22, bcy - 2)
-        tail.quadTo(cx - 33, bcy - 10 - wag * 0.4, cx - 31 + wag * 0.5, bcy - 22 - wag * 0.6)
-        p.setPen(QtGui.QPen(cream, 9, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
-        p.drawPath(tail)
-        p.setPen(QtGui.QPen(pcyan, 7, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
-        p.drawPoint(QtCore.QPointF(cx - 31 + wag * 0.5, bcy - 22 - wag * 0.6))
-
-        # body
-        p.setPen(QtGui.QPen(QtGui.QColor("#e9d4ad"), 1.5))
-        p.setBrush(cream)
+        # --- single seamless body silhouette (overlapping cream fills, no seams) ---
+        sil = QtGui.QPainterPath()
+        sil.setFillRule(QtCore.Qt.FillRule.WindingFill)
         bodyh = 34 - lie * 0.5
-        p.drawEllipse(QtCore.QRectF(cx - 28, bcy - bodyh / 2, 52, bodyh))
-        # cyan back patch
+        sil.addEllipse(QtCore.QRectF(cx - 32, bcy - bodyh / 2, 30, bodyh))         # haunch
+        sil.addEllipse(QtCore.QRectF(cx - 16, bcy - bodyh / 2 - 1, 34, bodyh + 2))  # mid
+        sil.addEllipse(QtCore.QRectF(cx + 2, bcy - bodyh / 2 + 2, 24, bodyh - 2))   # chest
+        sil.addEllipse(QtCore.QRectF(cx + 8, bcy - 16, 22, 22))                     # neck filler
+        sil.addEllipse(QtCore.QRectF(hx - 16, hy - 15, 32, 31))                     # head
+        sil.addEllipse(QtCore.QRectF(hx + 2, hy - 2, 26, 19))                       # muzzle
+        grad = QtGui.QLinearGradient(0, bcy - 20, 0, feet_y)
+        grad.setColorAt(0, c_top)
+        grad.setColorAt(1, c_bot)
+        p.fillPath(sil, grad)
+
+        # near legs (front), cream — merge with body
+        if sleeping:
+            p.setPen(QtCore.Qt.PenStyle.NoPen)
+            p.setBrush(c_bot)
+            p.drawEllipse(QtCore.QRectF(cx - 12, feet_y - 8, 20, 8))
+            p.drawEllipse(QtCore.QRectF(cx + 8, feet_y - 8, 20, 8))
+        else:
+            cream_leg(cx - 10, cx - 12 + swB, abs(swB) * 0.3)
+            cream_leg(cx + 16, cx + 18 + swA, abs(swA) * 0.3)
+            p.setPen(QtCore.Qt.PenStyle.NoPen)
+            p.setBrush(c_bot)
+            for fx in (cx - 12 + swB, cx + 18 + swA):
+                p.drawEllipse(QtCore.QPointF(fx, feet_y - 2), 6, 3.6)
+
+        # soft belly shading for depth (clipped to silhouette)
+        p.save()
+        p.setClipPath(sil)
+        sh = QtGui.QLinearGradient(0, bcy, 0, feet_y)
+        sh.setColorAt(0, QtGui.QColor(0, 0, 0, 0))
+        sh.setColorAt(1, QtGui.QColor(120, 90, 50, 55))
+        p.fillRect(QtCore.QRectF(cx - 40, bcy - 20, 100, 70), sh)
+        # back marking (soft brown patch)
+        p.setBrush(QtGui.QColor(199, 154, 102, 150))
         p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(pcyan)
-        p.drawEllipse(QtCore.QRectF(cx - 22, bcy - bodyh / 2, 20, 15))
+        p.drawEllipse(QtCore.QRectF(cx - 22, bcy - bodyh / 2 - 1, 26, 16))
+        p.restore()
 
-        # collar (magenta) + tag at neck
-        p.setBrush(MAGENTA)
-        p.drawEllipse(QtCore.QRectF(cx + 6, bcy - 10, 10, 20))
-        p.setBrush(QtGui.QColor("#ffd23c"))
-        p.drawEllipse(QtCore.QPointF(cx + 11, bcy + 8), 3.2, 3.2)
-
-        # head
-        p.setPen(QtGui.QPen(QtGui.QColor("#e9d4ad"), 1.5))
-        p.setBrush(cream)
-        p.drawEllipse(QtCore.QPointF(hx, hy), 17, 16)
-
-        # floppy ear (cyan), hangs from back-top of head
-        p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(pcyan_dk)
-        ear = QtGui.QPainterPath()
-        ear.moveTo(hx - 6, hy - 13)
-        ear.quadTo(hx - 20, hy - 10, hx - 17, hy + 8 + (2 if walking else 0))
-        ear.quadTo(hx - 12, hy + 4, hx - 4, hy - 6)
-        ear.closeSubpath()
-        p.drawPath(ear)
-
-        # muzzle
-        p.setBrush(cream)
-        p.setPen(QtGui.QPen(QtGui.QColor("#e9d4ad"), 1.2))
-        p.drawEllipse(QtCore.QRectF(hx + 4, hy - 2, 22, 17))
-        # nose
-        p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(dark)
-        p.drawEllipse(QtCore.QRectF(hx + 20, hy + 1, 8, 6))
-        # mouth
-        p.setPen(QtGui.QPen(dark, 1.8))
+        # subtle outline on the silhouette edge (soft, single colour)
+        p.setPen(QtGui.QPen(c_out, 1.4))
         p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
-        my = hy + 9
-        p.drawArc(QtCore.QRectF(hx + 12, my - 3, 10, 8), 200 * 16, 160 * 16)
-        # tongue when excited/panting
+        p.drawPath(sil.simplified())
+
+        # floppy ear (brown), hangs over the side of the head
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        ear = QtGui.QPainterPath()
+        ear.moveTo(hx - 4, hy - 14)
+        ear.cubicTo(hx - 22, hy - 16, hx - 23, hy + 6 + (3 if walking else 0), hx - 12, hy + 12)
+        ear.cubicTo(hx - 8, hy + 4, hx - 4, hy - 2, hx - 2, hy - 10)
+        ear.closeSubpath()
+        p.setBrush(ear_dk)
+        p.drawPath(ear)
+        p.setBrush(ear_c)
+        p.save()
+        p.translate(1, -1)
+        p.drawPath(ear)
+        p.restore()
+
+        # muzzle highlight
+        p.setBrush(muzzle)
+        p.drawEllipse(QtCore.QRectF(hx + 4, hy + 1, 24, 15))
+        # nose
+        p.setBrush(nose_c)
+        p.drawEllipse(QtCore.QRectF(hx + 20, hy + 2, 9, 7))
+        p.setBrush(QtGui.QColor(255, 255, 255, 110))
+        p.drawEllipse(QtCore.QRectF(hx + 22, hy + 3, 3, 2.4))
+        # mouth
+        p.setPen(QtGui.QPen(nose_c, 1.8))
+        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        my = hy + 11
+        path = QtGui.QPainterPath()
+        path.moveTo(hx + 24, hy + 8)
+        path.quadTo(hx + 20, my + 2, hx + 15, my)
+        path.quadTo(hx + 11, my + 2, hx + 8, my - 2)
+        p.drawPath(path)
+        # tongue when excited/running
         if (excited or running) and not sleeping:
             p.setPen(QtCore.Qt.PenStyle.NoPen)
             p.setBrush(pink)
-            p.drawRoundedRect(QtCore.QRectF(hx + 18, my + 2, 7, 9 + 2 * math.sin(self.t * 0.6)), 3, 3)
+            p.drawRoundedRect(QtCore.QRectF(hx + 15, my, 7, 9 + 2 * math.sin(self.t * 0.6)), 3, 3)
 
         # eye
         p.setPen(QtCore.Qt.PenStyle.NoPen)
-        exx, eyy = hx + 4, hy - 4
+        exx, eyy = hx + 2, hy - 3
         if sleeping or self.blink > 3:
-            p.setPen(QtGui.QPen(dark, 2.4))
+            p.setPen(QtGui.QPen(eye_c, 2.4))
             p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
             p.drawArc(QtCore.QRectF(exx - 7, eyy - 2, 14, 10), 20 * 16, 140 * 16)
         else:
             p.setBrush(QtGui.QColor("#ffffff"))
             p.drawEllipse(QtCore.QRectF(exx - 7, eyy - 8, 14, 16))
-            p.setBrush(dark)
+            p.setBrush(eye_c)
             p.drawEllipse(QtCore.QRectF(exx - 4 + lx, eyy - 4 + ly, 8, 9))
             p.setBrush(QtGui.QColor("#ffffff"))
             p.drawEllipse(QtCore.QRectF(exx - 2 + lx, eyy - 3 + ly, 3, 3))
-        # cheek blush
-        p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(QtGui.QColor(255, 140, 190, 150))
-        p.drawEllipse(QtCore.QRectF(hx - 2, hy + 4, 8, 5))
+        # eyebrow/marking patch over eye (soft)
+        p.setBrush(QtGui.QColor(199, 154, 102, 120))
+        p.drawEllipse(QtCore.QRectF(exx - 8, eyy - 12, 16, 9))
 
-        # near legs (in front)
-        if sleeping:
-            p.setBrush(cream)
-            p.setPen(QtCore.Qt.PenStyle.NoPen)
-            p.drawEllipse(QtCore.QRectF(cx - 10, feet_y - 7, 16, 7))
-            p.drawEllipse(QtCore.QRectF(cx + 6, feet_y - 7, 16, 7))
-        else:
-            leg(cx - 8, swB, 7.5, cream)   # back-near
-            leg(cx + 16, swA, 7.5, cream)  # front-near
+        # collar + tag
+        p.setBrush(MAGENTA)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        col = QtGui.QPainterPath()
+        col.moveTo(cx + 8, bcy - 12)
+        col.quadTo(cx + 16, bcy - 2, cx + 22, bcy + 10)
+        p.setPen(QtGui.QPen(MAGENTA, 6, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
+        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        p.drawPath(col)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(QtGui.QColor("#ffd23c"))
+        p.drawEllipse(QtCore.QPointF(cx + 16, bcy + 6), 3.4, 3.4)
 
         # sleep Zzz
         if sleeping:
