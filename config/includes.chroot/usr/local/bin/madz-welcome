@@ -9,6 +9,8 @@ kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
 "Welcome, $(whoami)! A quick tour:
 
 •  Start menu (M, bottom-left of the dock)  —  apps, search, power
+•  Madz Spotlight  —  Meta+Space  —  launch apps, do math, or ask Madz AI (do anything)
+•  Madz Voice  —  Meta+Shift+Space  —  push to talk, speak and Madz AI acts (Tamil/Tanglish/English)
 •  Madz AI terminal  —  Meta+Enter  —  just type what you want, in Tanglish too
 •  Madz Security Console  —  'hack' in Start  —  describe a target, it runs the right tools
 •  Madz AI assistant  —  Meta+J  —  ask anything, system help

@@ -1,3 +1,9 @@
+[services][madz-spotlight.desktop]
+_launch=Meta+Space
+
+[services][madz-voice.desktop]
+_launch=Meta+Shift+Space
+
 [services][madz-jarvis.desktop]
 _launch=Meta+J
 

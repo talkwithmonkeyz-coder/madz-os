@@ -223,3 +223,5 @@ dnsrecon
 dnsenum
 smbmap
 nbtscan
+# Madz AI voice (TTS/STT) — arecord/aplay; espeak-ng already above, vosk/piper on first boot
+alsa-utils

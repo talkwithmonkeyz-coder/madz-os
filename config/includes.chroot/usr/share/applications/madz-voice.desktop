@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Voice
+GenericName=Voice control
+Comment=Push to talk — speak and Madz AI acts (Meta+Shift+Space)
+Exec=/usr/local/bin/madz-voice
+Icon=/usr/share/madz/icons/madz-voice.svg
+Categories=Utility;AudioVideo;
+Keywords=voice;speech;ai;dictate;assistant;

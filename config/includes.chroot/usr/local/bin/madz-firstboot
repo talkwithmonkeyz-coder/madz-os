@@ -33,4 +33,26 @@ if command -v flatpak >/dev/null; then
   done < /etc/madz/flatpaks.list
 fi
 
+# Madz AI voice: offline STT (Vosk) + natural TTS (Piper). Best effort, needs
+# internet; espeak-ng already gives instant offline speech if these are absent.
+VDIR=/usr/local/lib/madz
+mkdir -p "$VDIR/piper"
+command -v pip3 >/dev/null && { pip3 install --break-system-packages -q vosk 2>/dev/null || pip3 install -q vosk 2>/dev/null || true; }
+if [ ! -d "$VDIR/vosk-model" ]; then
+  tmp=$(mktemp -d)
+  if curl -fsSL -o "$tmp/m.zip" https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip; then
+    python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$tmp/m.zip" "$tmp" 2>/dev/null \
+      && mv "$tmp"/vosk-model-* "$VDIR/vosk-model" 2>/dev/null || true
+  fi
+  rm -rf "$tmp"
+fi
+if [ ! -x "$VDIR/piper/piper" ]; then
+  tmp=$(mktemp -d)
+  curl -fsSL -o "$tmp/p.tgz" https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz \
+    && tar -xzf "$tmp/p.tgz" -C "$VDIR" 2>/dev/null || true
+  curl -fsSL -o "$VDIR/piper/voice.onnx"      https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx 2>/dev/null || true
+  curl -fsSL -o "$VDIR/piper/voice.onnx.json" https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json 2>/dev/null || true
+  rm -rf "$tmp"
+fi
+
 /usr/local/bin/madz-update && touch "$STATE/firstboot-done"

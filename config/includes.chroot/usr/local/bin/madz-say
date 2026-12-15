@@ -1,0 +1,22 @@
+#!/bin/sh
+# madz-say "text" - speak text aloud. Uses the natural Piper voice if it has
+# been downloaded (first boot, needs internet); otherwise espeak-ng, which
+# works offline out of the box. Reads stdin if no argument is given.
+set -u
+TEXT=${*:-}
+[ -z "$TEXT" ] && TEXT=$(cat)
+[ -z "$TEXT" ] && exit 0
+
+PIPER=/usr/local/lib/madz/piper/piper
+VOICE=$(ls /usr/local/lib/madz/piper/*.onnx 2>/dev/null | head -1)
+
+if [ -x "$PIPER" ] && [ -n "$VOICE" ] && command -v aplay >/dev/null 2>&1; then
+  printf '%s' "$TEXT" | "$PIPER" --model "$VOICE" --output_raw 2>/dev/null \
+    | aplay -q -r 22050 -f S16_LE -t raw - 2>/dev/null && exit 0
+fi
+
+if command -v espeak-ng >/dev/null 2>&1; then
+  espeak-ng -s 165 -p 35 "$TEXT" 2>/dev/null && exit 0
+fi
+command -v spd-say >/dev/null 2>&1 && spd-say "$TEXT"
+exit 0
