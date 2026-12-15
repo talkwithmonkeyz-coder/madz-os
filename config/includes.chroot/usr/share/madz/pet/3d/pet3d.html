@@ -162,12 +162,19 @@ function animate(){
 
   bubbleEl.style.opacity = talking ? 1 : 0;
 
+  if(glbPet){ glbPet.update(state, { t, jumpY, talking }); glbPet.root.rotation.y = puppy.rotation.y; }
+
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
+// Real 3D model (madzu.glb) if present; procedural puppy above is the fallback.
+let glbPet = null;
 addEventListener('resize', resize); resize(); setTargets(); animate();
-// signal ready
-window.__madzuReady = true;
+import('./madzu_glb.js')
+  .then(m => m.loadMadzu(scene, './madzu.glb', './madzu.json'))
+  .then(p => { glbPet = p; puppy.visible = false; window.__madzuModel = p.kind; })
+  .catch(e => { window.__madzuModel = 'procedural'; console.log('madzu.glb not used:', e && e.message); })
+  .finally(() => { window.__madzuReady = true; });
 </script>
 </body>
 </html>

@@ -50,6 +50,14 @@ assert "importmap" in s and "./three.module.min.js" in s, "three not bundled loc
 for tok in ("window.madzu", "setState", "speak", "__madzuReady"):
     assert tok in s, "scene api missing: " + tok
 assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
+# real-model loader (madzu.glb is optional; procedural puppy is the fallback)
+for f in ("madzu_glb.js", "GLTFLoader.js", "BufferGeometryUtils.js", "meshopt_decoder.module.js"):
+    assert os.path.exists(d + "/" + f), f + " missing"
+assert "./madzu_glb.js" in s and "./madzu.glb" in s, "pet3d.html does not load madzu.glb"
+g = d + "/madzu.glb"
+if os.path.exists(g):
+    assert open(g, "rb").read(4) == b"glTF", "madzu.glb is not a binary glTF"
+    assert os.path.getsize(g) < 25 * 1024 * 1024, "madzu.glb too big for a desktop pet (run tools/optimize-pet-model.sh)"
 print("3D pet scene ok")
 PY
 echo "== shellcheck"
