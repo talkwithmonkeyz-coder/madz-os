@@ -231,5 +231,6 @@ mangohud
 # Fingerprint login/sudo (11); face-unlock (Howdy) set up on demand via madz-faceunlock
 fprintd
 libpam-fprintd
-# BTRFS Time Machine (10): boot into snapshots
-grub-btrfs
+# BTRFS Time Machine: snapper (above) + madz-timemachine handle snapshots/rollback.
+# grub-btrfs (boot-menu snapshot entries) is NOT in Debian trixie — dropped; rollback
+# still works from Madz Time Machine. grub-btrfs installed on demand if wanted.
