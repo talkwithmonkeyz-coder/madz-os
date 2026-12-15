@@ -66,7 +66,8 @@ for tok in ("window.madzu", "setState", "speak", "look(", "__madzuReady", "poseS
     assert tok in t, "svg puppy api missing: " + tok
 assert t.count("{") == t.count("}"), "svg puppy: unbalanced braces"
 pg = open(R + "/usr/lib/madz/pet_gui.py").read()
-assert "/usr/share/madz/pet/svg/madzu.html" in pg, "pet_gui does not load the svg puppy"
+assert "/usr/share/madz/pet/3d/pet3d.html" in pg, "pet_gui does not load the 3D scene"
+assert os.path.exists(d + "/madzu.glb") and os.path.exists(d + "/MODEL-CREDITS.txt"), "dog model or its CC BY credit missing"
 print("pet scenes ok")
 PY
 echo "== shellcheck"

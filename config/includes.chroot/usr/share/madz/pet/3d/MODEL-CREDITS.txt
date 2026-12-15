@@ -1,0 +1,4 @@
+madzu.glb: "Golden Retriever" rigged + animated 3D model (clips Idle, Walk, Trot, Run, Sit, Bark)
+by Vinish.Dev, https://vinish.dev/free-3d-models/dogs , licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changed for Madz OS: meshopt-compressed
+geometry and WebP textures (tools/optimize-pet-model.sh).

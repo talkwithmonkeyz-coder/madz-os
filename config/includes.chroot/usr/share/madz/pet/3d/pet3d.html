@@ -155,7 +155,14 @@ function animate(){
   const es=(state==='sleep')?0.08:(blinkT>0?0.12:1); eyeL.scale.y=es; eyeR.scale.y=es;
 
   // facing: flip puppy to face travel direction (3/4 view)
-  const yaw = face>0 ? -0.35 : (Math.PI+0.35);
+  let yaw = face>0 ? -0.35 : (Math.PI+0.35);
+  if (typeof window.__madzuYaw === 'number') {
+    // side-on to the camera, turned toward it by __madzuYaw (0 = pure profile)
+    const cl = Math.hypot(camera.position.x, camera.position.z), cx = camera.position.x/cl, cz = camera.position.z/cl;
+    const hx = face*cz + window.__madzuYaw*cx, hz = -face*cx + window.__madzuYaw*cz;
+    yaw = Math.atan2(-hz, hx);
+    if (yaw - puppy.rotation.y > Math.PI) yaw -= 2*Math.PI; else if (puppy.rotation.y - yaw > Math.PI) yaw += 2*Math.PI;
+  }
   puppy.rotation.y += (yaw - puppy.rotation.y)*0.15;
   puppy.position.y = jumpY;
   shadow.scale.setScalar(jumpY>0.02?0.7:1); shadow.material.opacity = jumpY>0.02?0.16:0.28;

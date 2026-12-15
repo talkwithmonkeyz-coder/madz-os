@@ -20,6 +20,7 @@ const CLIP_KEYS = {
   sleep: ['sleep', 'lie', 'lay', 'rest'],
   talk:  ['wave', 'bark', 'talk', 'happy', 'wag'],
   dance: ['dance'],
+  trot:  ['trot'],
 };
 
 export async function loadMadzu(scene, url, cfgUrl) {
@@ -52,6 +53,7 @@ export async function loadMadzu(scene, url, cfgUrl) {
     ms.forEach(m => { if (m && m.map) m.map.anisotropy = 4; }); } });
 
   const root = new THREE.Group(); root.add(norm); scene.add(root);
+  if (typeof cfg.viewYaw === 'number') window.__madzuYaw = cfg.viewYaw;
   if (cfg.fill) {   // extra soft light for dark/glossy models (e.g. black+gold robot)
     const f = new THREE.DirectionalLight(0xffffff, cfg.fill); f.position.set(2, 3, 6); scene.add(f);
     scene.add(new THREE.AmbientLight(0xffffff, cfg.fill * 0.35)); }
@@ -70,6 +72,10 @@ function clipDriver(root, model, clips) {
     const clip = clips.find(cl => keys.some(k => cl.name.toLowerCase().includes(k)));
     if (clip) byState[st] = mixer.clipAction(clip);
   }
+  // borrow a near clip when the model lacks one (e.g. no Sleep clip -> rest in the Sit pose)
+  if (!byState.sleep && byState.sit) byState.sleep = byState.sit;
+  if (!byState.sit && byState.sleep) byState.sit = byState.sleep;
+  if (!byState.run) byState.run = byState.trot || null;
   const fallback = byState.idle || mixer.clipAction(clips[0]);
   let cur = null; const clock = new THREE.Clock();
   return {
@@ -78,7 +84,7 @@ function clipDriver(root, model, clips) {
       const key = (ctx.talking && st !== 'walk' && st !== 'run' && st !== 'sleep' && byState.talk) ? 'talk' : st;
       const want = byState[key] || (st === 'run' && byState.walk) || fallback;
       if (want !== cur) { want.reset().fadeIn(0.25).play(); if (cur) cur.fadeOut(0.25); cur = want; }
-      want.timeScale = (st === 'run' && !byState.run) ? 1.7 : 1;
+      want.timeScale = st === 'sleep' && want === byState.sit ? 0.35 : 1;
       mixer.update(clock.getDelta());
       // root motion extras that clips rarely include
       root.position.y = ctx.jumpY;

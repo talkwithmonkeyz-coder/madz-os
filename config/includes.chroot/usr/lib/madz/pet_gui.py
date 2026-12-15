@@ -39,7 +39,7 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/svg/madzu.html"   # 2D "3D toy" golden puppy (3D scene kept in pet/3d)
+SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # real rigged Golden Retriever (madzu.glb); svg/madzu.html = 2D toy puppy
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
 
 
@@ -276,6 +276,8 @@ class Behaviour:
             return "jump"
         if self.state == PetBrain.SLEEP and abs(self.vx) < 0.2:
             return "sleep"
+        if self.state == PetBrain.REST and abs(self.vx) < 0.2:
+            return "sit"
         if self.state == PetBrain.RUN and abs(self.vx) > 0.2:
             return "run"
         if self.state == PetBrain.WALK and abs(self.vx) > 0.2:
