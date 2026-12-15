@@ -309,6 +309,9 @@ class Hackpad(QtWidgets.QWidget):
 
 def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Madz Hackpad")
+    app.setDesktopFileName("madz-hackpad")
+    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-hackpad.svg"))
     w = Hackpad()
     w.show()
     return app.exec()

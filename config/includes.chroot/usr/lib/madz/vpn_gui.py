@@ -9,7 +9,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from PyQt6 import QtCore, QtWidgets  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 CSS = """
 * { font-family:'Inter','Noto Sans',sans-serif; }
@@ -163,6 +163,9 @@ class VpnPanel(QtWidgets.QWidget):
 
 def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Madz VPN")
+    app.setDesktopFileName("madz-vpn")
+    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-vpn.svg"))
     w = VpnPanel()
     w.show()
     return app.exec()

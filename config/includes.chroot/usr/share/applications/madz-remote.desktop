@@ -4,7 +4,7 @@ Name=Madz Remote (phone control)
 GenericName=Phone remote
 Comment=Scan the QR to control this PC from your phone browser (Android & iOS)
 Exec=konsole --separate -p tabtitle="Madz Remote" -e sh -c "/usr/local/bin/madz-remote pair; echo; read -n1 -r -p 'Press any key to close…'"
-Icon=smartphone
+Icon=/usr/share/madz/icons/madz-remote.svg
 Terminal=false
 Categories=System;Network;
 Keywords=phone;remote;mobile;android;ios;control;

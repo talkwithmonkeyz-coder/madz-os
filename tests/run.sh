@@ -7,6 +7,20 @@ echo "== python syntax"
 python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
+echo "== madz desktop icons exist + svg valid"
+python3 - "$R" <<'PY'
+import glob, os, re, sys, xml.dom.minidom as X
+R = sys.argv[1]
+for svg in glob.glob(f"{R}/usr/share/madz/icons/*.svg"):
+    X.parse(svg)  # raises on malformed svg
+missing = []
+for dsk in glob.glob(f"{R}/usr/share/applications/madz-*.desktop"):
+    m = re.search(r"^Icon=(/.*)$", open(dsk).read(), re.M)
+    if m and not os.path.exists(R + m.group(1)):
+        missing.append(f"{os.path.basename(dsk)} -> {m.group(1)}")
+assert not missing, "missing icon files: " + str(missing)
+print(len(glob.glob(f"{R}/usr/share/madz/icons/*.svg")), "icons ok")
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/etc/profile.d/madz.sh
