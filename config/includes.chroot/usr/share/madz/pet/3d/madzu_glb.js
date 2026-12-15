@@ -18,7 +18,8 @@ const CLIP_KEYS = {
   jump:  ['jump', 'hop', 'leap'],
   sit:   ['sit'],
   sleep: ['sleep', 'lie', 'lay', 'rest'],
-  talk:  ['bark', 'talk', 'happy', 'wag'],
+  talk:  ['wave', 'bark', 'talk', 'happy', 'wag'],
+  dance: ['dance'],
 };
 
 export async function loadMadzu(scene, url, cfgUrl) {
@@ -51,9 +52,12 @@ export async function loadMadzu(scene, url, cfgUrl) {
     ms.forEach(m => { if (m && m.map) m.map.anisotropy = 4; }); } });
 
   const root = new THREE.Group(); root.add(norm); scene.add(root);
-  const hasSkin = (() => { let k = false; model.traverse(o => { if (o.isSkinnedMesh) k = true; }); return k; })();
+  if (cfg.fill) {   // extra soft light for dark/glossy models (e.g. black+gold robot)
+    const f = new THREE.DirectionalLight(0xffffff, cfg.fill); f.position.set(2, 3, 6); scene.add(f);
+    scene.add(new THREE.AmbientLight(0xffffff, cfg.fill * 0.35)); }
 
-  if (gltf.animations.length && hasSkin && !cfg.forceAutoRig)
+  // clips drive either a skeleton or a node hierarchy (rigid robot parts)
+  if (gltf.animations.length && !cfg.forceAutoRig)
     return clipDriver(root, model, gltf.animations);
   return autoRig(root, norm, cfg);
 }
@@ -71,7 +75,8 @@ function clipDriver(root, model, clips) {
   return {
     kind: 'clips', root, clips: clips.map(c => c.name),
     update(st, ctx) {
-      const want = byState[st] || (st === 'run' && byState.walk) || fallback;
+      const key = (ctx.talking && st !== 'walk' && st !== 'run' && st !== 'sleep' && byState.talk) ? 'talk' : st;
+      const want = byState[key] || (st === 'run' && byState.walk) || fallback;
       if (want !== cur) { want.reset().fadeIn(0.25).play(); if (cur) cur.fadeOut(0.25); cur = want; }
       want.timeScale = (st === 'run' && !byState.run) ? 1.7 : 1;
       mixer.update(clock.getDelta());
