@@ -1,10 +1,14 @@
 // Madz OS layout "Glass": macOS-style top menu bar + floating glass dock,
 // with a Windows 11 style Start menu and search at the left of the dock.
+// Animated "Madz Live" wallpaper by default; static aurora image kept as fallback
+// (switch in System Settings > Wallpaper > Madz OS / Image if a GPU is weak).
 var wp = "file:///usr/share/wallpapers/MadzOS/contents/images/3840x2160.png";
 desktopsForActivity(currentActivity()).forEach(function (d) {
-    d.wallpaperPlugin = "org.kde.image";
+    // pre-seed the image group so switching back to "Image" shows the aurora
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     d.writeConfig("Image", wp);
+    // active plugin: animated Madz Live
+    d.wallpaperPlugin = "org.madz.livewallpaper";
 });
 
 // ---- top menu bar (macOS): logo menu, app's global menu | clock | tray
@@ -45,7 +49,7 @@ start.writeConfig("showActionButtonCaptions", "false");
 start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
     "madz-hub.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
-    "madz-vision.desktop", "madz-theme.desktop", "madz-timemachine.desktop", "madz-mesh.desktop", "madz-android.desktop", "madz-faceunlock.desktop",
+    "madz-vision.desktop", "madz-theme.desktop", "madz-timemachine.desktop", "madz-mesh.desktop", "madz-android.desktop", "madz-faceunlock.desktop", "madz-pet.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
     "thunderbird.desktop", "org.kde.haruna.desktop", "org.wireshark.Wireshark.desktop", "org.kde.elisa.desktop", "gimp.desktop",
     "org.kde.kcalc.desktop", "org.kde.kclock.desktop", "org.kde.kweather.desktop",

@@ -4,9 +4,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-pet
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
+echo "== live wallpaper plugin valid"
+python3 - "$R" <<'PY'
+import json, sys, os
+R = sys.argv[1]
+wp = R + "/usr/share/plasma/wallpapers/org.madz.livewallpaper"
+meta = json.load(open(wp + "/metadata.json"))
+assert meta["KPackageStructure"] == "Plasma/Wallpaper", "bad KPackageStructure"
+assert meta["KPlugin"]["Id"] == "org.madz.livewallpaper", "bad plugin Id"
+qml = open(wp + "/contents/ui/main.qml").read()
+assert "WallpaperItem" in qml, "root WallpaperItem missing"
+assert "org.kde.plasma.plasmoid" in qml, "plasmoid import missing"
+for a, b in (("{", "}"), ("(", ")"), ("[", "]")):
+    assert qml.count(a) == qml.count(b), f"unbalanced {a}{b} in main.qml"
+print("wallpaper plugin ok")
+PY
 echo "== madz desktop icons exist + svg valid"
 python3 - "$R" <<'PY'
 import glob, os, re, sys, xml.dom.minidom as X

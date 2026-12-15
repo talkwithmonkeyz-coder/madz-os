@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Madz OS" }],
+        "Category": "",
+        "Description": "Animated Madz aurora — drifting cyan/magenta glow on deep navy",
+        "Id": "org.madz.livewallpaper",
+        "License": "GPL-3.0-or-later",
+        "Name": "Madz Live"
+    },
+    "KPackageStructure": "Plasma/Wallpaper",
+    "X-Plasma-APIVersion": "2"
+}
