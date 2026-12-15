@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+"""madz-theme <color> - recolour Madz OS live (accent colour).
+
+  madz-theme green          # by name
+  madz-theme "#00ff88"      # by hex
+  madz-theme 255,43,214     # by r,g,b
+Madz AI calls this when you say "theme-ah green-ah maathu".
+"""
+import os
+import re
+import subprocess
+import sys
+
+NAMED = {
+    "cyan": (0, 240, 255), "blue": (54, 140, 255), "green": (43, 255, 160),
+    "mint": (138, 255, 224), "magenta": (255, 43, 214), "pink": (255, 122, 214),
+    "purple": (160, 110, 255), "red": (255, 76, 76), "orange": (255, 150, 60),
+    "yellow": (255, 210, 70), "white": (235, 240, 255), "teal": (0, 200, 180),
+}
+
+
+def parse(arg):
+    a = arg.strip().lower()
+    if a in NAMED:
+        return NAMED[a]
+    m = re.fullmatch(r"#?([0-9a-f]{6})", a)
+    if m:
+        h = m.group(1)
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    m = re.fullmatch(r"(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})", a)
+    if m:
+        return tuple(min(255, int(x)) for x in m.groups())
+    return None
+
+
+def ask_gui():
+    """No-arg launch (menu click): pop a picker so it works as an app."""
+    names = sorted(NAMED)
+    try:
+        out = subprocess.run(
+            ["kdialog", "--combobox", "Pick an accent colour (or type a name / #hex):"] + names,
+            capture_output=True, text=True)
+        choice = out.stdout.strip()
+        if out.returncode != 0:
+            return None  # cancelled
+        if choice:
+            return choice
+    except FileNotFoundError:
+        pass
+    return None
+
+
+def main():
+    if len(sys.argv) < 2:
+        choice = ask_gui()
+        if not choice:
+            print("usage: madz-theme <color|#hex|r,g,b>  (" + ", ".join(NAMED) + ")")
+            return 1
+        rgb = parse(choice)
+    else:
+        rgb = parse(" ".join(sys.argv[1:]))
+    if not rgb:
+        subprocess.run(["notify-send", "Madz theme", "Unknown colour"], stderr=subprocess.DEVNULL)
+        print("unknown colour")
+        return 1
+    val = "%d,%d,%d" % rgb
+    for grp, key in (("General", "AccentColor"),):
+        subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grp, "--key", key, val])
+    subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", "General",
+                    "--key", "AccentColorFromWallpaper", "false"])
+    # nudge running session to re-read (full effect may need re-login)
+    for sig in (["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],
+                ["dbus-send", "--session", "--type=signal", "/KGlobalSettings",
+                 "org.kde.KGlobalSettings.notifyChange", "int32:3", "int32:0"]):
+        subprocess.run(sig, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    subprocess.run(["notify-send", "Madz theme", f"Accent → {val}"], stderr=subprocess.DEVNULL)
+    print(f"accent set to {val}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

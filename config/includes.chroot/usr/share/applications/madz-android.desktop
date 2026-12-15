@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Android
+GenericName=Android apps
+Comment=Run Android apps via Waydroid
+Exec=konsole -e /usr/local/bin/madz-android
+Icon=/usr/share/madz/icons/madz-android.svg
+Terminal=false
+Categories=System;Utility;
+Keywords=android;waydroid;apps;mobile;

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Madz Mesh - Tailscale secure mesh VPN. Reach your machines from anywhere.
+# Installs on demand (official script, needs internet).
+set -u
+if ! command -v tailscale >/dev/null 2>&1; then
+  kdialog --yesno "Install Tailscale mesh VPN? (official installer, needs internet)" 2>/dev/null || { echo "Install: curl -fsSL https://tailscale.com/install.sh | sudo sh"; exit 0; }
+  curl -fsSL https://tailscale.com/install.sh | pkexec sh || exit 1
+fi
+pkexec tailscale up
+ip=$(tailscale ip -4 2>/dev/null | head -1)
+kdialog --msgbox "Tailscale connected.\nThis machine: ${ip:-(see: tailscale status)}" 2>/dev/null || echo "Tailscale up: ${ip:-check 'tailscale status'}"

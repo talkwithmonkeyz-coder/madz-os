@@ -1,0 +1,11 @@
+#!/bin/sh
+# Dynamic day-night wallpaper. Picks the day or night Madz aurora by the hour
+# and applies it to the live Plasma session.
+set -u
+IMG=/usr/share/wallpapers/MadzOS/contents/images
+h=$(date +%H)
+if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w="$IMG/3840x2160-day.png"; else w="$IMG/3840x2160-night.png"; fi
+[ -f "$w" ] || w="$IMG/3840x2160.png"
+if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+  plasma-apply-wallpaperimage "$w" >/dev/null 2>&1
+fi

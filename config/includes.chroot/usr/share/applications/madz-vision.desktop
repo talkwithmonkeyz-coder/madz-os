@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Vision
+GenericName=AI screen reader
+Comment=Madz AI looks at your screen and explains it
+Exec=/usr/local/bin/madz-vision
+Icon=/usr/share/madz/icons/madz-vision.svg
+Categories=Utility;Accessibility;
+Keywords=vision;screen;ocr;ai;describe;

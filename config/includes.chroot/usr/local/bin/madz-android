@@ -1,0 +1,15 @@
+#!/bin/sh
+# Madz Android - run Android apps via Waydroid. Installs on demand (needs
+# internet + the 'binder' kernel feature; best on real hardware, not all VMs).
+set -u
+if ! command -v waydroid >/dev/null 2>&1; then
+  if ! grep -q binder /proc/filesystems 2>/dev/null && ! lsmod 2>/dev/null | grep -q binder; then
+    kdialog --error "This machine has no 'binder' kernel support, so Android apps can't run here (common in some VMs). Works on real hardware." 2>/dev/null || \
+      echo "No 'binder' kernel support; Android apps need real hardware."
+  fi
+  kdialog --yesno "Install Android support (Waydroid)? Downloads ~1 GB." 2>/dev/null || { echo "Install: curl -fsSL https://repo.waydro.id | sudo bash && sudo apt install waydroid"; exit 0; }
+  curl -fsSL https://repo.waydro.id | pkexec bash && pkexec apt-get install -y waydroid || exit 1
+fi
+pkexec waydroid init 2>/dev/null || true
+waydroid session start 2>/dev/null &
+sleep 3; waydroid show-full-ui

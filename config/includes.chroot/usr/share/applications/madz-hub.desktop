@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Hub
+GenericName=Dashboard
+Comment=Glanceable clock, weather, system vitals and AI tips (Meta+H)
+Exec=/usr/local/bin/madz-hub
+Icon=/usr/share/madz/icons/madz-hub.svg
+Categories=Utility;System;
+Keywords=hub;dashboard;glance;stats;weather;

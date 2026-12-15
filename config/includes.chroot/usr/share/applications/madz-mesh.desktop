@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Mesh
+GenericName=Mesh VPN
+Comment=Connect your devices with Tailscale mesh networking
+Exec=konsole -e /usr/local/bin/madz-mesh
+Icon=/usr/share/madz/icons/madz-mesh.svg
+Terminal=false
+Categories=Network;System;
+Keywords=mesh;tailscale;vpn;network;devices;

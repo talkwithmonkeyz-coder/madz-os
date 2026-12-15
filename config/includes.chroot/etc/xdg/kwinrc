@@ -36,3 +36,9 @@ LayoutName=thumbnail_grid
 Active=true
 Mode=Location
 NightTemperature=4500
+
+[ElectricBorders]
+TopRight=ShowDesktop
+
+[Effect-overview]
+BorderActivate=7

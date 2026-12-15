@@ -1,8 +1,6 @@
 #!/bin/sh
 set -e
-chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madz-update /usr/local/bin/madz-firstboot \
-          /usr/local/bin/madz-hackpad /usr/local/bin/madz-vpn /usr/local/bin/madz-editor \
-          /usr/local/bin/madz-warm /usr/local/bin/madz-persist /usr/local/bin/madz-remote /usr/local/bin/madz-sec 2>/dev/null || true
+chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madzhack /usr/local/bin/madz-* 2>/dev/null || true
 python3 -m compileall -q /usr/lib/madz
 systemctl enable madz-firstboot.service madz-update.timer
 systemctl enable unattended-upgrades.service || true

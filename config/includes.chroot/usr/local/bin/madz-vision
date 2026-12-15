@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+"""madz-vision ["question"] - Madz AI looks at your screen and answers.
+
+Takes a screenshot, sends it to a local vision model via Ollama, and prints
+(and speaks) what it sees. Needs a vision model (pulled on first boot).
+"""
+import base64
+import configparser
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+CONF = "/etc/madz/madz.conf"
+
+
+def cfg(key, default):
+    c = configparser.ConfigParser()
+    try:
+        c.read(CONF)
+        return c.get("ai", key, fallback=default)
+    except Exception:
+        return default
+
+
+def shot():
+    p = os.path.join(tempfile.gettempdir(), "madz-vision.png")
+    for cmd in (["spectacle", "-b", "-n", "-f", "-o", p], ["grim", p],
+                ["import", "-window", "root", p]):
+        try:
+            if subprocess.run(cmd, timeout=20).returncode == 0 and os.path.exists(p):
+                return p
+        except Exception:
+            continue
+    return None
+
+
+def main():
+    q = " ".join(sys.argv[1:]) or "Describe what is on this screen. Be concise."
+    img = shot()
+    if not img:
+        print("Could not capture the screen.")
+        return 1
+    url = cfg("ollama_url", "http://127.0.0.1:11434").rstrip("/") + "/api/generate"
+    model = cfg("vision_model", "moondream")
+    data = base64.b64encode(open(img, "rb").read()).decode()
+    payload = {"model": model, "prompt": q, "images": [data], "stream": False}
+    try:
+        req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                     headers={"Content-Type": "application/json"})
+        out = json.loads(urllib.request.urlopen(req, timeout=120).read()).get("response", "").strip()
+    except Exception as e:
+        print(f"Vision model not ready ({e}). It installs on first boot (needs internet).")
+        return 0
+    print(out)
+    subprocess.run(["madz-say", out], stderr=subprocess.DEVNULL)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

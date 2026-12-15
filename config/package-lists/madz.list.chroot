@@ -225,3 +225,11 @@ smbmap
 nbtscan
 # Madz AI voice (TTS/STT) — arecord/aplay; espeak-ng already above, vosk/piper on first boot
 alsa-utils
+# Gaming (8): GameMode + MangoHud overlay (Steam/Proton/Lutris via Flathub on first boot)
+gamemode
+mangohud
+# Fingerprint login/sudo (11); face-unlock (Howdy) set up on demand via madz-faceunlock
+fprintd
+libpam-fprintd
+# BTRFS Time Machine (10): boot into snapshots
+grub-btrfs

@@ -18,6 +18,13 @@ kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
 •  Madz Hackpad  —  pick a tool, fill the target, 1-click run; AI suggests the next command
 •  Madz VPN  —  import WireGuard/OpenVPN + Tor, one-click connect
 •  Madz Remote  —  control this PC from your phone browser (Android & iOS); open 'Madz Remote' to scan the QR
+•  Madz Hub  —  Meta+H  —  glance dashboard: clock, weather, CPU/RAM/disk, AI tip, quick launch
+•  Madz Vision  —  Madz AI looks at your screen and explains it (reads it out too)
+•  Madz Theme  —  switch accent colours / looks instantly (also: say 'theme-ah green-ah maathu')
+•  Madz Time Machine  —  BTRFS snapshots: save a point, roll back if something breaks
+•  Madz Mesh  —  Tailscale: link all your devices on one private network
+•  Madz Android  —  run Android apps (Waydroid) · Face/Fingerprint unlock in 'Madz Face Unlock'
+•  Gaming  —  Steam + ProtonUp + Bottles (Windows games/apps), gamemode + MangoHUD built in
 •  Files Meta+E · Settings Meta+I · Screenshot Meta+Shift+S · Show desktop Meta+D
 
 Everything updates itself. Security tools are for systems you own or may test."

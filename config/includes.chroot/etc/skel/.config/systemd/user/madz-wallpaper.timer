@@ -1,0 +1,8 @@
+[Unit]
+Description=Madz wallpaper day-night switch
+[Timer]
+OnStartupSec=30s
+OnCalendar=*-*-* 07,19:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target

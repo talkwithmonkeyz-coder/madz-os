@@ -95,9 +95,12 @@ class VpnPanel(QtWidgets.QWidget):
         row3 = QtWidgets.QHBoxLayout()
         self.tor_b = QtWidgets.QPushButton("Start Tor")
         self.tor_b.clicked.connect(self.toggle_tor)
+        mesh_b = QtWidgets.QPushButton("🔗 Mesh (Tailscale)")
+        mesh_b.clicked.connect(self.open_mesh)
         ref = QtWidgets.QPushButton("Refresh")
         ref.clicked.connect(self.refresh)
         row3.addWidget(self.tor_b)
+        row3.addWidget(mesh_b)
         row3.addWidget(ref)
         v.addLayout(row3)
 
@@ -141,6 +144,16 @@ class VpnPanel(QtWidgets.QWidget):
         out = nm("connection", "import", "type", vtype, "file", path)
         QtWidgets.QMessageBox.information(self, "Import", out or "Imported.")
         self.refresh()
+
+    def open_mesh(self) -> None:
+        # Tailscale mesh: connect all your devices on one private network.
+        for term in (["konsole", "-e", "madz-mesh"], ["x-terminal-emulator", "-e", "madz-mesh"]):
+            try:
+                subprocess.Popen(term)
+                return
+            except FileNotFoundError:
+                continue
+        subprocess.Popen(["madz-mesh"])
 
     def toggle_tor(self) -> None:
         active = subprocess.run(["systemctl", "is-active", "tor"], capture_output=True, text=True).stdout.strip() == "active"

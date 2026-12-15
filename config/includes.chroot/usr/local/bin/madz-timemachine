@@ -1,0 +1,13 @@
+#!/bin/sh
+# Madz Time Machine - BTRFS snapshots via Snapper. Roll the whole system back
+# to any earlier point. Needs a btrfs root (Madz OS default) + snapper.
+set -u
+if ! command -v snapper >/dev/null 2>&1; then echo "snapper not installed."; exit 1; fi
+cmd=${1:-list}
+case "$cmd" in
+  list)   snapper -c root list ;;
+  save)   shift; snapper -c root create -d "${*:-manual snapshot}" && echo "Snapshot saved." ;;
+  undo)   num=${2:-}; [ -z "$num" ] && { echo "usage: madz-timemachine undo <number>"; exit 1; }
+          echo "Rolling back to snapshot $num … (reboot after this)"; pkexec snapper -c root rollback "$num" ;;
+  *)      echo "Madz Time Machine"; echo "  madz-timemachine list"; echo "  madz-timemachine save [note]"; echo "  madz-timemachine undo <number>" ;;
+esac
