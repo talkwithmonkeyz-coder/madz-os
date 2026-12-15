@@ -29,6 +29,19 @@ if git -c advice.detachedHead=false clone -q --depth 1 https://github.com/vincel
   [ -d "$T2/c/dist" ] && cp -r "$T2/c/dist" /usr/share/icons/WhiteSur-cursors
 fi
 
+# --- SDDM macOS login theme (WhiteSur-dark) ---------------------------------
+for V in WhiteSur-6.2 WhiteSur-6.0 WhiteSur-5.0; do
+  if [ -d "$S/sddm/$V" ]; then
+    D=/usr/share/sddm/themes/WhiteSur-dark
+    rm -rf "$D"; mkdir -p "$D"
+    cp -r "$S/sddm/$V/." "$D/"
+    cp "$S/sddm/images/background-dark.jpeg" "$D/background.jpeg" 2>/dev/null
+    cp "$S/sddm/images/preview-dark.jpeg" "$D/preview.jpeg" 2>/dev/null
+    echo "Madz SDDM login: WhiteSur-dark ($V)"
+    break
+  fi
+done
+
 echo "Madz Glass installed: decoration=$([ -f "$A/decoration.svg" ] && echo WhiteSur-dark || echo MISSING)"
 ls /usr/share/aurorae/themes 2>/dev/null
 cd /; rm -rf "$T" "$T2"

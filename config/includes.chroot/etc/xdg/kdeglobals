@@ -13,7 +13,7 @@ fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 
 [Icons]
-Theme=Papirus-Dark
+Theme=WhiteSur-dark
 
 [KDE]
 LookAndFeelPackage=org.madz.desktop

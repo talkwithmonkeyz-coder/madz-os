@@ -1,0 +1,37 @@
+#!/bin/sh
+# macOS-style icon theme (WhiteSur-dark): assembled from pinned upstream theme
+# files only. No upstream script is run — we mirror what install.sh copies
+# (index.theme + icon dirs + the de-dupe symlink overlay), then rebuild caches.
+set -u
+T=$(mktemp -d); cd "$T" || exit 0
+git -c advice.detachedHead=false clone -q --depth 1 \
+  https://github.com/vinceliuice/WhiteSur-icon-theme.git ws || { echo "W: icon clone failed"; exit 0; }
+
+TD=/usr/share/icons/WhiteSur-dark
+rm -rf "$TD"; mkdir -p "$TD" "$TD/status"
+
+# index.theme -> rename to WhiteSur-dark + give good fallbacks
+cp ws/src/index.theme "$TD/index.theme"
+sed -i 's/^Name=WhiteSur/Name=WhiteSur-dark/' "$TD/index.theme"
+sed -i 's/^Inherits=.*/Inherits=Papirus-Dark,breeze-dark,breeze,hicolor/' "$TD/index.theme"
+
+# full icon directories (dash has no brace expansion -> explicit loop)
+for d in actions animations apps categories devices emblems emotes mimes places preferences; do
+  [ -d "ws/src/$d" ] && cp -r "ws/src/$d" "$TD/"
+done
+for s in 16 22 24 32 symbolic; do
+  [ -d "ws/src/status/$s" ] && cp -r "ws/src/status/$s" "$TD/status/"
+done
+
+# de-dupe symlink overlay (shrinks the theme; symlinks preserved by cp -r)
+for d in actions apps categories devices emblems emotes mimes places preferences; do
+  [ -d "ws/links/$d" ] && cp -r "ws/links/$d" "$TD/"
+done
+for s in 16 22 24 32 symbolic; do
+  [ -d "ws/links/status/$s" ] && cp -r "ws/links/status/$s" "$TD/status/"
+done
+
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$TD" 2>/dev/null || true
+echo "Madz icons: WhiteSur-dark assembled ($(find "$TD" -type f -o -type l | wc -l) entries)"
+cd /; rm -rf "$T"
+exit 0
