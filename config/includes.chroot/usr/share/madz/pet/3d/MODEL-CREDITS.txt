@@ -1,4 +1,7 @@
-madzu.glb: "Golden Retriever" rigged + animated 3D model (clips Idle, Walk, Trot, Run, Sit, Bark)
-by Vinish.Dev, https://vinish.dev/free-3d-models/dogs , licensed CC BY 4.0
-(https://creativecommons.org/licenses/by/4.0/). Changed for Madz OS: meshopt-compressed
-geometry and WebP textures (tools/optimize-pet-model.sh).
+Madzu pet model (madzu.glb)
+---------------------------
+Hooded hedgehog character supplied by the Madz OS owner (Dev) for this project.
+Optimised from the original 157 MB file with tools/optimize-pet-model.sh
+(3.1M -> 94k triangles, 2048px WebP textures, meshopt geometry).
+It has no skeleton of its own: madzu_glb.js rigs it at load time ("biped" rig in madzu.json)
+and animates idle, talk, walk, run, jump, sit and sleep (curls into a ball).

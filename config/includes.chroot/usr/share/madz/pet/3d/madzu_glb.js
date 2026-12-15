@@ -54,6 +54,7 @@ export async function loadMadzu(scene, url, cfgUrl) {
 
   const root = new THREE.Group(); root.add(norm); scene.add(root);
   if (typeof cfg.viewYaw === 'number') window.__madzuYaw = cfg.viewYaw;
+  if (typeof cfg.viewYawRest === 'number') window.__madzuYawRest = cfg.viewYawRest;
   if (cfg.fill) {   // extra soft light for dark/glossy models (e.g. black+gold robot)
     const f = new THREE.DirectionalLight(0xffffff, cfg.fill); f.position.set(2, 3, 6); scene.add(f);
     scene.add(new THREE.AmbientLight(0xffffff, cfg.fill * 0.35)); }
@@ -61,7 +62,7 @@ export async function loadMadzu(scene, url, cfgUrl) {
   // clips drive either a skeleton or a node hierarchy (rigid robot parts)
   if (gltf.animations.length && !cfg.forceAutoRig)
     return clipDriver(root, model, gltf.animations);
-  return autoRig(root, norm, cfg);
+  return cfg.rig === 'biped' ? bipedRig(root, norm, cfg) : autoRig(root, norm, cfg);
 }
 
 // ---------------------------------------------------------------- clip driver
@@ -93,6 +94,108 @@ function clipDriver(root, model, clips) {
   };
 }
 
+// meshopt/quantized models store positions as int16 + node scale; skinning bakes need floats
+function dequantize(g) {
+  for (const name of ['position', 'normal']) {
+    const at = g.attributes[name];
+    if (!at || (at.array instanceof Float32Array && !at.isInterleavedBufferAttribute)) continue;
+    const f = new Float32Array(at.count * at.itemSize);
+    const get = [at.getX, at.getY, at.getZ, at.getW];
+    for (let i = 0; i < at.count; i++) for (let k = 0; k < at.itemSize; k++) f[i * at.itemSize + k] = get[k].call(at, i);
+    g.setAttribute(name, new THREE.BufferAttribute(f, at.itemSize));
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- shared: bake static meshes into rig space
+function bakeMeshes(norm) {
+  norm.updateMatrixWorld(true);
+  const toRig = new THREE.Matrix4().copy(norm.parent.matrixWorld).invert();
+  const out = [], bb = new THREE.Box3();
+  norm.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) {
+    const g = dequantize(o.geometry.clone());
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRig, o.matrixWorld));
+    g.computeBoundingBox(); bb.union(g.boundingBox); out.push({ src: o, g }); } });
+  return { baked: out, bb };
+}
+
+// ---------------------------------------------------------------- biped rig
+// For upright creatures (e.g. the hooded hedgehog): pelvis, chest, head and two legs,
+// skinned by height bands with soft blends. Faces +X in rig space.
+function bipedRig(root, norm, cfg) {
+  const { baked, bb } = bakeMeshes(norm);
+  const H = bb.max.y - bb.min.y, Wd = bb.max.z - bb.min.z;
+  const R = Object.assign({ legs: 0.24, chest: 0.4, neck: 0.62, hipZ: 0.2 }, cfg.regions || {});
+  const cx = (bb.min.x + bb.max.x) / 2;
+  const bRoot = new THREE.Bone();
+  const bPelvis = new THREE.Bone(); bPelvis.position.set(cx, bb.min.y + H * R.legs, 0); bRoot.add(bPelvis);
+  const bChest = new THREE.Bone(); bChest.position.set(0, H * (R.chest - R.legs), 0); bPelvis.add(bChest);
+  const bHead = new THREE.Bone(); bHead.position.set(0, H * (R.neck - R.chest), 0); bChest.add(bHead);
+  const bLegL = new THREE.Bone(); bLegL.position.set(0, 0, Wd * R.hipZ); bPelvis.add(bLegL);
+  const bLegR = new THREE.Bone(); bLegR.position.set(0, 0, -Wd * R.hipZ); bPelvis.add(bLegR);
+  const bones = [bRoot, bPelvis, bChest, bHead, bLegL, bLegR];
+  const skel = new THREE.Skeleton(bones);
+  const holder = new THREE.Group(); holder.add(bRoot);
+  const tmp = new THREE.Vector3();
+  for (const { src, g } of baked) {
+    const p = g.attributes.position, n = p.count;
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      tmp.fromBufferAttribute(p, i);
+      const y = (tmp.y - bb.min.y) / H, z = tmp.z / (Wd * 0.5 || 1);
+      const wLeg = 1 - smooth(R.legs - 0.08, R.legs + 0.05, y);
+      const side = smooth(-0.25, 0.25, z);
+      const wHead = smooth(R.neck - 0.06, R.neck + 0.06, y);
+      const wChest = smooth(R.chest - 0.08, R.chest + 0.06, y) * (1 - wHead);
+      const wLegL = wLeg * side, wLegR = wLeg * (1 - side);
+      const wPelvis = Math.max(0, 1 - wLeg - wHead - wChest);
+      const c = [[1, wPelvis], [2, wChest], [3, wHead], [4, wLegL], [5, wLegR]].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const sum = c.reduce((a, k) => a + k[1], 0) || 1;
+      c.forEach((k, j) => { si[i * 4 + j] = k[0]; sw[i * 4 + j] = k[1] / sum; });
+    }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    const sm = new THREE.SkinnedMesh(g, src.material); sm.frustumCulled = false;
+    holder.add(sm); holder.updateMatrixWorld(true); sm.bind(skel);
+  }
+  norm.visible = false; root.add(holder); holder.updateMatrixWorld(true);
+
+  const rest = bones.map(b => b.quaternion.clone());
+  const e = new THREE.Euler(), q = new THREE.Quaternion();
+  const setRot = (b, i, x, y, z) => { e.set(x, y, z); b.quaternion.copy(rest[i]).multiply(q.setFromEuler(e)); };
+  const pose = { sit: 0, sleep: 0, lean: 0 };
+  // rig space: forward = +X, so forward lean = -Z rotation, side roll = X rotation
+  return {
+    kind: 'biped', root, bones: bones.length, size: { H, W: Wd },
+    update(st, ctx) {
+      const t = ctx.t, walking = st === 'walk' || st === 'run', running = st === 'run';
+      const tg = { sit: st === 'sit' ? 1 : 0, sleep: st === 'sleep' ? 1 : 0, lean: running ? 1 : walking ? 0.4 : 0 };
+      for (const k in pose) pose[k] += (tg[k] - pose[k]) * 0.08;
+      const ph = t * (running ? 0.36 : 0.22);
+      const breathe = Math.sin(t * (pose.sleep > 0.5 ? 0.035 : 0.06));
+      // waddle: hop + squash/stretch + side roll
+      const hop = walking ? Math.abs(Math.sin(ph)) * (running ? 0.07 : 0.035) * H : 0;
+      const sq = walking ? 1 - (1 - Math.abs(Math.sin(ph))) * 0.05 : 1 + breathe * 0.015 - pose.sit * 0.06;
+      holder.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      holder.position.y = hop + ctx.jumpY - pose.sit * 0.03 * H - pose.sleep * 0.04 * H;
+      const roll = walking ? Math.sin(ph) * (running ? 0.1 : 0.12) : Math.sin(t * 0.02) * 0.03;
+      setRot(bPelvis, 1, roll, 0, -pose.lean * 0.18 - pose.sleep * 0.25);
+      // chest: counter-sway, curls forward when asleep, bounces when talking
+      const talk = ctx.talking ? Math.sin(t * 0.3) * 0.06 : 0;
+      setRot(bChest, 2, -roll * 0.5, walking ? Math.sin(ph) * 0.08 : 0,
+        -pose.sleep * 0.45 - pose.sit * 0.12 + breathe * 0.02 + talk);
+      // head: curious looks in idle, nods when talking, tucks in asleep
+      const look = (Math.sin(t * 0.013) * 0.4 + Math.sin(t * 0.031) * 0.12) * (1 - pose.sleep) * (walking ? 0.3 : 1);
+      const tilt = Math.sin(t * 0.017 + 1) * 0.12 * (1 - pose.sleep);
+      setRot(bHead, 3, tilt, look, -pose.sleep * 0.35 + (ctx.talking ? Math.sin(t * 0.4) * 0.1 : 0) + (walking ? Math.sin(ph * 2) * 0.04 : 0));
+      // legs: alternate steps; sitting = knees forward
+      const step = walking ? Math.sin(ph) * (running ? 0.6 : 0.42) : 0;
+      setRot(bLegL, 4, 0, 0, step + pose.sit * 0.5 + pose.sleep * 0.7);
+      setRot(bLegR, 5, 0, 0, -step + pose.sit * 0.5 + pose.sleep * 0.7);
+    },
+  };
+}
+
 // ---------------------------------------------------------------- auto rig
 function autoRig(root, norm, cfg) {
   // collect meshes; bake each geometry into "rig space" (= norm's space, puppy faces +X, feet y=0)
@@ -102,7 +205,7 @@ function autoRig(root, norm, cfg) {
   norm.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
   const bb = new THREE.Box3();
   const baked = meshes.map(m => {
-    const g = m.geometry.clone();
+    const g = dequantize(m.geometry.clone());
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRig, m.matrixWorld));
     g.computeBoundingBox(); bb.union(g.boundingBox);
     return { src: m, g };

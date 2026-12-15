@@ -39,7 +39,7 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/sdf/madzu.html"   # cute smooth 3D puppy; 3d/pet3d.html = realistic retriever, svg/madzu.html = 2D toy
+SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # Dev's hooded hedgehog (madzu.glb, rigged at load); sdf/ = cute puppy, svg/ = 2D toy
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
 
 

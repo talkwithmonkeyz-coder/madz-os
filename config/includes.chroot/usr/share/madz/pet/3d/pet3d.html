@@ -159,7 +159,8 @@ function animate(){
   if (typeof window.__madzuYaw === 'number') {
     // side-on to the camera, turned toward it by __madzuYaw (0 = pure profile)
     const cl = Math.hypot(camera.position.x, camera.position.z), cx = camera.position.x/cl, cz = camera.position.z/cl;
-    const hx = face*cz + window.__madzuYaw*cx, hz = -face*cx + window.__madzuYaw*cz;
+    const vy = (!walking && typeof window.__madzuYawRest === 'number') ? window.__madzuYawRest : window.__madzuYaw;
+    const hx = face*cz + vy*cx, hz = -face*cx + vy*cz;
     yaw = Math.atan2(-hz, hx);
     if (yaw - puppy.rotation.y > Math.PI) yaw -= 2*Math.PI; else if (puppy.rotation.y - yaw > Math.PI) yaw += 2*Math.PI;
   }

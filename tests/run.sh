@@ -73,8 +73,10 @@ for tok in ("window.madzu", "setState", "speak", "look(", "__madzuReady", "sit:"
     assert tok in c, "cute puppy api missing: " + tok
 assert c.count("{") == c.count("}"), "cute puppy: unbalanced braces"
 pg = open(R + "/usr/lib/madz/pet_gui.py").read()
-assert "/usr/share/madz/pet/sdf/madzu.html" in pg, "pet_gui does not load the cute 3D puppy"
-assert os.path.exists(d + "/madzu.glb") and os.path.exists(d + "/MODEL-CREDITS.txt"), "dog model or its CC BY credit missing"
+assert "/usr/share/madz/pet/3d/pet3d.html" in pg, "pet_gui does not load the 3D pet scene"
+import json
+assert json.load(open(d + "/madzu.json")).get("rig") in ("biped", None), "madzu.json rig must be biped or unset"
+assert os.path.exists(d + "/madzu.glb") and os.path.exists(d + "/MODEL-CREDITS.txt"), "pet model or its credits file missing"
 print("pet scenes ok")
 PY
 echo "== shellcheck"
