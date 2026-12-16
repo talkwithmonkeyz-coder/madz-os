@@ -34,7 +34,8 @@ jobs:
     #   release (v* tag / release_tag)  -> attached to that release (build fails if it can't be signed)
     #   push to main                    -> refreshes the "rolling" pre-release for the rolling channel
     needs: [check]
-    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || inputs.release_tag != ''
+    #   pull request (same repo)        -> signs and verifies only, so a broken secret shows up before merge
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || inputs.release_tag != '' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -57,7 +58,7 @@ jobs:
           fi
           sudo apt-get install -y -q minisign
           umask 077
-          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/madz.key"
+          python3 ci/minisign_key_from_env.py "$RUNNER_TEMP/madz.key"
           if [ -n "$RELEASE_TAG" ]; then
             ci/make_update_bundle.sh stable "$RELEASE_TAG" "$RUNNER_TEMP/madz.key" dist
           else
@@ -72,7 +73,7 @@ jobs:
           path: dist/madz-update.tar.gz*
           retention-days: 14
       - name: Publish rolling update
-        if: env.RELEASE_TAG == '' && steps.sign.outputs.signed == 'yes'
+        if: github.event_name == 'push' && env.RELEASE_TAG == '' && steps.sign.outputs.signed == 'yes'
         shell: bash
         run: |
           { git log -1 --format='%s' ; echo; echo "Rolling build of \`${GITHUB_SHA::7}\` for Madz OS PCs on the rolling channel."; } > notes.md
