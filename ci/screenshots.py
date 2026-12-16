@@ -79,6 +79,7 @@ try:
     key("ret")
     time.sleep(150 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
+    key("esc", 2)                   # close the first-login welcome tour so windows are visible
     key("meta_l", 4)                # Start menu
     shot("03-start-menu")
     key("esc", 2)
@@ -98,6 +99,8 @@ try:
     key("esc", 2)
     run_app("Madz Security Console", "12-security-console", 16)
     run_app("Wireshark", "13-wireshark", 20)
+    run_app("Madz Browser", "14-browser-gtk", 25)   # GTK app: WhiteSur-Dark GTK theme
+    run_app("Disks", "15-disks-gtk", 12)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)

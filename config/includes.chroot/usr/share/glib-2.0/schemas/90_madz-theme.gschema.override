@@ -1,0 +1,13 @@
+# Madz OS: macOS (WhiteSur) look for GTK / GNOME apps
+[org.gnome.desktop.interface]
+gtk-theme='WhiteSur-Dark'
+icon-theme='WhiteSur-dark'
+cursor-theme='WhiteSur-cursors'
+cursor-size=24
+color-scheme='prefer-dark'
+font-name='Inter 10'
+monospace-font-name='JetBrains Mono 10'
+
+[org.gnome.desktop.wm.preferences]
+button-layout='close,minimize,maximize:'
+theme='WhiteSur-Dark'

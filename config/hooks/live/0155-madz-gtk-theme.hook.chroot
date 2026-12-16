@@ -1,0 +1,54 @@
+#!/bin/sh
+# "Madz Sur" windows, part 2: full macOS (WhiteSur) look for GTK apps too, so
+# Firefox, Thunderbird, GIMP, Disks, Flatpaks etc. match the KDE/Qt windows
+# (traffic-light buttons, rounded macOS widgets) instead of Breeze.
+# Uses the upstream PREBUILT release tarball (no sassc compile, no install.sh),
+# pinned to a known commit so builds are reproducible.
+set -u
+REPO=https://github.com/vinceliuice/WhiteSur-gtk-theme.git
+PIN=d5782652d412137e26fb8ff55b55a5572e4c6995
+THEME=WhiteSur-Dark
+
+T=$(mktemp -d)
+ok=0
+for i in 1 2 3; do
+  rm -rf "$T/g"; mkdir -p "$T/g"
+  if git -C "$T/g" init -q && git -C "$T/g" fetch -q --depth 1 "$REPO" "$PIN" \
+     && git -C "$T/g" -c advice.detachedHead=false checkout -q FETCH_HEAD; then ok=1; break; fi
+  echo "W: WhiteSur-gtk fetch attempt $i failed"; sleep 5
+done
+[ "$ok" = 1 ] || { echo "E: could not fetch WhiteSur-gtk-theme"; exit 1; }
+
+# --- system-wide GTK 2/3/4 theme ---------------------------------------------
+mkdir -p /usr/share/themes
+rm -rf "/usr/share/themes/$THEME"
+tar -xf "$T/g/release/$THEME.tar.xz" -C /usr/share/themes
+[ -f "/usr/share/themes/$THEME/gtk-3.0/gtk.css" ] || { echo "E: $THEME gtk-3.0 missing"; exit 1; }
+
+# --- libadwaita (GTK4 apps ignore gtk-theme-name; they read ~/.config/gtk-4.0)
+# Unpack the compiled CSS + assets from the theme's gresource into the skeleton
+# home, exactly what WhiteSur's "--libadwaita" option produces.
+G4=/etc/skel/.config/gtk-4.0
+mkdir -p "$G4"
+gresource list "/usr/share/themes/$THEME/gtk-4.0/gtk.gresource" | while read -r r; do
+  rel=${r#/org/gnome/theme/}
+  mkdir -p "$G4/$(dirname "$rel")"
+  gresource extract "/usr/share/themes/$THEME/gtk-4.0/gtk.gresource" "$r" > "$G4/$rel"
+done
+[ -s "$G4/gtk.css" ] || { echo "E: libadwaita css extract failed"; exit 1; }
+
+# --- Flatpak apps can't see /usr/share/themes: give them a per-user copy -----
+mkdir -p /etc/skel/.local/share/themes
+cp -R "/usr/share/themes/$THEME" /etc/skel/.local/share/themes/
+mkdir -p /var/lib/flatpak/overrides
+cat > /var/lib/flatpak/overrides/global <<'EOF'
+[Context]
+filesystems=xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;xdg-data/themes:ro;xdg-data/icons:ro;~/.icons:ro;
+EOF
+
+# --- GNOME/GTK settings defaults (read by GTK apps, portals and xdg-desktop-portal-gtk)
+glib-compile-schemas /usr/share/glib-2.0/schemas/ || true
+
+echo "Madz GTK: $THEME installed ($(du -sh "/usr/share/themes/$THEME" | cut -f1)), libadwaita css $(wc -c < "$G4/gtk.css") bytes"
+rm -rf "$T"
+exit 0
