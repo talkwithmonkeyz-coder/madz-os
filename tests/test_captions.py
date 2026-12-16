@@ -116,6 +116,20 @@ class CaptionTests(unittest.TestCase):
             backend = "whisper"
         self.assertEqual(en.translate("w1", "ta", tone(0.5), W()), "TR w1")  # whisper translate task
 
+    def test_hallucination_guard(self):
+        self.assertTrue(ce.looks_hallucinated("Thank you. Thank you. Thank you. Thank you."))
+        self.assertTrue(ce.looks_hallucinated(""))
+        self.assertFalse(ce.looks_hallucinated("Hello, the weather is nice today."))
+
+        class W(FakeTranscriber):
+            backend = "whisper"
+
+            def transcribe(self, pcm, task="transcribe", fast=False):
+                return [(0, 1, "Thank you. Thank you. Thank you. Thank you.")], "ta"
+        en = ce.Translator("en")
+        en._llm = lambda text, lang: "Hello, the weather is nice."
+        self.assertEqual(en.translate("vanakkam", "ta", tone(0.5), W()), "Hello, the weather is nice.")
+
     def test_settings_roundtrip_and_transcript(self):
         ce.save_setting("captions_translate", "ta")
         self.assertEqual(ce.load_settings()["captions_translate"], "ta")

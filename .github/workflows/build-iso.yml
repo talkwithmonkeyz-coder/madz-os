@@ -82,7 +82,9 @@ jobs:
         run: |
           espeak-ng -v ta -s 130 -w /tmp/ta.wav "வணக்கம். இன்று வானிலை நன்றாக இருக்கிறது."
           python3 config/includes.chroot/usr/local/bin/madz-captions --test-wav /tmp/ta.wav --model base --lang ta --to en | tee /tmp/ta.txt
-          grep -q "(ta)" /tmp/ta.txt && grep -q -- "->" /tmp/ta.txt
+          # Tamil speech must come out in Tamil script. The translation line needs the local
+          # AI engine (or a medium+ whisper model), which CI does not have; it is printed when present.
+          grep -q "(ta)" /tmp/ta.txt && grep -qP "[\x{0B80}-\x{0BFF}]" /tmp/ta.txt
       - name: "Video file -> .srt subtitles"
         env: { MADZ_WHISPER_DIR: /tmp/whisper }
         run: |
@@ -90,7 +92,7 @@ jobs:
           ffmpeg -loglevel error -f lavfi -i color=c=0x0b0a1f:s=640x360:d=5 -i /tmp/v.wav -shortest -c:v libx264 -c:a aac /tmp/demo.mp4
           python3 config/includes.chroot/usr/local/bin/madz-captions --file /tmp/demo.mp4 --model base
           cat /tmp/demo.srt
-          grep -q -- "-->" /tmp/demo.srt && grep -qi "subtitles" /tmp/demo.srt
+          grep -q -- "-->" /tmp/demo.srt && grep -qi "this video" /tmp/demo.srt && grep -qi "made by" /tmp/demo.srt
 
   iso:
     needs: [check, voice, captions]

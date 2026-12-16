@@ -140,6 +140,14 @@ def ensure_model(name: str, progress: Callable[[str], None] | None = None) -> st
         raise RuntimeError(f"speech model '{name}' not available: {exc}") from exc
 
 
+def looks_hallucinated(text: str) -> bool:
+    """Whisper's classic failure on hard audio: the same short phrase on repeat."""
+    words = [w.strip(".,!?").lower() for w in text.split() if w.strip(".,!?")]
+    if not words:
+        return True
+    return len(words) >= 4 and len(set(words)) / len(words) < 0.5
+
+
 def srt_time(t: float) -> str:
     t = max(0.0, t)
     ms = int(round(t * 1000))
@@ -287,6 +295,8 @@ class Translator:
                 segs, _ = transcriber.transcribe(pcm, task="translate")
                 out = " ".join(s[2] for s in segs)
             except Exception:
+                out = ""
+            if looks_hallucinated(out):   # tiny/base models loop ("Thank you. Thank you.")
                 out = ""
         if not out:
             out = self._llm(text, lang)
