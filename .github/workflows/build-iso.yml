@@ -58,10 +58,37 @@ jobs:
             madz-os-amd64.iso
             madz-os-amd64.iso.sha256
           retention-days: 14
+      - name: Split ISO for GitHub Release (2 GB per-file limit)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VER="${GITHUB_REF_NAME}"
+          ISO="madz-os-${VER}-amd64.iso"
+          mkdir -p dist
+          cp madz-os-amd64.iso "dist/$ISO"
+          cd dist
+          split -b 1900M -a 2 "$ISO" "$ISO.part-"
+          sha256sum "$ISO" "$ISO".part-* > SHA256SUMS
+          FULL_SHA=$(sha256sum "$ISO" | cut -d' ' -f1)
+          SIZE=$(du -h --apparent-size "$ISO" | cut -f1)
+          PARTS=$(ls "$ISO".part-* | wc -l)
+          REST=""
+          for f in $(ls "$ISO".part-* | tail -n +3); do REST="$REST+$f"; done
+          rm "$ISO"
+          cp ../release/join-iso.sh ../release/join-iso.bat .
+          sed -e "s|@VERSION@|$VER|g" -e "s|@ISO@|$ISO|g" -e "s|@SHA@|$FULL_SHA|g" \
+              -e "s|@SIZE@|${SIZE}B|g" -e "s|@PARTS@|$PARTS|g" -e "s|@PLUS_REST@|$REST|g" \
+              -e "s|@COMMIT@|${GITHUB_SHA::7}|g" ../release/NOTES.md > ../release-notes.md
+          ls -lh
+          cat SHA256SUMS
       - name: Publish release (on version tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: Madz OS ${{ github.ref_name }} "Nova"
+          body_path: release-notes.md
+          make_latest: true
           files: |
-            madz-os-amd64.iso
-            madz-os-amd64.iso.sha256
+            dist/*.part-*
+            dist/SHA256SUMS
+            dist/join-iso.sh
+            dist/join-iso.bat
