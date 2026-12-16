@@ -110,6 +110,10 @@ def parse(text: str) -> Intent:
     m = re.search(r"\b(wifi|wi-fi|wi fi|internet)\b.*\b(on|off)\b|\bturn (on|off) (the )?(wifi|wi-fi|wi fi)\b", t)
     if m:
         return Intent("wifi", "on" if re.search(r"\bon\b", t) else "off")
+    m = re.search(r"\b(gaming|game|gamer)\s*mode\b", t)
+    if m:
+        off = re.search(r"\b(off|stop|disable|exit|close)\b", t) is not None
+        return Intent("gaming", "off" if off else "on")
     if re.search(r"\bwhat('?s| is) the time\b|\btime (enna|ippo)\b|^time$", t):
         return Intent("time")
 
@@ -263,6 +267,10 @@ def _confirm(question: str) -> bool:
 def execute(intent: Intent, dry_run: bool = False) -> str:
     """Carry out an intent. Returns the sentence Madz should say back."""
     k, a = intent.kind, intent.arg
+    if k == "gaming":
+        if not dry_run:
+            _run(["madz-game", a])
+        return "Gaming mode on. Have fun!" if a == "on" else "Gaming mode off."
     if k == "open_app":
         app = find_app(a)
         if not app:

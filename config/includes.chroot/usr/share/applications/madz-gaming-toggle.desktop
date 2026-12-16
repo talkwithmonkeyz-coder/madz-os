@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Gaming Mode (toggle)
+Comment=Flip Madz Gaming Mode on or off in one click (Meta+G)
+Exec=/usr/local/bin/madz-game toggle
+Icon=/usr/share/madz/icons/madz-gaming.svg
+Categories=Game;
+Keywords=game mode;gaming mode;toggle;

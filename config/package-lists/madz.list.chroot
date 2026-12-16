@@ -237,9 +237,12 @@ alsa-utils
 # "Hey Madz" wake word: parec mic capture + wake chime
 pulseaudio-utils
 sound-theme-freedesktop
-# Gaming (8): GameMode + MangoHud overlay (Steam/Proton/Lutris via Flathub on first boot)
+# Gaming (8): GameMode + MangoHud overlay + gamescope; Steam/Proton/Heroic/Lutris via Flathub on first boot.
+# One-click Gaming Mode = madz-game (Meta+G). steam-devices = controller/VR udev rules (contrib).
 gamemode
 mangohud
+gamescope
+steam-devices
 # Fingerprint login/sudo (11); face-unlock (Howdy) set up on demand via madz-faceunlock
 fprintd
 libpam-fprintd
