@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Widgets
+GenericName=Desktop Widgets
+Comment=Show or hide the desktop widgets: clock, calendar, weather, system and Madz AI
+Exec=/usr/local/bin/madz-widgets --toggle
+Icon=/usr/share/madz/icons/madz-widgets.svg
+Categories=Utility;
+Keywords=widgets;desktop;clock;calendar;weather;stats;
+StartupNotify=false

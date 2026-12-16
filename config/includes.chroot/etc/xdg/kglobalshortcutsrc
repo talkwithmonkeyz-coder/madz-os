@@ -10,6 +10,9 @@ _launch=Meta+J
 [services][madz-hub.desktop]
 _launch=Meta+H
 
+[services][madz-control.desktop]
+_launch=Meta+A
+
 [services][madz-terminal.desktop]
 _launch=Meta+Return
 

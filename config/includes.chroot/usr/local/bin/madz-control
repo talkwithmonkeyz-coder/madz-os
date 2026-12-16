@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+"""Madz Control Center: toggle the quick-settings panel (top bar icon / Meta+A).
+
+  madz-control            open or close the panel
+  madz-control --daemon   start hidden at login so it opens instantly
+  madz-control --quit     stop the resident panel
+"""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import control_gui
+if __name__ == "__main__":
+    sys.exit(control_gui.run())

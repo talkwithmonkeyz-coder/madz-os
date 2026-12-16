@@ -84,6 +84,10 @@ try:
     time.sleep(118 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
+    shot("20-desktop-widgets")      # macOS-style desktop widgets (autostart)
+    key("meta_l-a", 5)              # Control Center (top bar toggles icon / Meta+A)
+    shot("21-control-center")
+    key("esc", 2)
     key("meta_l-l", 8)              # Lock screen (Madz Glass / Breeze greeter)
     shot("14-lock-screen")
     type_text("live")               # live user's password -> UI wakes, wallpaper blurs
