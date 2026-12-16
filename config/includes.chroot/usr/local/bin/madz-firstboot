@@ -46,6 +46,12 @@ if [ ! -d "$VDIR/vosk-model" ]; then
   fi
   rm -rf "$tmp"
 fi
+# Madz Live Captions: offline whisper engine + base model (if the ISO build had no network)
+command -v pip3 >/dev/null && ! python3 -c "import faster_whisper" 2>/dev/null && \
+  { pip3 install --break-system-packages -q faster-whisper 2>/dev/null || true; }
+if [ ! -f "$VDIR/whisper/base/model.bin" ]; then
+  python3 -c "from faster_whisper import download_model; download_model('base', output_dir='$VDIR/whisper/base')" 2>/dev/null || true
+fi
 if [ ! -x "$VDIR/piper/piper" ]; then
   tmp=$(mktemp -d)
   curl -fsSL -o "$tmp/p.tgz" https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz \

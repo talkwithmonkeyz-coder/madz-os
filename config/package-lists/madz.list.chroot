@@ -236,6 +236,9 @@ nbtscan
 alsa-utils
 # "Hey Madz" wake word: parec mic capture + wake chime
 pulseaudio-utils
+# Madz Live Captions: decode any video/audio for .srt subtitles; Tamil + Indic fonts for captions
+ffmpeg
+fonts-noto-core
 sound-theme-freedesktop
 # Gaming (8): GameMode + MangoHud overlay (Steam/Proton/Lutris via Flathub on first boot)
 gamemode

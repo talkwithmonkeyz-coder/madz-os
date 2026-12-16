@@ -30,3 +30,6 @@ Show Desktop=Meta+D
 Window Maximize=Meta+Up
 Window Minimize=Meta+Down
 Overview=Meta+Tab
+
+[services][madz-captions.desktop]
+_launch=Meta+Alt+C

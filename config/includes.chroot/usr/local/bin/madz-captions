@@ -1,0 +1,172 @@
+#!/usr/bin/python3
+"""madz-captions - offline live captions + translation for anything you hear.
+
+  madz-captions                      toggle the floating caption bar (Meta+Alt+C)
+  madz-captions --lang ta --to en    Tamil speech, English subtitles under it
+  madz-captions --source mic|both    caption your mic, or the call (system + mic)
+  madz-captions --file video.mp4 [--to ta]   write video.srt (offline subtitles)
+  madz-captions --test-wav a.wav     print captions for a wav (CI / debugging)
+  madz-captions --cli                live captions in the terminal, no window
+  madz-captions --download small     fetch a bigger speech model now
+  madz-captions stop                 close the caption bar
+
+Speech recognition runs on this PC (faster-whisper; Vosk English fallback).
+Settings live in the [captions] section of ~/.config/madz/madz.conf.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import signal
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/madz")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "lib/madz"))  # running from the repo
+import captions_engine as ce  # noqa: E402
+
+PIDFILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "madz-captions.pid"
+
+
+def running_pid() -> int | None:
+    try:
+        pid = int(PIDFILE.read_text())
+        os.kill(pid, 0)
+        if "madz-captions" in Path(f"/proc/{pid}/cmdline").read_text(errors="ignore"):
+            return pid
+    except Exception:
+        pass
+    return None
+
+
+def stop_running() -> bool:
+    pid = running_pid()
+    if pid and pid != os.getpid():
+        os.kill(pid, signal.SIGTERM)
+        return True
+    return False
+
+
+def log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def caption_file(path: str, args, out: str | None = None) -> str:
+    """Whole file -> .srt next to it (both languages when translating)."""
+    t = ce.Transcriber(args.model, args.lang, progress=log)
+    tr = ce.Translator(args.to)
+    pcm = ce.decode_file(path)
+    log(f"Transcribing {len(pcm) / ce.BYTES_PER_SEC:.0f}s of audio with {t.backend} '{t.name}'...")
+    if t.backend == "whisper":
+        segs, info = t.model.transcribe(ce.to_float(pcm), language=t.language, vad_filter=True,
+                                        beam_size=5, condition_on_previous_text=False)
+        segs = [(s.start, s.end, s.text.strip()) for s in segs if s.text.strip()]
+        lang = t.language or info.language
+    else:
+        segs, lang = t.transcribe(pcm)
+    lines = []
+    for start, end, text in segs:
+        ln = ce.Line(start, end, text, lang)
+        if tr.needed(lang):
+            chunk = pcm[int(start * ce.BYTES_PER_SEC) // 2 * 2:int(end * ce.BYTES_PER_SEC) // 2 * 2]
+            ln.translation = tr.translate(text, lang, chunk, t)
+        lines.append(ln)
+        print(f"[{ce.srt_time(start)[:8]}] {text}" + (f"\n           -> {ln.translation}" if ln.translation else ""), flush=True)
+    out = out or str(Path(path).with_suffix(".srt"))
+    Path(out).write_text(ce.to_srt(lines))
+    log(f"Detected language: {ce.LANGS.get(lang, lang)}. Subtitles saved: {out}")
+    return out
+
+
+def run_cli(args, pcm_iter) -> None:
+    t = ce.Transcriber(args.model, args.lang, progress=log)
+    log(f"Madz Captions: {t.backend} '{t.name}', language {args.lang}, translate {args.to}")
+    writer = ce.TranscriptWriter(enabled=bool(args.save))
+
+    def final(line):
+        print(f"[{ce.srt_time(line.start)[:8]}] ({line.lang}) {line.text}", flush=True)
+        writer.add(line)
+
+    def translated(line):
+        print(f"           -> {line.translation}", flush=True)
+        writer.flush()
+
+    cap = ce.LiveCaptioner(t, on_partial=lambda s: (args.partials and log("… " + s)), on_final=final,
+                           translator=ce.Translator(args.to), on_translation=translated)
+    for chunk in pcm_iter:
+        cap.feed(chunk)
+    cap.finalize()
+    time.sleep(0.1)
+    for th in threading.enumerate():   # let background translations finish
+        if th is not threading.current_thread() and th.daemon:
+            th.join(timeout=120)
+
+
+def wav_chunks(path: str, realtime: bool = False):
+    pcm = ce.decode_file(path)
+    n = int(0.1 * ce.BYTES_PER_SEC)
+    for i in range(0, len(pcm), n):
+        yield pcm[i:i + n]
+        if realtime:
+            time.sleep(0.1)
+    yield b"\0" * ce.BYTES_PER_SEC  # trailing silence closes the last line
+
+
+def main() -> int:
+    s = ce.load_settings()
+    p = argparse.ArgumentParser(description="Offline live captions + translation")
+    p.add_argument("action", nargs="?", choices=["start", "stop", "toggle", "status"], default="toggle")
+    p.add_argument("--lang", default=s["captions_language"], help="spoken language: auto, ta, en, hi ...")
+    p.add_argument("--to", default=s["captions_translate"], help="translate to: off, en, ta, hi ...")
+    p.add_argument("--source", default=s["captions_source"], choices=["system", "mic", "both"])
+    p.add_argument("--model", default=s["captions_model"], help="tiny, base, small, medium, large-v3, auto")
+    p.add_argument("--file", help="audio/video file -> .srt subtitles")
+    p.add_argument("-o", "--output", help="where to write the .srt (with --file)")
+    p.add_argument("--test-wav", help="caption a wav/mp3 as if it were live audio")
+    p.add_argument("--cli", action="store_true", help="live captions in this terminal")
+    p.add_argument("--partials", action="store_true", help="also print live partial text")
+    p.add_argument("--download", metavar="MODEL", help="download a speech model now")
+    p.add_argument("--no-save", dest="save", action="store_false", default=s["captions_save"] == "yes")
+    args = p.parse_args()
+
+    if args.download:
+        print(ce.ensure_model(args.download, progress=log))
+        return 0
+    if args.file:
+        caption_file(args.file, args, args.output)
+        return 0
+    if args.test_wav:
+        args.save = False
+        run_cli(args, wav_chunks(args.test_wav))
+        return 0
+    if args.action == "stop":
+        return 0 if stop_running() else 1
+    if args.action == "status":
+        pid = running_pid()
+        print(f"running (pid {pid})" if pid else "stopped")
+        return 0
+    if args.action == "toggle" and stop_running():
+        return 0
+    if running_pid():
+        return 0
+    PIDFILE.write_text(str(os.getpid()))
+    try:
+        if args.cli:
+            stop = threading.Event()
+            signal.signal(signal.SIGTERM, lambda *a: stop.set())
+            try:
+                run_cli(args, ce.capture(args.source, stop=stop))
+            except KeyboardInterrupt:
+                pass
+            return 0
+        import captions_gui
+        return captions_gui.run(args)
+    finally:
+        if running_pid() in (None, os.getpid()):
+            PIDFILE.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
