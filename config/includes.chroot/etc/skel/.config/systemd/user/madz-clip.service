@@ -1,0 +1,12 @@
+[Unit]
+Description=Madz Clipboard - record clipboard history for the AI clipboard panel
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/bin/madz-clip --watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

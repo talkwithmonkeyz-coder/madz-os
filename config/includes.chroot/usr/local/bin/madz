@@ -13,6 +13,12 @@
   madz cmd "find big files" print just the command (zsh: Ctrl+Space does this inline)
 
 Inside a session:  !<cmd> runs a shell command yourself,  /clear  /model  /auto  /exit
+Command blocks (Warp-style): every command and its output is a numbered block.
+  /blocks            list every block this session with its status
+  /block N           show block N's full output again
+  /rerun N           run block N's command again
+  /copy N            copy block N's command to the clipboard
+  /ask N <question>  ask Madz AI about block N (it sees the command + output)
 The AI proposes shell commands and file edits; nothing runs or changes without your OK
 (unless you turn on /auto for commands).
 """
@@ -22,8 +28,10 @@ import difflib
 import os
 import re
 import readline  # noqa: F401  (line editing + history)
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/madz")
@@ -164,17 +172,61 @@ def ask(prompt: str, default: str = "n") -> str:
         return default
 
 
-def run_shell(cmd: str) -> str:
-    say(f"$ {cmd}", "dim")
+BLOCKS: list[dict] = []  # Warp-style command blocks: {n, cmd, output, rc, dur}
+
+
+def clip_copy(text: str) -> bool:
+    """Copy text to the clipboard with whatever is present (Wayland or X)."""
+    for tool in (["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "-ib"]):
+        try:
+            if subprocess.run(tool, input=text, text=True).returncode == 0:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def render_block(blk: dict, show_lines: int = 60) -> None:
+    """Draw one command and its output as a Warp-style bordered block."""
+    width = min(shutil.get_terminal_size((100, 24)).columns, 100)
+    label = "ok" if blk["rc"] == 0 else f"exit {blk['rc']}"
+    col = "green" if blk["rc"] == 0 else "red"
+    head = f" ❯{blk['n']}  {blk['cmd']}"
+    if len(head) > width - 18:
+        head = head[:width - 19] + "…"
+    meta = f" {label} · {blk['dur']:.2f}s "
+    pad = max(1, width - len(head) - len(meta) - 2)
+    print(f"{C['dim']}╭{C['off']}{C['bold']}{head}{C['off']}{C['dim']}{'─' * pad}{C['off']}"
+          f"{C[col]}{meta}{C['off']}{C['dim']}╮{C['off']}")
+    lines = blk["output"].splitlines() or ["(no output)"]
+    for line in lines[:show_lines]:
+        print(f"{C['dim']}│{C['off']} {line}")
+    extra = len(lines) - show_lines
+    if extra > 0:
+        print(f"{C['dim']}│{C['off']} {C['dim']}… {extra} more line(s) — /block {blk['n']} for all{C['off']}")
+    print(f"{C['dim']}╰{'─' * (width - 1)}╯{C['off']}")
+
+
+def run_shell(cmd: str, record: bool = True) -> str:
+    n = len(BLOCKS) + 1
+    say(f"{'❯' + str(n) + ' ' if record else '$ '}{cmd}", "dim")
+    start = time.monotonic()
     proc = subprocess.run(cmd, shell=True, executable="/bin/bash", text=True,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    output = proc.stdout
-    print(output, end="" if output.endswith("\n") else "\n")
+    dur = time.monotonic() - start
+    output = proc.stdout or ""
     status = "ok" if proc.returncode == 0 else f"exit code {proc.returncode}"
-    say(f"└─ {status}", "green" if proc.returncode == 0 else "red")
-    if len(output) > 6000:
-        output = output[:3000] + "\n...[truncated]...\n" + output[-3000:]
-    return f"$ {cmd}\n{output}\n[{status}]"
+    if record:
+        blk = {"n": n, "cmd": cmd, "output": output, "rc": proc.returncode, "dur": dur}
+        BLOCKS.append(blk)
+        render_block(blk)
+    else:
+        print(output, end="" if output.endswith("\n") else "\n")
+        say(f"└─ {status}", "green" if proc.returncode == 0 else "red")
+    ret = output
+    if len(ret) > 6000:
+        ret = ret[:3000] + "\n...[truncated]...\n" + ret[-3000:]
+    return f"$ {cmd}\n{ret}\n[{status}]"
 
 
 def write_file(rel: str, content: str) -> str | None:
@@ -301,6 +353,40 @@ class Session:
                 continue
             if text == "/help":
                 print(__doc__)
+                continue
+            if text == "/blocks":
+                if not BLOCKS:
+                    say("no blocks yet — run something first", "dim")
+                else:
+                    for b in BLOCKS:
+                        lab = "ok" if b["rc"] == 0 else f"exit {b['rc']}"
+                        c = "green" if b["rc"] == 0 else "red"
+                        say(f"  ❯{b['n']}  {b['cmd']}", "bold")
+                        say(f"      {lab} · {b['dur']:.2f}s · {len(b['output'].splitlines())} lines", c)
+                continue
+            if text.split()[0] in ("/block", "/rerun", "/copy", "/ask"):
+                parts = text.split(maxsplit=2)
+                try:
+                    blk = next(b for b in BLOCKS if b["n"] == int(parts[1]))
+                except (IndexError, ValueError, StopIteration):
+                    say("usage: /block N | /rerun N | /copy N | /ask N <question>  (see /blocks)", "yel")
+                    continue
+                if parts[0] == "/block":
+                    render_block(blk, show_lines=10_000)
+                elif parts[0] == "/rerun":
+                    out = run_shell(blk["cmd"])
+                    self.messages.append({"role": "user", "content": f"(I re-ran block {blk['n']})\n{out}"})
+                elif parts[0] == "/copy":
+                    say("✓ copied to clipboard" if clip_copy(blk["cmd"]) else
+                        "no clipboard tool (wl-copy/xclip) found", "green")
+                elif parts[0] == "/ask":
+                    q = parts[2] if len(parts) > 2 else "What does this mean and what should I do next?"
+                    out = blk["output"][:4000]
+                    try:
+                        self.turn(f"About this command I ran in block {blk['n']}:\n"
+                                  f"$ {blk['cmd']}\n{out}\n\nQuestion: {q}")
+                    except ai.AIError as e:
+                        say(str(e), "red")
                 continue
             if text.startswith("!"):
                 out = run_shell(text[1:])

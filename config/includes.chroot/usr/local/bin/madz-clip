@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Madz Clipboard - history + AI actions (panel, watcher, add)."""
+import os
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+# The panel and the X11 fallback watcher need XWayland for clipboard access.
+os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+import clip_gui
+if __name__ == "__main__":
+    sys.exit(clip_gui.main(sys.argv[1:]))

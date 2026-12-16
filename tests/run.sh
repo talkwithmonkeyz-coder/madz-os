@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus $R/usr/local/bin/madz-pentest $R/usr/local/bin/madz-box $R/usr/local/bin/madz-clip
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -159,7 +159,8 @@ PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
-  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read $R/etc/profile.d/madz.sh
+  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read \
+  $R/usr/local/bin/madz-recon $R/usr/local/bin/madz-caido $R/usr/local/bin/madz-ctf $R/usr/local/bin/madz-share $R/etc/profile.d/madz.sh
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
@@ -236,6 +237,36 @@ for desk, key in re.findall(r"\[services\]\[([\w.-]+\.desktop)\]\n_launch=([^\n]
         bad.append(f"{desk} ({key})")
 assert not bad, "missing X-KDE-Shortcuts: " + ", ".join(bad)
 print("shortcuts ok")
+PY
+echo "== modern tools (recon, caido, pentest, ctf, share, box, clipboard) wiring"
+python3 - "$R" <<'PY'
+import configparser, os, re, sys
+R = sys.argv[1]
+def entry(path):
+    cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+    cp.read(path); return cp["Desktop Entry"]
+bins = ["madz-recon", "madz-caido", "madz-pentest", "madz-ctf", "madz-share", "madz-box", "madz-clip"]
+for b in bins:
+    assert os.access(f"{R}/usr/local/bin/{b}", os.X_OK), b + " not executable"
+    d = entry(f"{R}/usr/share/applications/{b}.desktop")
+    assert d["Exec"].rstrip("%F ").strip().endswith(b), b + " desktop Exec"
+    assert os.path.exists(f"{R}/usr/share/madz/icons/{b}.svg"), b + " icon"
+# security tools land in the Madz Security menu
+for b in ("madz-recon", "madz-caido", "madz-pentest", "madz-ctf"):
+    assert "X-Madz-Security" in entry(f"{R}/usr/share/applications/{b}.desktop")["Categories"], b
+# AI clipboard: Meta+V bound the KDE-compliant way + a recorder service
+assert entry(f"{R}/usr/share/applications/madz-clip.desktop").get("X-KDE-Shortcuts") == "Meta+V"
+assert re.search(r"\[services\]\[madz-clip\.desktop\]\n_launch=Meta\+V",
+                 open(f"{R}/etc/xdg/kglobalshortcutsrc").read()), "Meta+V not bound"
+assert os.path.exists(f"{R}/etc/skel/.config/systemd/user/default.target.wants/madz-clip.service")
+# LocalSend right-click in Dolphin
+sm = open(f"{R}/usr/share/kio/servicemenus/madz-share.desktop").read()
+assert "madz-share %F" in sm and "Send with Madz Share" in sm
+# packages the on-demand installers rely on
+pk = open("config/package-lists/madz.list.chroot").read().split()
+for pkg in ("distrobox", "podman", "unzip", "wl-clipboard"):
+    assert pkg in pk, "missing package " + pkg
+print("modern tools wiring ok:", len(bins), "tools")
 PY
 QT_QPA_PLATFORM=offscreen python3 tests/test_nexus.py
 echo "== polkit policy valid"

@@ -1,0 +1,82 @@
+#!/bin/bash
+# madz-ctf - one-click vulnerable practice labs in isolated containers.
+# Safe, LOCAL targets for learning web security on your own machine (DVWA,
+# OWASP Juice Shop, WebGoat). Never point real attacks at anything else.
+set -eu
+
+ENGINE=podman
+command -v podman >/dev/null 2>&1 || ENGINE=docker
+
+CY=$'\033[38;5;51m'; AZ=$'\033[38;5;75m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+
+labs="dvwa juice webgoat"
+img_of()  { case "$1" in dvwa) echo docker.io/vulnerables/web-dvwa:latest;; juice) echo docker.io/bkimminich/juice-shop:latest;; webgoat) echo docker.io/webgoat/webgoat:latest;; esac; }
+hport_of(){ case "$1" in dvwa) echo 8081;; juice) echo 3000;; webgoat) echo 8888;; esac; }
+cport_of(){ case "$1" in dvwa) echo 80;; juice) echo 3000;; webgoat) echo 8080;; esac; }
+path_of() { case "$1" in webgoat) echo /WebGoat;; *) echo /;; esac; }
+name_of() { echo "madz-ctf-$1"; }
+
+start_lab() {
+  lab="$1"
+  cname=$(name_of "$lab"); hp=$(hport_of "$lab"); cp=$(cport_of "$lab"); img=$(img_of "$lab")
+  url="http://localhost:${hp}$(path_of "$lab")"
+  if "$ENGINE" ps --format '{{.Names}}' 2>/dev/null | grep -qx "$cname"; then
+    printf '%s\n' "${AZ}$lab already running.${OFF}"
+  else
+    "$ENGINE" rm -f "$cname" >/dev/null 2>&1 || true
+    printf '%s\n' "${YEL}Pulling + starting $lab (first run downloads the image)...${OFF}"
+    "$ENGINE" run -d --rm --name "$cname" -p "127.0.0.1:${hp}:${cp}" "$img"
+    printf '%s\n' "${CY}Waiting for it to come up...${OFF}"
+    sleep 6
+  fi
+  printf '%s\n' "${CY}$lab is at ${url}${OFF}"
+  [ "$lab" = dvwa ] && printf '%s\n' "  DVWA: open Setup/Reset DB once, then log in admin / password"
+  xdg-open "$url" >/dev/null 2>&1 || true
+}
+
+stop_lab() {
+  if [ "$1" = all ]; then
+    for l in $labs; do "$ENGINE" rm -f "$(name_of "$l")" >/dev/null 2>&1 || true; done
+    printf '%s\n' "${CY}All labs stopped.${OFF}"
+  else
+    "$ENGINE" rm -f "$(name_of "$1")" >/dev/null 2>&1 || true
+    printf '%s\n' "${CY}$1 stopped.${OFF}"
+  fi
+}
+
+status() {
+  printf '%s\n' "${CY}Madz CTF labs:${OFF}"
+  for l in $labs; do
+    if "$ENGINE" ps --format '{{.Names}}' 2>/dev/null | grep -qx "$(name_of "$l")"; then
+      printf '  %s  running  http://localhost:%s%s\n' "$l" "$(hport_of "$l")" "$(path_of "$l")"
+    else
+      printf '  %s  stopped\n' "$l"
+    fi
+  done
+}
+
+cmd="${1:-menu}"
+case "$cmd" in
+  start)  shift; for l in "$@"; do start_lab "$l"; done ;;
+  stop)   shift; stop_lab "${1:-all}" ;;
+  status) status ;;
+  menu|"")
+    if [ ! -t 1 ] && command -v kdialog >/dev/null 2>&1; then
+      pick=$(kdialog --title "Madz CTF Lab" --menu "Pick a practice target to launch:" \
+             dvwa "DVWA - classic web vulns" \
+             juice "OWASP Juice Shop - modern app" \
+             webgoat "WebGoat - guided lessons" \
+             status "Show running labs" \
+             stopall "Stop all labs" 2>/dev/null) || exit 0
+      case "$pick" in
+        status)  exec konsole --separate -p tabtitle="Madz CTF" -e /usr/local/bin/madz-ctf status ;;
+        stopall) exec /usr/local/bin/madz-ctf stop all ;;
+        "")      exit 0 ;;
+        *)       exec konsole --separate -p tabtitle="Madz CTF" -e /usr/local/bin/madz-ctf start "$pick" ;;
+      esac
+    fi
+    printf '%s\n' "Usage: madz-ctf start dvwa|juice|webgoat | stop [lab|all] | status"
+    status
+    ;;
+  *) start_lab "$cmd" ;;
+esac

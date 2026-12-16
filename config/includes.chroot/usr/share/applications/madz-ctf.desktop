@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz CTF Lab
+GenericName=Practice targets
+Comment=One-click vulnerable practice labs in containers (DVWA, Juice Shop, WebGoat)
+Exec=/usr/local/bin/madz-ctf
+Icon=/usr/share/madz/icons/madz-ctf.svg
+Terminal=false
+Categories=X-Madz-Security;Security;
+Keywords=ctf;dvwa;juice;webgoat;practice;vulnerable;lab;docker;

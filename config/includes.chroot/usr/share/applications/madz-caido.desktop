@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Caido
+GenericName=Web security proxy
+Comment=Modern lightweight web proxy (Burp-style) for testing web apps you own
+Exec=/usr/local/bin/madz-caido
+Icon=/usr/share/madz/icons/madz-caido.svg
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=caido;proxy;web;burp;intercept;security;

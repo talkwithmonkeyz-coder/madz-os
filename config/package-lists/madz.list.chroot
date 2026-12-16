@@ -187,6 +187,7 @@ keepassxc
 gnome-disk-utility
 kasts
 # Apps in containers (any distro's apps, Windows-like sandboxing)
+unzip
 distrobox
 podman
 # Thumbnails in the file manager

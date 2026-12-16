@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Box
+GenericName=Distro app manager
+Comment=Run any distro's apps on Madz: Ubuntu, Arch, Fedora, Kali (Distrobox)
+Exec=/usr/local/bin/madz-box
+Icon=/usr/share/madz/icons/madz-box.svg
+Terminal=false
+Categories=System;Utility;
+Keywords=distrobox;container;ubuntu;arch;fedora;kali;podman;box;

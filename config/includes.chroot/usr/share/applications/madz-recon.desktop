@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Recon
+GenericName=Fast recon suite
+Comment=ProjectDiscovery recon: subfinder, httpx, nuclei, katana (authorised testing)
+Exec=/usr/local/bin/madz-recon
+Icon=/usr/share/madz/icons/madz-recon.svg
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=recon;subfinder;httpx;nuclei;katana;projectdiscovery;scan;

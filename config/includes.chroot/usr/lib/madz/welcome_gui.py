@@ -72,6 +72,13 @@ TOUR = [
     ("madz-timemachine", "Time Machine", "snapshots: undo a bad change"),
     ("madz-theme", "Madz Theme", "change accent colours instantly"),
     ("madz-easy", "Madz Easy", "Meta+F1 · help in plain English/Tamil + bigger text, zoom, screen reader"),
+    ("madz-clip", "Madz Clipboard", "Meta+V · clipboard history + AI translate/summarise"),
+    ("madz-share", "Madz Share", "send files phone ↔ PC over your network (LocalSend)"),
+    ("madz-box", "Madz Box", "run Ubuntu / Arch / Fedora / Kali apps on Madz"),
+    ("madz-recon", "Madz Recon", "ProjectDiscovery fast recon in one click"),
+    ("madz-caido", "Madz Caido", "modern web security proxy (Burp-style)"),
+    ("madz-pentest", "Pentest AI", "Madz AI explains scan results + next steps"),
+    ("madz-ctf", "Madz CTF Lab", "one-click vulnerable practice targets (DVWA, Juice Shop)"),
 ]
 
 

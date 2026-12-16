@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Share
+GenericName=Local file sharing
+Comment=Send files phone <-> PC over your network, AirDrop-style (LocalSend)
+Exec=/usr/local/bin/madz-share
+Icon=/usr/share/madz/icons/madz-share.svg
+Terminal=false
+Categories=Utility;Network;FileTransfer;
+Keywords=share;localsend;airdrop;send;files;phone;transfer;

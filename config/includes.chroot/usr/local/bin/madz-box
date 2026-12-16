@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Launch Madz Box - the one-click Distrobox manager."""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import box_gui
+if __name__ == "__main__":
+    sys.exit(box_gui.run())

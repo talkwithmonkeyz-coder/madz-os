@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Clipboard
+GenericName=AI clipboard history
+Comment=Clipboard history with AI: summarise, translate, explain, fix (Meta+V)
+Exec=/usr/local/bin/madz-clip
+Icon=/usr/share/madz/icons/madz-clip.svg
+Terminal=false
+Categories=Utility;
+Keywords=clipboard;history;clip;paste;ai;translate;summarise;
+X-KDE-Shortcuts=Meta+V
