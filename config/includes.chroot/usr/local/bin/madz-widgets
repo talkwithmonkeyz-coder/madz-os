@@ -1,0 +1,13 @@
+#!/usr/bin/python3
+"""Madz Widgets: macOS-style desktop widgets (clock, calendar, weather, system, Madz AI).
+
+  madz-widgets            start (or keep) the widgets
+  madz-widgets --toggle   show / hide them
+  madz-widgets --reset    put every widget back in the default layout
+  madz-widgets --quit     stop them
+"""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import widgets_gui
+if __name__ == "__main__":
+    sys.exit(widgets_gui.run())

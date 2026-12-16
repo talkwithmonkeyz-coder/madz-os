@@ -16,6 +16,8 @@ _launch=Meta+G
 _launch=Meta+Shift+V
 region=Meta+Alt+V
 window=Meta+Alt+Shift+V
+[services][madz-control.desktop]
+_launch=Meta+A
 
 [services][madz-terminal.desktop]
 _launch=Meta+Return

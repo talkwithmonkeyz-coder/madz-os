@@ -1,0 +1,301 @@
+"""Shared macOS-style drawing for Madz widgets and Control Center.
+
+Self-drawn glyphs (no icon theme needed), the glass material, and fonts, so the
+look is identical on every machine and in previews.
+"""
+from __future__ import annotations
+
+import math
+import shutil
+import subprocess
+
+from PyQt6 import QtCore, QtGui, QtWidgets
+
+QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
+Qt = QtCore.Qt
+
+BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
+CYAN = QtGui.QColor("#00d8ff")      # Madz accent
+MAGENTA = QtGui.QColor("#ff2bd6")
+RED = QtGui.QColor("#ff453a")
+ORANGE = QtGui.QColor("#ff9f0a")
+GREEN = QtGui.QColor("#30d158")
+YELLOW = QtGui.QColor("#ffd60a")
+WHITE = QtGui.QColor("#ffffff")
+DIM = QtGui.QColor(235, 240, 255, 150)
+GLASS = QtGui.QColor(30, 32, 42, 214)
+GLASS_EDGE = QtGui.QColor(255, 255, 255, 34)
+
+
+def font(px: float, weight: int = 400) -> QtGui.QFont:
+    f = QtGui.QFont("Inter")
+    f.setPixelSize(max(1, int(px)))
+    f.setWeight(QtGui.QFont.Weight(weight))
+    f.setStyleStrategy(QtGui.QFont.StyleStrategy.PreferAntialias)
+    return f
+
+
+def glass(p: QtGui.QPainter, r: QRectF, radius: float = 22, color: QtGui.QColor | None = None,
+          grad: tuple[str, str] | None = None) -> None:
+    """Rounded macOS material: fill + hairline edge + soft top highlight."""
+    p.save()
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    path = QtGui.QPainterPath()
+    path.addRoundedRect(r, radius, radius)
+    if grad:
+        g = QtGui.QLinearGradient(r.topLeft(), r.bottomLeft())
+        g.setColorAt(0, QtGui.QColor(grad[0]))
+        g.setColorAt(1, QtGui.QColor(grad[1]))
+        p.fillPath(path, g)
+    else:
+        p.fillPath(path, color or GLASS)
+    hl = QtGui.QLinearGradient(r.topLeft(), QPointF(r.left(), r.top() + r.height() * 0.5))
+    hl.setColorAt(0, QtGui.QColor(255, 255, 255, 20))
+    hl.setColorAt(1, QtGui.QColor(255, 255, 255, 0))
+    p.fillPath(path, hl)
+    p.setPen(QtGui.QPen(GLASS_EDGE, 1))
+    p.drawPath(path)
+    p.restore()
+
+
+def blur_behind(widget: QtWidgets.QWidget) -> None:
+    """Ask KWin to blur what is behind an X11 window (real macOS frosted glass)."""
+    if not shutil.which("xprop"):
+        return
+    try:
+        subprocess.Popen(["xprop", "-id", str(int(widget.winId())), "-f", "_KDE_NET_WM_BLUR_BEHIND_REGION",
+                          "32c", "-set", "_KDE_NET_WM_BLUR_BEHIND_REGION", "0"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def _pts(r: QRectF, pts) -> QtGui.QPolygonF:
+    return QtGui.QPolygonF([QPointF(r.left() + x * r.width(), r.top() + y * r.height()) for x, y in pts])
+
+
+def glyph(p: QtGui.QPainter, name: str, r: QRectF, color: QtGui.QColor = WHITE) -> None:
+    """Draw a small line/fill icon named `name` inside rect r."""
+    p.save()
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    w, h = r.width(), r.height()
+    cx, cy = r.center().x(), r.center().y()
+    pen = QtGui.QPen(color, max(1.5, w * 0.095), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                     Qt.PenJoinStyle.RoundJoin)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+
+    def fill(poly):
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(color)
+        p.drawPolygon(poly)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+
+    if name == "wifi":
+        base = QPointF(cx, r.top() + h * 0.82)
+        for rad in (0.46, 0.31, 0.16):
+            rr = rad * w
+            p.drawArc(QRectF(base.x() - rr, base.y() - rr, 2 * rr, 2 * rr), 45 * 16, 90 * 16)
+        p.setBrush(color)
+        p.drawEllipse(base, w * 0.04, w * 0.04)
+    elif name == "bluetooth":
+        path = QtGui.QPainterPath(QPointF(cx - w * 0.2, cy - h * 0.18))
+        path.lineTo(cx + w * 0.18, cy + h * 0.18)
+        path.lineTo(cx, cy + h * 0.38)
+        path.lineTo(cx, cy - h * 0.38)
+        path.lineTo(cx + w * 0.18, cy - h * 0.18)
+        path.lineTo(cx - w * 0.2, cy + h * 0.18)
+        p.drawPath(path)
+    elif name == "airplane":
+        fill(_pts(r, [(0.5, 0.06), (0.57, 0.16), (0.57, 0.40), (0.94, 0.60), (0.94, 0.69), (0.57, 0.58),
+                      (0.57, 0.79), (0.70, 0.88), (0.70, 0.95), (0.5, 0.90), (0.30, 0.95), (0.30, 0.88),
+                      (0.43, 0.79), (0.43, 0.58), (0.06, 0.69), (0.06, 0.60), (0.43, 0.40), (0.43, 0.16)]))
+    elif name == "moon":
+        outer = QtGui.QPainterPath()
+        outer.addEllipse(QRectF(r.left() + w * 0.14, r.top() + h * 0.14, w * 0.72, h * 0.72))
+        cut = QtGui.QPainterPath()
+        cut.addEllipse(QRectF(r.left() + w * 0.36, r.top() + h * 0.02, w * 0.64, h * 0.64))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.fillPath(outer.subtracted(cut), color)
+    elif name == "darkmode":
+        c = QRectF(r.left() + w * 0.14, r.top() + h * 0.14, w * 0.72, h * 0.72)
+        p.drawEllipse(c)
+        half = QtGui.QPainterPath()
+        half.moveTo(c.center())
+        half.arcTo(c, 90, -180)
+        half.closeSubpath()
+        p.fillPath(half, color)
+    elif name in ("sun", "brightness"):
+        rr = w * (0.18 if name == "sun" else 0.15)
+        p.setBrush(color)
+        p.drawEllipse(QPointF(cx, cy), rr, rr)
+        for i in range(8):
+            a = i * math.pi / 4
+            p.drawLine(QPointF(cx + math.cos(a) * w * 0.30, cy + math.sin(a) * h * 0.30),
+                       QPointF(cx + math.cos(a) * w * 0.42, cy + math.sin(a) * h * 0.42))
+    elif name == "nightlight":
+        hy = r.top() + h * 0.66
+        p.drawLine(QPointF(r.left() + w * 0.1, hy), QPointF(r.right() - w * 0.1, hy))
+        sun = QtGui.QPainterPath()
+        sun.moveTo(cx - w * 0.2, hy)
+        sun.arcTo(QRectF(cx - w * 0.2, hy - w * 0.2, w * 0.4, w * 0.4), 180, -180)
+        sun.closeSubpath()
+        p.fillPath(sun, color)
+        for a in (-150, -120, -90, -60, -30):
+            ra = math.radians(a)
+            p.drawLine(QPointF(cx + math.cos(ra) * w * 0.30, hy + math.sin(ra) * w * 0.30),
+                       QPointF(cx + math.cos(ra) * w * 0.40, hy + math.sin(ra) * w * 0.40))
+        p.drawLine(QPointF(r.left() + w * 0.28, r.top() + h * 0.82), QPointF(r.right() - w * 0.28, r.top() + h * 0.82))
+    elif name in ("speaker", "mute"):
+        fill(_pts(r, [(0.12, 0.38), (0.30, 0.38), (0.50, 0.18), (0.50, 0.82), (0.30, 0.62), (0.12, 0.62)]))
+        if name == "speaker":
+            for rad in (0.16, 0.30):
+                rr = rad * w
+                p.drawArc(QRectF(r.left() + w * 0.5 - rr, cy - rr, 2 * rr, 2 * rr), -45 * 16, 90 * 16)
+        else:
+            p.drawLine(QPointF(r.left() + w * 0.64, cy - h * 0.13), QPointF(r.left() + w * 0.90, cy + h * 0.13))
+            p.drawLine(QPointF(r.left() + w * 0.64, cy + h * 0.13), QPointF(r.left() + w * 0.90, cy - h * 0.13))
+    elif name == "screenshot":
+        a, b = 0.14, 0.86
+        for (x, y, dx, dy) in ((a, a, 1, 1), (b, a, -1, 1), (a, b, 1, -1), (b, b, -1, -1)):
+            px, py = r.left() + x * w, r.top() + y * h
+            p.drawLine(QPointF(px, py), QPointF(px + dx * w * 0.2, py))
+            p.drawLine(QPointF(px, py), QPointF(px, py + dy * h * 0.2))
+        p.drawEllipse(QPointF(cx, cy), w * 0.12, w * 0.12)
+    elif name == "sparkle":
+        def star(x, y, s):
+            path = QtGui.QPainterPath(QPointF(x, y - s))
+            path.quadTo(x, y, x + s, y)
+            path.quadTo(x, y, x, y + s)
+            path.quadTo(x, y, x - s, y)
+            path.quadTo(x, y, x, y - s)
+            p.fillPath(path, color)
+        p.setPen(Qt.PenStyle.NoPen)
+        star(cx - w * 0.06, cy + h * 0.06, w * 0.34)
+        star(cx + w * 0.28, cy - h * 0.26, w * 0.14)
+    elif name == "lock":
+        body = QRectF(r.left() + w * 0.2, r.top() + h * 0.44, w * 0.6, h * 0.44)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(color)
+        p.drawRoundedRect(body, w * 0.08, w * 0.08)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawArc(QRectF(cx - w * 0.19, r.top() + h * 0.12, w * 0.38, h * 0.62), 0, 180 * 16)
+    elif name == "gear":
+        p.setPen(QtGui.QPen(color, w * 0.14, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+        for i in range(8):
+            a = i * math.pi / 4
+            p.drawLine(QPointF(cx + math.cos(a) * w * 0.26, cy + math.sin(a) * h * 0.26),
+                       QPointF(cx + math.cos(a) * w * 0.42, cy + math.sin(a) * h * 0.42))
+        p.setPen(QtGui.QPen(color, w * 0.12))
+        p.drawEllipse(QPointF(cx, cy), w * 0.22, w * 0.22)
+    elif name == "widgets":
+        s = w * 0.32
+        for (x, y) in ((0.12, 0.12), (0.56, 0.12), (0.12, 0.56), (0.56, 0.56)):
+            p.drawRoundedRect(QRectF(r.left() + x * w, r.top() + y * h, s, s), s * 0.28, s * 0.28)
+    elif name == "play":
+        fill(_pts(r, [(0.26, 0.14), (0.86, 0.5), (0.26, 0.86)]))
+    elif name == "pause":
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(r.left() + w * 0.22, r.top() + h * 0.16, w * 0.18, h * 0.68), 2, 2)
+        p.drawRoundedRect(QRectF(r.left() + w * 0.60, r.top() + h * 0.16, w * 0.18, h * 0.68), 2, 2)
+    elif name in ("next", "previous"):
+        pts = [(0.08, 0.2), (0.48, 0.5), (0.08, 0.8)]
+        pts2 = [(0.48, 0.2), (0.88, 0.5), (0.48, 0.8)]
+        if name == "previous":
+            pts = [(1 - x, y) for x, y in pts]
+            pts2 = [(1 - x, y) for x, y in pts2]
+        fill(_pts(r, pts))
+        fill(_pts(r, pts2))
+    elif name == "note":
+        p.setBrush(color)
+        p.drawEllipse(QPointF(r.left() + w * 0.3, r.top() + h * 0.74), w * 0.13, h * 0.11)
+        p.drawEllipse(QPointF(r.left() + w * 0.72, r.top() + h * 0.64), w * 0.13, h * 0.11)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawLine(QPointF(r.left() + w * 0.42, r.top() + h * 0.72), QPointF(r.left() + w * 0.42, r.top() + h * 0.22))
+        p.drawLine(QPointF(r.left() + w * 0.84, r.top() + h * 0.62), QPointF(r.left() + w * 0.84, r.top() + h * 0.12))
+        p.drawLine(QPointF(r.left() + w * 0.42, r.top() + h * 0.22), QPointF(r.left() + w * 0.84, r.top() + h * 0.12))
+    elif name == "mic":
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(cx - w * 0.13, r.top() + h * 0.08, w * 0.26, h * 0.5), w * 0.13, w * 0.13)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawArc(QRectF(cx - w * 0.27, r.top() + h * 0.22, w * 0.54, h * 0.5), 180 * 16, 180 * 16)
+        p.drawLine(QPointF(cx, r.top() + h * 0.72), QPointF(cx, r.top() + h * 0.9))
+    elif name == "power":
+        p.drawArc(QRectF(cx - w * 0.32, cy - h * 0.28, w * 0.64, h * 0.64), 125 * 16, 290 * 16)
+        p.drawLine(QPointF(cx, r.top() + h * 0.1), QPointF(cx, cy))
+    elif name == "send":
+        p.drawLine(QPointF(cx, r.bottom() - h * 0.18), QPointF(cx, r.top() + h * 0.2))
+        p.drawLine(QPointF(cx - w * 0.24, r.top() + h * 0.44), QPointF(cx, r.top() + h * 0.2))
+        p.drawLine(QPointF(cx + w * 0.24, r.top() + h * 0.44), QPointF(cx, r.top() + h * 0.2))
+    p.restore()
+
+
+def weather_icon(p: QtGui.QPainter, kind: str, r: QRectF) -> None:
+    """Coloured weather symbol: sun, moon, partly, partly-night, cloud, rain, thunder, snow, fog."""
+    p.save()
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    w, h = r.width(), r.height()
+
+    def cloud(rect: QRectF, col=QtGui.QColor(245, 247, 252)):
+        path = QtGui.QPainterPath()
+        x, y, cw, ch = rect.left(), rect.top(), rect.width(), rect.height()
+        path.addRoundedRect(QRectF(x, y + ch * 0.45, cw, ch * 0.55), ch * 0.27, ch * 0.27)
+        path.addEllipse(QRectF(x + cw * 0.14, y + ch * 0.22, cw * 0.42, ch * 0.62))
+        path.addEllipse(QRectF(x + cw * 0.38, y, cw * 0.48, ch * 0.78))
+        p.fillPath(path.simplified(), col)
+
+    def sun(c: QPointF, rad: float):
+        p.setPen(QtGui.QPen(YELLOW, max(1.5, rad * 0.22), cap=Qt.PenCapStyle.RoundCap))
+        for i in range(8):
+            a = i * math.pi / 4
+            p.drawLine(QPointF(c.x() + math.cos(a) * rad * 1.35, c.y() + math.sin(a) * rad * 1.35),
+                       QPointF(c.x() + math.cos(a) * rad * 1.75, c.y() + math.sin(a) * rad * 1.75))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(YELLOW)
+        p.drawEllipse(c, rad, rad)
+
+    def moon(rect: QRectF):
+        o = QtGui.QPainterPath()
+        o.addEllipse(rect)
+        c = QtGui.QPainterPath()
+        c.addEllipse(rect.translated(rect.width() * 0.32, -rect.height() * 0.18))
+        p.fillPath(o.subtracted(c), QtGui.QColor("#f5f0d0"))
+
+    p.setPen(Qt.PenStyle.NoPen)
+    if kind == "sun":
+        sun(r.center(), w * 0.22)
+    elif kind == "moon":
+        moon(QRectF(r.left() + w * 0.15, r.top() + h * 0.15, w * 0.7, h * 0.7))
+    elif kind in ("partly", "partly-night"):
+        if kind == "partly":
+            sun(QPointF(r.left() + w * 0.62, r.top() + h * 0.36), w * 0.16)
+        else:
+            moon(QRectF(r.left() + w * 0.40, r.top() + h * 0.06, w * 0.48, h * 0.48))
+        cloud(QRectF(r.left() + w * 0.04, r.top() + h * 0.40, w * 0.72, h * 0.46))
+    elif kind == "cloud":
+        cloud(QRectF(r.left() + w * 0.06, r.top() + h * 0.22, w * 0.88, h * 0.58))
+    elif kind in ("rain", "thunder", "snow"):
+        cloud(QRectF(r.left() + w * 0.06, r.top() + h * 0.08, w * 0.88, h * 0.56))
+        if kind == "rain":
+            p.setPen(QtGui.QPen(QtGui.QColor("#5ac8fa"), max(1.5, w * 0.07), cap=Qt.PenCapStyle.RoundCap))
+            for i in range(3):
+                x = r.left() + w * (0.28 + i * 0.22)
+                p.drawLine(QPointF(x, r.top() + h * 0.72), QPointF(x - w * 0.06, r.top() + h * 0.92))
+        elif kind == "thunder":
+            p.setBrush(YELLOW)
+            p.drawPolygon(_pts(r, [(0.52, 0.60), (0.36, 0.82), (0.50, 0.82), (0.42, 0.98), (0.66, 0.74),
+                                   (0.52, 0.74), (0.60, 0.60)]))
+        else:
+            p.setBrush(WHITE)
+            for i in range(3):
+                p.drawEllipse(QPointF(r.left() + w * (0.28 + i * 0.22), r.top() + h * (0.80 + (i % 2) * 0.08)),
+                              w * 0.05, w * 0.05)
+    elif kind == "fog":
+        p.setPen(QtGui.QPen(QtGui.QColor(235, 240, 250), max(1.5, w * 0.08), cap=Qt.PenCapStyle.RoundCap))
+        for i, (a, b) in enumerate(((0.15, 0.85), (0.25, 0.9), (0.1, 0.7), (0.3, 0.85))):
+            y = r.top() + h * (0.25 + i * 0.17)
+            p.drawLine(QPointF(r.left() + w * a, y), QPointF(r.left() + w * b, y))
+    p.restore()

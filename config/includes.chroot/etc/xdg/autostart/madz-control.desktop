@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Control Center
+Comment=Keeps the Control Center ready so it opens instantly from the top bar
+Exec=/usr/local/bin/madz-control --daemon
+Icon=madz-control-symbolic
+NoDisplay=true
+X-KDE-autostart-phase=2
+X-GNOME-Autostart-enabled=true

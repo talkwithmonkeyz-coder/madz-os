@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
+  <style type="text/css" id="current-color-scheme">.ColorScheme-Text { color:#fcfcfc; }</style>
+  <g class="ColorScheme-Text" fill="currentColor" fill-rule="evenodd">
+    <!-- top toggle: outlined pill, knob right -->
+    <path d="M5.75 4 H16.25 A3.25 3.25 0 0 1 16.25 10.5 H5.75 A3.25 3.25 0 0 1 5.75 4 Z M5.75 5.3 A1.95 1.95 0 0 0 5.75 9.2 H16.25 A1.95 1.95 0 0 0 16.25 5.3 Z"/>
+    <circle cx="16.1" cy="7.25" r="1.75"/>
+    <!-- bottom toggle: filled pill, knob cut out on the left -->
+    <path d="M5.75 11.5 H16.25 A3.25 3.25 0 0 1 16.25 18 H5.75 A3.25 3.25 0 0 1 5.75 11.5 Z M5.9 13 A1.75 1.75 0 1 0 5.9 16.5 A1.75 1.75 0 1 0 5.9 13 Z"/>
+  </g>
+</svg>

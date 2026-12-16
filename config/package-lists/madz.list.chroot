@@ -144,6 +144,10 @@ network-manager-openvpn
 network-manager-openconnect
 plasma-nm
 
+# ---- Control Center + desktop widgets (Now Playing, KWin blur-behind) ----
+playerctl
+x11-utils
+
 # ---- Mobile control + phone link ----
 qrencode
 brightnessctl
