@@ -75,6 +75,20 @@ def main():
             vals.append("n/a" if v is None else str(v))
         print(f"| {name} | " + " | ".join(vals) + " |")
     for label, d in cols:
+        if d.get("sweep"):
+            print(f"\n### {label}: tuning sweep (same VM, caches dropped before each)\n")
+            print("| Config | Dolphin | KCalc | Okular | Writer | Hub | Firefox | RAM w/ apps | hog MB | stall full s | worst KWin ms | KWin >250ms | worst panel ms | killed |")
+            print("|---|" + "---|" * 13)
+            for sw in d["sweep"]:
+                dd = {"apps": sw["apps"]}
+                pr = sw["pressure"]
+                rs = pr.get("responsiveness") or {}
+                print(f"| {sw['config']['name']} | {app(dd, 'dolphin')} | {app(dd, 'kcalc')} | {app(dd, 'okular')} | "
+                      f"{app(dd, 'libreoffice')} | {app(dd, 'madz-hub')} | {app(dd, 'firefox-esr')} | "
+                      f"{g(sw, 'apps_open', 'mem', 'used')} | {pr.get('hog_peak_mb')} | {pr.get('mem_stall_full_s')} | "
+                      f"{g(rs, 'kwin', 'max')} | {g(rs, 'kwin', 'over_250ms')} | {g(rs, 'plasmashell', 'max')} | "
+                      f"{', '.join(pr.get('processes_gone') or []) or 'none'} |")
+            print(f"\nsudo in guest: {d.get('sweep_sudo')}")
         print(f"\n<details><summary>{label}: top memory users at idle</summary>\n")
         for r in (g(d, "idle", "top_pss") or [])[:15]:
             print(f"- {r['name']} x{r['count']}: {r['pss_mb']} MB, {r['cpu_s']} s CPU")

@@ -25,11 +25,13 @@ ap.add_argument("iso")
 ap.add_argument("out")
 ap.add_argument("--mem", default="4096")
 ap.add_argument("--cpus", default="2")
+ap.add_argument("--sweep", default="")
 args = ap.parse_args()
 OUT = args.out
 os.makedirs(OUT, exist_ok=True)
 MON = "/tmp/bench-mon.sock"
 GUEST = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guest_bench.py"), "rb").read()
+SWEEP = open(args.sweep, "rb").read() if args.sweep else b"[]"
 state = {"hello": False, "result": None, "marks": []}
 
 
@@ -43,6 +45,10 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(GUEST)
+        elif self.path.startswith("/sweep"):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(SWEEP)
         else:
             self.send_response(404)
             self.end_headers()
@@ -51,6 +57,8 @@ class H(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.path == "/result":
             state["result"] = body
+        elif self.path == "/partial":
+            open(os.path.join(OUT, "partial.json"), "wb").write(body)
         elif self.path.startswith("/mark"):
             state["marks"].append(self.path.split("=", 1)[-1])
         elif self.path == "/log":
@@ -143,7 +151,7 @@ try:
         shot("99-no-start")
         sys.exit("bench never started in the guest")
     seen = set()
-    deadline = time.monotonic() + 15 * 60
+    deadline = time.monotonic() + (60 if args.sweep else 15) * 60
     while state["result"] is None and time.monotonic() < deadline:
         for m in state["marks"]:
             if m not in seen:

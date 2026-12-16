@@ -229,7 +229,7 @@ def launch(cmd: list) -> dict:
         else:
             quiet_since = None
         last = t
-    return {"cmd": " ".join(cmd), "ready_s": round(ready, 2) if ready is not None else None,
+    return {"pid": p.pid, "cmd": " ".join(cmd), "ready_s": round(ready, 2) if ready is not None else None,
             "cpu_s": round(tree_ticks(p.pid) / TICK, 2), "alive": p.poll() is None}
 
 
@@ -252,6 +252,107 @@ while sum(len(b) for b in blocks) < target and time.time() - t0 < 70:
 print("hog-allocated", sum(len(b) for b in blocks) >> 20, flush=True)
 time.sleep(20)
 """
+
+
+APPS = [["dolphin"], ["systemsettings"], ["kcalc"], ["okular"], ["firefox-esr", "about:blank"],
+        ["libreoffice", "--writer"], ["/usr/local/bin/madz-hub"]]
+
+
+def apps_phase(probe):
+    probe.reset()
+    out, started = [], []
+    for cmd in APPS:
+        if not any(os.access(os.path.join(d, cmd[0].split("/")[-1]), os.X_OK)
+                   for d in os.environ.get("PATH", "/usr/bin").split(":") + ["/usr/local/bin"]):
+            out.append({"cmd": " ".join(cmd), "missing": True})
+            continue
+        r = launch(cmd)
+        started.append(r.pop("pid"))
+        out.append(r)
+        log(f"app {r['cmd']}: ready {r['ready_s']}s")
+        time.sleep(2)
+    opened = {"mem": mem_summary(), "psi_mem": psi("memory"), "psi_cpu": psi("cpu"), "psi_io": psi("io"),
+              "responsiveness": probe.report(), "top_pss": top_by(procs(), 3, 20)}
+    log(f"apps open: used={opened['mem']['used']}MB swap={opened['mem']['swap_used']}MB")
+    return out, opened, started
+
+
+def close_apps(pids):
+    import signal
+    for pid in pids:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    sh("pkill -x firefox-esr; pkill -x soffice.bin; pkill -x dolphin; pkill -x systemsettings; pkill -x kcalc; "
+       "pkill -x okular; pkill -f madz-hub")
+    time.sleep(6)
+
+
+def apply_config(cfg):
+    cmds = []
+    for k, v in cfg.get("sysctl", {}).items():
+        cmds.append(f"sysctl -q -w {k}={v}")
+    for path, v in cfg.get("sysfs", {}).items():
+        cmds.append(f"echo {v} > {path}")
+    if "zram_pct" in cfg:
+        cmds.append(f"sed -i 's/^PERCENT=.*/PERCENT={cfg['zram_pct']}/' /etc/default/zramswap")
+        cmds.append("systemctl restart zramswap")
+    res = []
+    for c in cmds:
+        rc = subprocess.run(["sudo", "-n", "sh", "-c", c], capture_output=True, text=True, timeout=120)
+        res.append({"cmd": c, "rc": rc.returncode, "err": rc.stderr.strip()[:200]})
+    if "earlyoom" in cfg:
+        body = 'EARLYOOM_ARGS="' + cfg["earlyoom"] + '"\n'
+        rc = subprocess.run(["sudo", "-n", "tee", "/etc/default/earlyoom"], input=body, capture_output=True, text=True)
+        rc2 = subprocess.run(["sudo", "-n", "systemctl", "restart", "earlyoom"], capture_output=True, text=True)
+        res.append({"cmd": "earlyoom", "rc": rc.returncode or rc2.returncode, "err": (rc.stderr + rc2.stderr)[:200]})
+    res.append({"swaps": sh("cat /proc/swaps").strip().splitlines()[1:], "swappiness": sh("cat /proc/sys/vm/swappiness").strip(),
+                "earlyoom": sh("cat /etc/default/earlyoom").strip()})
+    return res
+
+
+def pressure_phase(probe):
+    probe.reset()
+    before = {n for (n, *_r) in procs().values()}
+    m0 = meminfo()
+    psi0 = psi("memory")
+    target = int(m0["MemTotal"] * 0.9)   # push the box hard: ~3.6 GB on top of everything open
+    t0 = time.monotonic()
+    hog = subprocess.Popen([sys.executable, "-c", HOG, str(target)], stdout=subprocess.PIPE, text=True)
+    peak_swap, min_avail, hog_peak = 0, 10 ** 9, 0
+    while hog.poll() is None and time.monotonic() - t0 < 120:
+        try:
+            st = dict(ln.split(":", 1) for ln in open(f"/proc/{hog.pid}/status"))
+            hog_peak = max(hog_peak, (int(st["VmRSS"].split()[0]) + int(st.get("VmSwap", "0 kB").split()[0])) // 1024)
+        except (OSError, KeyError, ValueError):
+            pass
+        mm = meminfo()
+        peak_swap = max(peak_swap, mm["SwapTotal"] - mm["SwapFree"])
+        min_avail = min(min_avail, mm["MemAvailable"])
+        time.sleep(0.5)
+    if hog.poll() is None:
+        hog.kill()
+    out = hog.stdout.read() if hog.stdout else ""
+    dur = time.monotonic() - t0
+    psi1 = psi("memory")
+    after = {n for (n, *_r) in procs().values()}
+    killed = sorted(n for n in before - after if not n.startswith(("kworker", "python", "busctl", "sh")))
+
+    def stall(a, b, kind):
+        try:
+            return round((b[kind]["total"] - a[kind]["total"]) / 1e6, 2)
+        except KeyError:
+            return None
+    res = {
+        "hog_target_mb": target, "hog_output": out.strip(), "hog_exit": hog.returncode,
+        "duration_s": round(dur, 1), "hog_peak_mb": hog_peak, "peak_swap_mb": peak_swap, "min_available_mb": min_avail,
+        "mem_stall_some_s": stall(psi0, psi1, "some"), "mem_stall_full_s": stall(psi0, psi1, "full"),
+        "processes_gone": killed, "responsiveness": probe.report(),
+        "desktop_alive": {"kwin_wayland": "kwin_wayland" in after, "plasmashell": "plasmashell" in after},
+    }
+    log(f"pressure: {dur:.0f}s hog={hog_peak}MB stall_full={res['mem_stall_full_s']}s killed={killed}")
+    return res
 
 
 def main():
@@ -295,70 +396,37 @@ def main():
     post("/mark?phase=idle")
 
     # ---------------------------------------------------------------- app cold starts
-    probe.reset()
-    apps = [["dolphin"], ["systemsettings"], ["kcalc"], ["okular"], ["firefox-esr", "about:blank"],
-            ["libreoffice", "--writer"], ["/usr/local/bin/madz-hub"]]
-    R["apps"] = []
-    for cmd in apps:
-        if not any(os.access(os.path.join(d, cmd[0].split("/")[-1]), os.X_OK)
-                   for d in os.environ.get("PATH", "/usr/bin").split(":") + ["/usr/local/bin"]):
-            R["apps"].append({"cmd": " ".join(cmd), "missing": True})
-            continue
-        r = launch(cmd)
-        R["apps"].append(r)
-        log(f"app {r['cmd']}: ready {r['ready_s']}s")
-        time.sleep(2)
-    R["apps_open"] = {"mem": mem_summary(), "psi_mem": psi("memory"), "psi_cpu": psi("cpu"), "psi_io": psi("io"),
-                      "responsiveness": probe.report(), "top_pss": top_by(procs(), 3, 20)}
+    R["apps"], R["apps_open"], procs_started = apps_phase(probe)
     post("/mark?phase=apps-open")
-    log(f"apps open: used={R['apps_open']['mem']['used']}MB swap={R['apps_open']['mem']['swap_used']}MB")
     time.sleep(6)
-
     # ---------------------------------------------------------------- memory pressure
-    probe.reset()
-    before = {n for (n, *_r) in procs().values()}
-    m0 = meminfo()
-    psi0 = psi("memory")
-    target = int(m0["MemTotal"] * 0.9)   # push the box hard: ~3.6 GB on top of everything open
-    t0 = time.monotonic()
-    hog = subprocess.Popen([sys.executable, "-c", HOG, str(target)], stdout=subprocess.PIPE, text=True)
-    peak_swap, min_avail, hog_peak = 0, 10 ** 9, 0
-    while hog.poll() is None and time.monotonic() - t0 < 120:
-        try:
-            st = dict(ln.split(":", 1) for ln in open(f"/proc/{hog.pid}/status"))
-            hog_peak = max(hog_peak, (int(st["VmRSS"].split()[0]) + int(st.get("VmSwap", "0 kB").split()[0])) // 1024)
-        except (OSError, KeyError, ValueError):
-            pass
-        mm = meminfo()
-        peak_swap = max(peak_swap, mm["SwapTotal"] - mm["SwapFree"])
-        min_avail = min(min_avail, mm["MemAvailable"])
-        time.sleep(0.5)
-    if hog.poll() is None:
-        hog.kill()
-    out = hog.stdout.read() if hog.stdout else ""
-    dur = time.monotonic() - t0
-    psi1 = psi("memory")
-    after = {n for (n, *_r) in procs().values()}
-    killed = sorted(n for n in before - after if not n.startswith(("kworker", "python", "busctl", "sh")))
-
-    def stall(a, b, kind):
-        try:
-            return round((b[kind]["total"] - a[kind]["total"]) / 1e6, 2)
-        except KeyError:
-            return None
-    R["pressure"] = {
-        "hog_target_mb": target, "hog_output": out.strip(), "hog_exit": hog.returncode,
-        "duration_s": round(dur, 1), "hog_peak_mb": hog_peak, "peak_swap_mb": peak_swap, "min_available_mb": min_avail,
-        "mem_stall_some_s": stall(psi0, psi1, "some"), "mem_stall_full_s": stall(psi0, psi1, "full"),
-        "processes_gone": killed, "responsiveness": probe.report(),
-        "desktop_alive": {"kwin_wayland": "kwin_wayland" in after, "plasmashell": "plasmashell" in after},
-        "earlyoom_log": sh("journalctl -u earlyoom --no-pager -n 15 2>/dev/null").strip().splitlines()[-15:],
-    }
-    log(f"pressure: {dur:.0f}s stall_full={R['pressure']['mem_stall_full_s']}s killed={killed}")
+    R["pressure"] = pressure_phase(probe)
     time.sleep(8)
     probe.reset()
     busy = cpu_busy(10)
     R["recovery"] = {"cpu_busy_pct": busy, "mem": mem_summary(), "responsiveness": probe.report()}
+    # ---------------------------------------------------------------- tuning sweep (optional)
+    try:
+        sweep = json.load(urllib.request.urlopen(HOST + "/sweep", timeout=10))
+    except Exception:  # noqa: BLE001
+        sweep = []
+    if sweep:
+        R["sweep_sudo"] = subprocess.run("sudo -n true", shell=True).returncode == 0
+        R["sweep"] = []
+        for cfg in sweep:
+            close_apps(procs_started)
+            log(f"sweep config {cfg['name']}")
+            applied = apply_config(cfg)
+            time.sleep(10)
+            sh("sync; sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches'")
+            time.sleep(5)
+            apps, apps_open, procs_started = apps_phase(probe)
+            time.sleep(6)
+            pr = pressure_phase(probe)
+            R["sweep"].append({"config": cfg, "applied": applied, "apps": apps, "apps_open": apps_open,
+                               "pressure": pr})
+            post("/partial", json.dumps(R, indent=1).encode())
+            time.sleep(8)
     probe.stop_ev.set()
     post("/result", json.dumps(R, indent=1).encode())
     log("bench done")
