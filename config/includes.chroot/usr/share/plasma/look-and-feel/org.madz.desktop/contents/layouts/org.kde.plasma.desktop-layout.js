@@ -54,6 +54,7 @@ start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
     "madz-hub.desktop", "madz-easy.desktop", "madz-control.desktop", "madz-widgets.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-phone.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
     "madz-vision.desktop", "madz-theme.desktop", "madz-timemachine.desktop", "madz-mesh.desktop", "madz-android.desktop", "madz-faceunlock.desktop",
+    "madz-clip.desktop", "madz-share.desktop", "madz-box.desktop", "madz-recon.desktop", "madz-caido.desktop", "madz-ctf.desktop", "madz-pentest.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
     "thunderbird.desktop", "org.kde.haruna.desktop", "org.wireshark.Wireshark.desktop", "org.kde.elisa.desktop", "gimp.desktop",
     "org.kde.kcalc.desktop", "org.kde.kclock.desktop", "org.kde.kweather.desktop",

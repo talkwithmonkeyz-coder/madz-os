@@ -1,0 +1,45 @@
+#!/bin/bash
+# madz-caido - Caido, a modern lightweight web security proxy (a fresh take on Burp).
+# Installs the Caido CLI on first use, then serves its web UI on localhost.
+# For testing web apps you own or are authorised to test.
+set -eu
+
+if [ ! -t 1 ] && [ -z "${MADZ_CAIDO_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz Caido" -e env MADZ_CAIDO_TERM=1 /usr/local/bin/madz-caido "$@"
+fi
+
+CY=$'\033[38;5;51m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+export PATH="$BIN:$PATH"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+if ! have caido-cli; then
+  printf '%s\n' "${YEL}Installing Caido (one time, needs internet)...${OFF}"
+  arch=$(uname -m)
+  case "$arch" in x86_64|amd64) a=x86_64;; aarch64|arm64) a=aarch64;; *) a=$arch;; esac
+  tmp=$(mktemp -d)
+  ok=0
+  for url in \
+    "https://caido.download/releases/latest/caido-cli-latest-linux-${a}.tar.gz" \
+    "https://caido.download/releases/latest/download/caido-cli-latest-linux-${a}.tar.gz"; do
+    if curl -fsSL "$url" -o "$tmp/caido.tgz" 2>/dev/null; then
+      tar -xzf "$tmp/caido.tgz" -C "$tmp" 2>/dev/null || true
+      f=$(find "$tmp" -type f -name 'caido-cli*' | head -1 || true)
+      if [ -n "$f" ]; then
+        install -m755 "$f" "$BIN/caido-cli" && ok=1 && break
+      fi
+    fi
+  done
+  rm -rf "$tmp"
+  if [ "$ok" != 1 ]; then
+    printf '%s\n' "${YEL}Auto-install failed. Download Caido from https://caido.io/download${OFF}"
+    xdg-open https://caido.io/download >/dev/null 2>&1 || true
+    exec "${SHELL:-/bin/zsh}"
+  fi
+fi
+
+addr="127.0.0.1:8442"
+printf '%s\n' "${CY}Starting Caido on http://${addr} - open it in your browser to drive the proxy.${OFF}"
+( sleep 3; xdg-open "http://${addr}" >/dev/null 2>&1 || true ) &
+exec caido-cli --listen "$addr"

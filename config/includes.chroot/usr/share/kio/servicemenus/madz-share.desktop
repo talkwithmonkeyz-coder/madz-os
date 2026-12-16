@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/allfiles;inode/directory;
+Actions=madzShare;
+X-KDE-Priority=TopLevel
+
+[Desktop Action madzShare]
+Name=Send with Madz Share
+Icon=/usr/share/madz/icons/madz-share.svg
+Exec=/usr/local/bin/madz-share %F

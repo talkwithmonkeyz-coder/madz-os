@@ -51,3 +51,6 @@ Overview=Meta+Tab
 
 [services][madz-captions.desktop]
 _launch=Meta+Alt+C
+
+[services][madz-clip.desktop]
+_launch=Meta+V

@@ -1,0 +1,25 @@
+#!/bin/bash
+# madz-share - send files phone <-> PC over your local network (AirDrop-style), via LocalSend.
+# No account, no cloud. Right-click files in Dolphin -> "Send with Madz Share", or just open it.
+set -eu
+APP=org.localsend.localsend_app
+
+note() {
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i /usr/share/madz/icons/madz-share.svg "Madz Share" "$1" || true
+  fi
+  printf '%s\n' "$1"
+}
+
+if ! flatpak info "$APP" >/dev/null 2>&1; then
+  note "LocalSend innum install aagala - installing now (needs internet)..."
+  if ! flatpak install -y --noninteractive flathub "$APP" >/dev/null 2>&1; then
+    note "Install failed. Open Madz Store and install LocalSend, then try again."
+    exit 1
+  fi
+fi
+
+if [ "$#" -gt 0 ]; then
+  exec flatpak run "$APP" "$@"
+fi
+exec flatpak run "$APP"

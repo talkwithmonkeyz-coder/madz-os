@@ -1,0 +1,73 @@
+#!/bin/bash
+# madz-recon - ProjectDiscovery fast recon (subfinder, httpx, nuclei, katana, naabu).
+# Installs the tools on first use via pdtm, then runs a sensible recon pipeline.
+# For your OWN assets or explicitly authorised testing only.
+set -eu
+
+# Launched from the menu (no terminal)? Re-open inside konsole so you can watch it.
+if [ ! -t 1 ] && [ -z "${MADZ_RECON_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz Recon" -e env MADZ_RECON_TERM=1 /usr/local/bin/madz-recon "$@"
+fi
+
+CY=$'\033[38;5;51m'; AZ=$'\033[38;5;75m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+BIN="$HOME/.pdtm/go/bin"
+export PATH="$PATH:$BIN:$HOME/go/bin:$HOME/.local/bin"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+install_suite() {
+  printf '%s\n' "${YEL}Installing the ProjectDiscovery suite (one time, needs internet)...${OFF}"
+  if ! have pdtm; then
+    if have go; then
+      go install -v github.com/projectdiscovery/pdtm/cmd/pdtm@latest || true
+    fi
+  fi
+  if ! have pdtm; then
+    local arch a url tmp
+    arch=$(uname -m)
+    case "$arch" in x86_64|amd64) a=amd64;; aarch64|arm64) a=arm64;; *) a=$arch;; esac
+    url=$(curl -fsSL https://api.github.com/repos/projectdiscovery/pdtm/releases/latest 2>/dev/null \
+          | grep -o "https://[^\"]*pdtm_[^\"]*_linux_${a}.zip" | head -1 || true)
+    if [ -n "$url" ]; then
+      tmp=$(mktemp -d)
+      if curl -fsSL "$url" -o "$tmp/pdtm.zip" && unzip -o -q "$tmp/pdtm.zip" -d "$tmp" 2>/dev/null; then
+        mkdir -p "$HOME/.local/bin"
+        install -m755 "$tmp/pdtm" "$HOME/.local/bin/pdtm" 2>/dev/null || true
+      fi
+      rm -rf "$tmp"
+    fi
+  fi
+  if have pdtm; then
+    pdtm -install-all 2>/dev/null || pdtm -ia 2>/dev/null || true
+  fi
+}
+
+if ! have subfinder || ! have httpx || ! have nuclei; then
+  install_suite
+fi
+if ! have subfinder; then
+  printf '%s\n' "${YEL}Could not install automatically. Install Go (sudo apt install -y golang-go) then run: pdtm -ia${OFF}"
+  exec "${SHELL:-/bin/zsh}"
+fi
+
+domain="${1:-}"
+if [ -z "$domain" ]; then
+  printf '%s\n' "${CY}Madz Recon${OFF} - subfinder -> httpx -> nuclei.  (authorised testing only)"
+  read -r -p "Target domain (e.g. example.com), blank = just open a shell: " domain || true
+fi
+if [ -z "$domain" ]; then
+  printf '%s\n' "${CY}Tools are on PATH: subfinder, httpx, nuclei, katana, naabu.${OFF}"
+  exec "${SHELL:-/bin/zsh}"
+fi
+
+out="$HOME/madz-sec/recon/$domain"
+mkdir -p "$out"
+printf '\n%s\n' "${AZ}> Subdomains -> $out/subdomains.txt${OFF}"
+subfinder -silent -d "$domain" | tee "$out/subdomains.txt" || true
+printf '\n%s\n' "${AZ}> Live hosts + tech (httpx) -> $out/live.txt${OFF}"
+httpx -silent -title -tech-detect -status-code -l "$out/subdomains.txt" | tee "$out/live.txt" || true
+printf '\n%s\n' "${AZ}> Vulnerability scan (nuclei) -> $out/nuclei.txt${OFF}"
+httpx -silent -l "$out/subdomains.txt" | nuclei -silent -severity low,medium,high,critical -o "$out/nuclei.txt" || true
+printf '\n%s\n' "${CY}Done. Results in $out${OFF}"
+printf '%s\n' "${CY}Explain them with Madz AI:  madz-pentest $out/nuclei.txt${OFF}"
+exec "${SHELL:-/bin/zsh}"
