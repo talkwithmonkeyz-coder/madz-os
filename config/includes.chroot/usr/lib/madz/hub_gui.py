@@ -169,7 +169,8 @@ class Hub(QtWidgets.QWidget):
 
     def _bar(self, lay, name):
         row = QtWidgets.QHBoxLayout(); row.setSpacing(12)
-        lab = QtWidgets.QLabel(name); lab.setFixedWidth(64); lab.setObjectName("muted")
+        lab = QtWidgets.QLabel(name); lab.setObjectName("muted")
+        lab.setMinimumWidth(lab.fontMetrics().horizontalAdvance("Memory") + S.GAP["tight"])
         bar = QtWidgets.QProgressBar(); bar.setTextVisible(False)
         pct = QtWidgets.QLabel("0%"); pct.setObjectName("pct"); pct.setFixedWidth(36)
         pct.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)

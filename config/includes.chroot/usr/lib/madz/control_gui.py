@@ -322,7 +322,10 @@ class ActionButton(QtWidgets.QWidget):
         self.icon = icon
         self.hover = False
         self.setToolTip(tip)
-        self.setFixedSize(56, 44)
+        # share the row evenly: 6 buttons always fit the 320px module width
+        self.setMinimumSize(40, 44)
+        self.setMaximumSize(56, 44)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def enterEvent(self, _):
@@ -411,6 +414,7 @@ class ControlCenter(QtWidgets.QWidget):
         row.setSpacing(8)
         for icon, tip, cmd in (("sparkle", "Ask Madz AI", "/usr/local/bin/madz-spotlight"),
                                ("mic", "Talk to Madz (voice)", "/usr/local/bin/madz-voice"),
+                               ("access", "Help & accessibility (Meta+F1)", "/usr/local/bin/madz-easy"),
                                ("lock", "Lock Screen", "loginctl lock-session"),
                                ("power", "Shut Down, Restart, Log Out",
                                 "qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptAll"),

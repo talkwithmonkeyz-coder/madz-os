@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import getpass
 import json
+import os
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, "/usr/lib/madz")
 import face  # noqa: E402
+import madz_style as S  # noqa: E402  Madz Design System
 
 ICON = "/usr/share/madz/icons/madz-faceunlock.svg"
 ADMIN = "/usr/libexec/madz-face-admin"
@@ -135,6 +137,9 @@ QProgressBar::chunk { background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #00
 """
 
 
+LAST_WINDOW: list = []   # set when MADZ_UI_BUILD=1 (tests/previews)
+
+
 def run_gui(argv: list[str]) -> int:
     from PyQt6 import QtCore, QtGui, QtWidgets
 
@@ -146,7 +151,7 @@ def run_gui(argv: list[str]) -> int:
             self.setObjectName("root")
             self.setWindowTitle("Madz Face Unlock")
             self.setWindowIcon(QtGui.QIcon(ICON))
-            self.resize(1000, 700)
+            S.fit(self, 1000, 700, center=False)  # responsive: never bigger than the screen
             self.setStyleSheet(CSS)
             self.eng = None
             self.cap = None
@@ -159,8 +164,8 @@ def run_gui(argv: list[str]) -> int:
             self.proc: QtCore.QProcess | None = None
 
             v = QtWidgets.QVBoxLayout(self)
-            v.setContentsMargins(26, 22, 26, 22)
-            v.setSpacing(14)
+            v.setContentsMargins(S.GAP["section"], S.GAP["section"], S.GAP["section"], S.GAP["section"])
+            v.setSpacing(S.GAP["loose"])
             head = QtWidgets.QHBoxLayout()
             logo = QtWidgets.QLabel()
             logo.setPixmap(QtGui.QIcon(ICON).pixmap(60, 60))
@@ -191,7 +196,7 @@ def run_gui(argv: list[str]) -> int:
             self.cam = QtWidgets.QLabel("Starting camera...")
             self.cam.setObjectName("cam")
             self.cam.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-            self.cam.setMinimumSize(560, 420)
+            self.cam.setMinimumSize(320, 240)  # scales up with the window
             body.addWidget(self.cam, 3)
 
             card = QtWidgets.QFrame()
@@ -244,7 +249,8 @@ def run_gui(argv: list[str]) -> int:
             fp.clicked.connect(lambda: subprocess.Popen(
                 ["konsole", "-e", "/usr/local/bin/madz-faceunlock", "finger"], start_new_session=True))
             c.addWidget(fp)
-            body.addWidget(card, 2)
+            card.setMinimumWidth(280)
+            body.addWidget(S.scrollable(card), 2)  # tall settings scroll on small screens
             v.addLayout(body, 1)
 
             self.timer = QtCore.QTimer(self)
@@ -421,11 +427,14 @@ def run_gui(argv: list[str]) -> int:
                 self.cap.release()
             super().closeEvent(e)
 
-    app = QtWidgets.QApplication(argv)
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(argv)
     app.setApplicationName("Madz Face Unlock")
     app.setDesktopFileName("madz-faceunlock")
     w = Win()
     w.show()
+    if os.environ.get("MADZ_UI_BUILD") == "1":   # layout tests / previews: build, don't run
+        LAST_WINDOW[:] = [w]
+        return 0
     return app.exec()
 
 

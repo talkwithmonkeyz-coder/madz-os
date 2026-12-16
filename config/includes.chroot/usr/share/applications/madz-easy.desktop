@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Easy
+Name[ta]=Madz எளிது
+GenericName=Help and Accessibility
+GenericName[ta]=உதவி மற்றும் அணுகல்
+Comment=Ask how to do anything in plain words (English or Tamil) and turn on comfort features (Meta+F1)
+Comment[ta]=எதையும் எப்படி செய்வது என்று கேளுங்கள், வசதி அம்சங்களை இயக்குங்கள் (Meta+F1)
+Exec=/usr/local/bin/madz-easy
+X-KDE-Shortcuts=Meta+F1
+Icon=/usr/share/madz/icons/madz-easy.svg
+Categories=Utility;Accessibility;Settings;
+Keywords=help;how;accessibility;a11y;easy;comfort;bigger text;screen reader;zoom;magnifier;tamil;உதவி;
+Actions=comfort;
+
+[Desktop Action comfort]
+Name=Comfort and accessibility switches
+Name[ta]=வசதி அமைப்புகள்
+Exec=/usr/local/bin/madz-easy --comfort

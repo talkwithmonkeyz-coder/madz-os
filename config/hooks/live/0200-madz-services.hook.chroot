@@ -41,3 +41,12 @@ systemctl enable nftables.service || true
 
 # Flathub so Discover can install anything
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+
+# Madz Easy: "command not found" names the package to install (index built from the apt lists we have now;
+# apt-file style refresh happens on every `apt update` afterwards)
+if command -v update-command-not-found >/dev/null 2>&1; then
+  update-command-not-found || true
+fi
+# Accessibility bus on for every session so Orca / screen magnifiers work out of the box
+mkdir -p /etc/environment.d
+printf 'QT_ACCESSIBILITY=1\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\n' > /etc/environment.d/90-madz-a11y.conf

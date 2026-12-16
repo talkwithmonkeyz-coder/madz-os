@@ -7,6 +7,9 @@ _launch=Meta+Shift+Space
 [services][madz-jarvis.desktop]
 _launch=Meta+J
 
+[services][madz-nexus.desktop]
+_launch=Meta+X
+
 [services][madz-hub.desktop]
 _launch=Meta+H
 
@@ -18,6 +21,12 @@ region=Meta+Alt+V
 window=Meta+Alt+Shift+V
 [services][madz-control.desktop]
 _launch=Meta+A
+
+[services][madz-easy.desktop]
+_launch=Meta+F1
+
+[services][madz-read.desktop]
+_launch=Meta+Alt+S
 
 [services][madz-terminal.desktop]
 _launch=Meta+Return

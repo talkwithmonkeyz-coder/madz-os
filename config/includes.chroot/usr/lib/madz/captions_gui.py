@@ -18,18 +18,21 @@ from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 Qt = QtCore.Qt
 
-CSS = """
-* { font-family: 'Inter','Noto Sans','Noto Sans Tamil',sans-serif; color:#eaf2ff; }
-#card { background: rgba(8,12,24,0.88); border:1px solid rgba(0,240,255,0.28); border-radius:18px; }
-#orig { color:#ffffff; }
-#partial { color:#b9c6dc; }
-#trans { color:#00f0ff; }
-#status { color:#8a97ad; font-size:11px; }
-#bar QComboBox, #bar QToolButton { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.10);
-  border-radius:9px; padding:3px 8px; font-size:12px; }
-#bar QToolButton:hover, #bar QComboBox:hover { background:rgba(0,240,255,0.16); }
-QComboBox QAbstractItemView { background:#101626; selection-background-color:#0a5b73; }
-#live { color:#ff2bd6; font-size:11px; font-weight:700; }
+sys.path.insert(0, "/usr/lib/madz")
+import madz_style as S  # noqa: E402  Madz Design System
+
+P = S.palette("dark")      # captions always sit on a dark scrim, like TV subtitles: best contrast on any video
+CSS = S.qss("dark") + f"""
+#card {{ background: rgba(12,14,20,0.86); border:1px solid {P['border']}; border-radius:{S.RADIUS['lg']}px; }}
+#orig {{ color:#FFFFFF; }}
+#partial {{ color:{P['text2']}; }}
+#trans {{ color:#9CCBFF; }}
+#status {{ color:{P['text3']}; font-size:{S.TYPE['caption']}px; }}
+#bar QComboBox, #bar QToolButton {{ background:{P['tile']}; border:1px solid {P['tile_border']};
+  border-radius:{S.RADIUS['sm']}px; padding:4px 10px; font-size:{S.TYPE['caption']}px; min-height:24px; }}
+#bar QToolButton {{ min-width:28px; }}
+#bar QToolButton:hover, #bar QComboBox:hover {{ background:{P['tile_hover']}; }}
+#live {{ color:{P['danger']}; font-size:{S.TYPE['overline']}px; font-weight:700; letter-spacing:1px; }}
 """
 
 
@@ -89,8 +92,8 @@ class CaptionBar(QtWidgets.QWidget):
         card = QtWidgets.QFrame(objectName="card")
         outer.addWidget(card)
         lay = QtWidgets.QVBoxLayout(card)
-        lay.setContentsMargins(22, 10, 22, 12)
-        lay.setSpacing(4)
+        lay.setContentsMargins(24, 12, 24, 14)
+        lay.setSpacing(6)
 
         self.bar = QtWidgets.QWidget(objectName="bar")
         hb = QtWidgets.QHBoxLayout(self.bar)
@@ -124,13 +127,22 @@ class CaptionBar(QtWidgets.QWidget):
         lay.addWidget(self.status)
         self.apply_font()
         self.bar.setVisible(False)
-        self.hide_bar = QtCore.QTimer(self, singleShot=True, interval=2500, timeout=lambda: self.bar.setVisible(False))
+        self.hide_bar = QtCore.QTimer(self, singleShot=True, interval=2500, timeout=lambda: (self.bar.setVisible(False), self.reflow()))
 
         scr = QtGui.QGuiApplication.primaryScreen().availableGeometry()
-        w = min(1100, int(scr.width() * 0.72))
-        self.resize(w, 160)
-        self.move(scr.x() + (scr.width() - w) // 2, scr.y() + scr.height() - 200)
+        self.resize(min(1100, int(scr.width() * 0.86)), 160)
+        self.reflow()
         self.restart()
+
+    def reflow(self) -> None:
+        """Grow/shrink to fit the caption lines (never clip text), stay centred near the bottom of the screen."""
+        scr = (self.screen() or QtGui.QGuiApplication.primaryScreen()).availableGeometry()
+        w = min(1100, int(scr.width() * 0.86))
+        lay = self.layout()
+        h = lay.heightForWidth(w) if lay is not None and lay.hasHeightForWidth() else self.sizeHint().height()
+        h = min(max(h, 96), int(scr.height() * 0.45))
+        self.resize(w, h)
+        self.move(scr.x() + (scr.width() - w) // 2, scr.y() + scr.height() - h - S.GAP["page"])
 
     def _combo(self, items: dict, current: str, tip: str) -> QtWidgets.QComboBox:
         c = QtWidgets.QComboBox(toolTip=tip)
@@ -157,7 +169,7 @@ class CaptionBar(QtWidgets.QWidget):
         self.font_px = max(14, min(64, self.font_px + d))
         ce.save_setting("captions_font", str(self.font_px))
         self.apply_font()
-        self.adjustSize()
+        self.reflow()
 
     # ---- worker
     def restart(self) -> None:
@@ -187,6 +199,7 @@ class CaptionBar(QtWidgets.QWidget):
     # ---- captions
     def on_partial(self, text: str) -> None:
         self.partial.setText(ce.wrap_caption(text, 80, 2))
+        self.reflow()
 
     def on_final(self, line: ce.Line) -> None:
         self.history.append(line)
@@ -197,16 +210,19 @@ class CaptionBar(QtWidgets.QWidget):
         lang = ce.LANGS.get(line.lang, line.lang)
         if lang and not self.status.text().startswith(("Captions error", "Paused")):
             self.status.setText(f"Hearing: {lang} · offline · transcript saved")
+        self.reflow()
 
     def on_translated(self, line: ce.Line) -> None:
         self.writer.flush()
         recent = " ".join(ln.translation for ln in self.history[-2:] if ln.translation)
         self.trans.setText(ce.wrap_caption(recent, 80, 2))
+        self.reflow()
 
     # ---- window behaviour
     def enterEvent(self, e):
         self.hide_bar.stop()
         self.bar.setVisible(True)
+        self.reflow()
 
     def leaveEvent(self, e):
         self.hide_bar.start()

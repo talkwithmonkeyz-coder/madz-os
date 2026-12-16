@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+"""madz-nexus - Madz NEXUS, the animated AI control core of Madz OS.
+
+  madz-nexus                       open the NEXUS HUD (Meta+X)
+  madz-nexus "do this, then that"  open the HUD and carry it out
+  madz-nexus --listen              open the HUD and listen to the microphone
+  madz-nexus --cli "request"       run in the terminal (asks y/N before risky steps)
+  madz-nexus --plan "request"      show the plan as JSON, run nothing
+  madz-nexus --mode sentinel|overdrive
+  madz-nexus --dry-run ...         show what would happen, run nothing
+  madz-nexus --yes ...             approve "confirm" steps automatically (blocked steps never run)
+  madz-nexus --demo DIR            render a scripted animation to PNG frames (previews)
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/madz")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../lib/madz"))
+
+import nexus_core as core  # noqa: E402
+
+RISK_COL = {"safe": "\033[32m", "confirm": "\033[33m", "blocked": "\033[31m"}
+R0 = "\033[0m"
+
+
+def cli(text: str, dry_run: bool, yes: bool) -> int:
+    class H(core.Hooks):
+        def plan(self, plan):
+            print(f"\033[1;31m◆ NEXUS\033[0m plan ({plan.source}, {len(plan.steps)} steps)")
+            for i, s in enumerate(plan.steps, 1):
+                lab = ("$ " + str(s.args.get("cmd"))) if s.tool == "shell" else s.say
+                print(f"  {i}. {lab}  {RISK_COL[s.risk]}[{s.risk}]{R0} {s.why}")
+
+        def step(self, i, step):
+            if step.status in ("done", "failed", "blocked", "skipped"):
+                mark = {"done": "\033[32m✓", "failed": "\033[31m✕", "blocked": "\033[31m⛔",
+                        "skipped": "\033[90m–"}[step.status]
+                print(f"  {mark}{R0} {step.say}: {step.result[:400]}")
+
+        def confirm(self, step):
+            lab = ("$ " + str(step.args.get("cmd"))) if step.tool == "shell" else step.say
+            try:
+                return input(f"  \033[33m⚠ authorize\033[0m {lab}  ({step.why}) [y/N] ").strip().lower() in (
+                    "y", "yes", "aama", "ama", "seri", "ok")
+            except EOFError:
+                return False
+
+        def thinking(self, on):
+            if on:
+                print("  \033[90m…analysing\033[0m", flush=True)
+
+    plan = core.run(text, H(), dry_run=dry_run, auto_approve=yes)
+    print(f"\033[1;31m◆ NEXUS\033[0m {plan.reply}")
+    return 0 if all(s.status in ("done", "skipped") for s in plan.steps) else 1
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    yes = "--yes" in argv
+    mode = None
+    if "--mode" in argv:
+        i = argv.index("--mode")
+        mode = argv[i + 1] if i + 1 < len(argv) else None
+        del argv[i:i + 2]
+    args = [a for a in argv if a not in ("--dry-run", "--yes")]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if args and args[0] == "--plan":
+        print(core.make_plan(" ".join(args[1:])).to_json())
+        return 0
+    if args and args[0] == "--demo":
+        import nexus_gui
+        n = nexus_gui.render_demo(args[1] if len(args) > 1 else "nexus-demo", mode=mode or "overdrive")
+        print(f"{n} frames")
+        return 0
+    has_display = bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+    if args and args[0] == "--cli" or (args and not has_display):
+        text = " ".join(a for a in args if a != "--cli").strip()
+        if not text:
+            try:
+                text = input("NEXUS › ")
+            except EOFError:
+                return 0
+        return cli(text, dry, yes)
+    if not has_display:
+        print(__doc__)
+        return 0
+    import nexus_gui
+    listen = "--listen" in args
+    text = " ".join(a for a in args if a != "--listen")
+    return nexus_gui.run(text, mode=mode, dry_run=dry, auto_approve=yes, listen=listen)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

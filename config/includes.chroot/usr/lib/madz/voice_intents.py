@@ -64,7 +64,7 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
                                     # trash_file, volume, brightness, lock, screenshot, vision, phone, wifi,
-                                    # gaming, time, ai
+                                    # gaming, time, access (Madz Easy switch), help, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -130,6 +130,19 @@ def parse(text: str) -> Intent:
         return Intent("gaming", "off" if off else "on")
     if re.search(r"\bwhat('?s| is) the time\b|\btime (enna|ippo)\b|^time$", t):
         return Intent("time")
+
+    # --- Madz Easy: comfort switches ("bigger text", "text periya pannu", "zoom on") and plain help
+    try:
+        import easy
+        # "open zoom" is the Zoom app, not the magnifier
+        hit = None if re.match(r"^(open|launch|start|run|close|quit|exit|kill|find|search)\b", t) else easy.switch_for(text)
+    except Exception:
+        hit = None
+    if hit:
+        return Intent("access", hit[0], {"on": hit[1]})
+    if re.search(r"^(how (do|can) i|how to|help( me)?( with)?)\b|\b(eppadi|epdi|yeppadi)\b|"
+                 r"எப்படி", t):
+        return Intent("help", text.strip())
 
     # --- files and folders
     m = re.match(r"^(create|make|new)\s+(a\s+)?(new\s+)?folder\s+(called\s+|named\s+)?(.+)$", t)
@@ -383,6 +396,15 @@ def execute(intent: Intent, dry_run: bool = False) -> str:
         if not dry_run:
             subprocess.run(["nmcli", "radio", "wifi", a], check=False)
         return f"Wi-Fi {a}."
+    if k == "access":
+        import easy
+        if dry_run:
+            return f"(would turn {a} {'on' if intent.extra.get('on') else 'off'})"
+        return easy.set_switch(a, bool(intent.extra.get("on", True)))
+    if k == "help":
+        if not dry_run:
+            subprocess.Popen(["/usr/local/bin/madz-easy", "--search", a], start_new_session=True)
+        return "Here is how to do that."
     if k == "time":
         import time as _t
         return _t.strftime("It is %I:%M %p.").replace(" 0", " ")
@@ -426,9 +448,47 @@ def ask_ai(text: str) -> str:
         return "My AI brain is not ready yet. I am setting it up."
 
 
+def _nexus_wants(text: str, intent: Intent) -> bool:
+    """Multi-step requests ("open firefox and volume 40") and anything the simple rules
+    can't do go to Madz NEXUS, the agentic control core."""
+    try:
+        import nexus_core as nx
+    except ImportError:
+        return False
+    if nx.load_nexus_config().get("voice_route", "yes") != "yes":
+        return False
+    if intent.kind == "ai":
+        return True
+    steps = nx.rule_plan(text)
+    return bool(steps) and len(steps) > 1
+
+
+def _nexus(text: str, speak: bool, dry_run: bool) -> str:
+    import nexus_core as nx
+    gui = bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")) and shutil.which("madz-nexus")
+    if gui and not dry_run:
+        # the HUD animates the plan, asks for authorization on risky steps and speaks the result itself
+        _run(["madz-nexus", text])
+        return ""
+
+    class H(nx.Hooks):
+        def confirm(self, step):
+            lab = step.args.get("cmd") if step.tool == "shell" else step.say
+            return _confirm(f"Madz NEXUS wants to:\n\n{lab}\n\n({step.why}) Allow it?")
+    plan = nx.run(text, H(), dry_run=dry_run, use_ai=not dry_run)
+    return plan.reply
+
+
 def handle(text: str, speak: bool = True, dry_run: bool = False) -> tuple[Intent, str]:
     """One voice turn: parse -> act -> answer. Returns (intent, spoken reply)."""
     intent = parse(text)
+    if intent.kind != "none" and _nexus_wants(text, intent):
+        reply = _nexus(text, speak, dry_run)
+        if reply and not dry_run:
+            notify(f"“{text}”", reply)
+            if speak:
+                say(reply)
+        return Intent("nexus", text), reply or "NEXUS is on it."
     if intent.kind == "none":
         reply = "Sorry, I did not catch that."
     elif intent.kind != "ai":

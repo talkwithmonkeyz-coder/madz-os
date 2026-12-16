@@ -15,8 +15,13 @@ QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
 Qt = QtCore.Qt
 
 BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
-CYAN = QtGui.QColor("#00d8ff")      # Madz accent
-MAGENTA = QtGui.QColor("#ff2bd6")
+try:  # Madz Silk tokens: follow the user's accent (madz-theme) everywhere
+    import madz_style as _S
+    CYAN = QtGui.QColor(_S.accent())             # Madz accent (azure by default)
+    MAGENTA = QtGui.QColor(_S.BRAND["violet"])   # Silk second colour (was neon magenta)
+except Exception:  # noqa: BLE001  standalone preview without madz_style
+    CYAN = QtGui.QColor("#3d9bff")
+    MAGENTA = QtGui.QColor("#8b5cf6")
 RED = QtGui.QColor("#ff453a")
 ORANGE = QtGui.QColor("#ff9f0a")
 GREEN = QtGui.QColor("#30d158")
@@ -190,6 +195,14 @@ def glyph(p: QtGui.QPainter, name: str, r: QRectF, color: QtGui.QColor = WHITE) 
                        QPointF(cx + math.cos(a) * w * 0.42, cy + math.sin(a) * h * 0.42))
         p.setPen(QtGui.QPen(color, w * 0.12))
         p.drawEllipse(QPointF(cx, cy), w * 0.22, w * 0.22)
+    elif name == "access":   # universal accessibility figure (Madz Easy)
+        p.setBrush(color)
+        p.drawEllipse(QPointF(cx, r.top() + h * 0.17), w * 0.09, w * 0.09)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawLine(QPointF(r.left() + w * 0.16, r.top() + h * 0.36), QPointF(r.right() - w * 0.16, r.top() + h * 0.36))
+        p.drawLine(QPointF(cx, r.top() + h * 0.36), QPointF(cx, r.top() + h * 0.62))
+        p.drawLine(QPointF(cx, r.top() + h * 0.62), QPointF(cx - w * 0.16, r.top() + h * 0.9))
+        p.drawLine(QPointF(cx, r.top() + h * 0.62), QPointF(cx + w * 0.16, r.top() + h * 0.9))
     elif name == "widgets":
         s = w * 0.32
         for (x, y) in ((0.12, 0.12), (0.56, 0.12), (0.12, 0.56), (0.56, 0.56)):

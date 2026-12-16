@@ -256,7 +256,10 @@ class WeatherWidget(DeskWidget):
         self.update()
 
     def background(self, p, r):
-        kind = (self.data or {}).get("kind", "cloud")
+        if not self.data:   # waiting/offline: calm night-blue glass, not a flat grey slab
+            ui.glass(p, r, 22, grad=GRADS["partly-night"])
+            return
+        kind = self.data.get("kind", "cloud")
         ui.glass(p, r, 22, grad=GRADS.get(kind, GRADS["cloud"]))
 
     def draw(self, p, r):
@@ -271,8 +274,19 @@ class WeatherWidget(DeskWidget):
             msg = ("Loading…" if self.loading else
                    "Turned off in Madz Setup › Privacy" if not mc.weather_allowed() else
                    "Offline. Connect to the internet and it updates by itself.")
-            p.drawText(QRectF(x, y + 30, r.width() - 32, 60), Qt.TextFlag.TextWordWrap, msg)
-            ui.weather_icon(p, "cloud", QRectF(r.right() - 70, r.top() + 12, 52, 52))
+            p.setFont(ui.font(40, 300))
+            p.setPen(QtGui.QColor(255, 255, 255, 120))
+            p.drawText(QRectF(x - 2, y + 16, 140, 50), Qt.AlignmentFlag.AlignVCenter, "—°")
+            p.setPen(QtGui.QColor(255, 255, 255, 190))
+            p.setFont(ui.font(12))
+            p.drawText(QRectF(x, r.top() + 92, r.width() - 32, r.height() - 100), Qt.TextFlag.TextWordWrap, msg)
+            ui.weather_icon(p, "partly-night", QRectF(r.right() - 48, y, 30, 30))
+            if self.loading:   # skeleton bars hint at the forecast row while it loads
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QtGui.QColor(255, 255, 255, 30))
+                colw = (r.width() - 32) / 6
+                for i in range(6):
+                    p.drawRoundedRect(QRectF(x + i * colw + colw / 2 - 12, r.top() + 116, 24, 24), 8, 8)
             return
         p.setPen(ui.WHITE)
         p.setFont(ui.font(13.5, 600))
@@ -475,14 +489,14 @@ class AIWidget(DeskWidget):
     def background(self, p, r):
         ui.glass(p, r, 22, grad=("#1a1f3d", "#2b1840"))
         glow = QtGui.QRadialGradient(QPointF(r.right() - 30, r.top() + 10), r.width() * 0.6)
-        glow.setColorAt(0, QtGui.QColor(255, 43, 214, 46))
-        glow.setColorAt(1, QtGui.QColor(255, 43, 214, 0))
+        glow.setColorAt(0, QtGui.QColor(217, 70, 239, 46))
+        glow.setColorAt(1, QtGui.QColor(217, 70, 239, 0))
         path = QtGui.QPainterPath()
         path.addRoundedRect(r, 22, 22)
         p.fillPath(path, glow)
         glow2 = QtGui.QRadialGradient(QPointF(r.left() + 20, r.bottom()), r.width() * 0.5)
-        glow2.setColorAt(0, QtGui.QColor(0, 216, 255, 40))
-        glow2.setColorAt(1, QtGui.QColor(0, 216, 255, 0))
+        glow2.setColorAt(0, QtGui.QColor(61, 155, 255, 40))
+        glow2.setColorAt(1, QtGui.QColor(61, 155, 255, 0))
         p.fillPath(path, glow2)
 
     def draw(self, p, r):

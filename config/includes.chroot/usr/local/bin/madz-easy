@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""madz-easy - Madz Easy: help in plain words (English/Tamil) + comfort switches (Meta+F1).
+
+  madz-easy                      open the window        madz-easy --comfort     open on Comfort
+  madz-easy --search "wifi"      open with a search     madz-easy list          show every switch
+  madz-easy set big_text on      turn a switch on/off   madz-easy preset easy   one-tap setups
+  madz-easy find "net varala"    search the help        madz-easy do fix_sound  run "Do it for me"
+  madz-easy say "text periya pannu"                     understand a plain request and do it
+"""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import easy
+
+if __name__ == "__main__":
+    sys.exit(easy._main(sys.argv[1:]))

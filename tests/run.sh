@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -159,7 +159,7 @@ PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
-  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
+  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read $R/etc/profile.d/madz.sh
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
@@ -175,6 +175,16 @@ echo "captions wiring ok"
 python3 tests/test_vision.py
 python3 tests/test_face.py
 python3 tests/test_controls.py
+python3 tests/test_easy.py
+echo "== Madz Easy wiring"
+grep -q '^X-KDE-Shortcuts=Meta+F1$' $R/usr/share/applications/madz-easy.desktop
+grep -q '^X-KDE-Shortcuts=Meta+Alt+S$' $R/usr/share/applications/madz-read.desktop
+grep -q 'madz-easy.desktop' $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+for pkg in orca maliit-keyboard fcitx5 fcitx5-m17n wl-clipboard command-not-found; do
+  grep -qx "$pkg" config/package-lists/madz.list.chroot || { echo "missing package $pkg"; exit 1; }
+done
+test -x $R/usr/local/bin/madz-easy && test -x $R/usr/local/bin/madz-read
+echo "madz easy wiring ok"
 echo "== Madz Design System 2.0 (Silk) wiring"
 python3 - "$R" <<'PY'
 import glob, os, re, sys
@@ -227,6 +237,7 @@ for desk, key in re.findall(r"\[services\]\[([\w.-]+\.desktop)\]\n_launch=([^\n]
 assert not bad, "missing X-KDE-Shortcuts: " + ", ".join(bad)
 print("shortcuts ok")
 PY
+QT_QPA_PLATFORM=offscreen python3 tests/test_nexus.py
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy'); X.parse('$R/usr/share/polkit-1/actions/org.madz.face.policy')"
 echo "ALL GOOD"

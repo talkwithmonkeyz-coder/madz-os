@@ -51,7 +51,7 @@ class VpnPanel(QtWidgets.QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Madz VPN")
-        self.resize(560, 520)
+        S.fit(self, 560, 520, center=False)  # responsive: never bigger than the screen
         self.setObjectName("window")
         self.setStyleSheet(CSS)
         self._build()

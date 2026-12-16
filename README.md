@@ -10,6 +10,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | Feature | What it does |
 |---|---|
 | **Jarvis** (`Meta+J`) | Floating neon HUD assistant. Knows your live system state (CPU, RAM, disk, battery, GPU, updates), answers anything, and proposes commands you run with one click. Optional voice replies (`voice = on`). Text mode: `jarvis "question"`. |
+| **Madz NEXUS** (`Meta+X`) | Animated AI control core. Say or type what you want in English or Tanglish ("firefox open pannu, apram volume 40 and set a 5 minute timer") and NEXUS plans it, shows every step with a risk badge, and carries it out. Instant offline rules for everyday actions, local AI agent loop for anything else. Changes to the system wait for your AUTHORIZE; destructive commands are always blocked. Two moods: crimson *Overdrive* and azure *Sentinel*. "Hey Madz" multi-step commands go here too. CLI: `madz-nexus --cli "..."`. |
 | **Madz AI Terminal** (`Meta+Enter`) | Code by chatting, Claude-Code style. Type `madz` in any folder: describe what you want, the AI writes files (you see a diff first) and runs commands (you approve each one), reads the output and keeps going until the job is done. `/auto` lets safe commands run without asking. |
 | **Madz Vision** (`Meta+Shift+V`) | Copilot-Vision-style screen assistant. Press the hotkey (region: `Meta+Alt+V`, window: `Meta+Alt+Shift+V`) and ask about anything on screen: "idhu enna error?", "how do I fix this?", "read this text". A local vision model (Qwen3-VL, sized for your RAM, downloaded on first use) plus OCR (Tesseract, English + Tamil) reads error dialogs, terminals and pages exactly, answers in your language and offers a one-click **Run** for the fix. Follow-ups keep the same screenshot. Also: Jarvis 👁 button, `madz see "question"` in the terminal, and "Hey Madz, screen la enna?". Screenshots stay in RAM and never leave the PC unless you set `vision_cloud = yes`. |
 | **Plain-English shell** | Type a sentence at the prompt (`find all pdf files bigger than 10mb`) and Madz answers instead of "command not found". `Ctrl+Space` turns the words on your prompt into a real command. `cmd 2>&1 \| madz explain` explains any error. |
@@ -23,6 +24,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | **Proactive Jarvis** | At login Jarvis gives a short briefing and warns before problems: disk almost full, memory pressure, reboot needed, failed update, new models added. |
 | **2040 look** | Madz Neon colour scheme (cyan/magenta on deep space), Madz Horizon 4K wallpaper, floating dock + top bar, blur, wobbly windows, translucent Konsole with JetBrains Mono, neon zsh prompt, pulsing boot splash, branded login and installer. |
 | **Face unlock** | Start menu > Madz Face Unlock: look at the webcam for a few seconds to enroll, then log in, unlock the lock screen and approve `sudo` with a glance (press Enter with an empty password). Fully offline (OpenCV YuNet + SFace, ~39 MB). Off until you enroll, each of login / lock / sudo can be switched off, never used over SSH, and your password always still works. CLI: `madz-faceunlock status|enroll|test|remove`. Fingerprint readers work too (`madz-faceunlock finger`). |
+| **Madz Easy** (`Meta+F1`) | Help and comfort for everyone, in **English or Tamil** at one tap. *Help me*: type what you want in your own words ("connect wifi", "net varala", "printer", "தமிழ் type") and get 2-4 plain steps plus a big **Do it for me** button (37 everyday tasks, incl. one-click fixers for no sound, no internet, Bluetooth, slow PC, stuck desktop, full disk). Steps can be read aloud; anything else goes to Madz AI. *Comfort*: big on/off switches that apply instantly: bigger/biggest text (KDE, GTK and every Madz app), bigger pointer, magnifier, high contrast, invert, colour-blind filters, night light, screen reader (Orca), read selected text aloud (`Meta+Alt+S`, Tamil too), flash-for-alerts, live captions, sticky/slow/bounce keys, on-screen keyboard, Tamil phonetic typing (`vanakkam` → வணக்கம், `Ctrl+Space`), single-click open, reduce motion. One-tap setups: *Make everything easy*, *low vision*, *hearing*, *keyboard/mouse*, *back to normal*. Also in Madz Setup, Control Center, the Dock, voice ("Hey Madz, text periya pannu") and the CLI (`madz-easy set big_text on`, `madz-easy preset easy`). Mistyped commands now tell you which package has them. |
 | **Installer** | Calamares graphical installer, btrfs by default (enables snapshots). |
 
 ## Get the ISO
@@ -47,6 +49,8 @@ madz key nvidia nvapi-XXXX   # enable NVIDIA cloud models
 jarvis                       # open the HUD
 jarvis brief                 # system briefing
 madz see "idhu enna error?"  # ask about your screen (Meta+Shift+V opens the panel)
+madz-nexus "dark mode podu and play music"   # NEXUS: plan + do it
+madz-nexus --plan "install vlc"               # show the plan only
 sudo madz-update             # update everything now
 madz-update --check          # what's waiting (no root)
 sudo madz-update --rollback  # undo the last Madz OS update
@@ -73,6 +77,8 @@ config/hooks/live/                  branding, services, installer setup (run ins
 config/includes.chroot/             files copied into the OS
   usr/lib/madz/madz_ai.py           AI core: Ollama / NVIDIA NIM / OpenAI-compatible, system awareness
   usr/lib/madz/jarvis_gui.py        Jarvis HUD (PyQt6)
+  usr/lib/madz/nexus_core.py        NEXUS agent: planner, risk gate, executor
+  usr/lib/madz/nexus_gui.py         NEXUS animated HUD (PyQt6)
   usr/local/bin/madz                AI terminal
   usr/local/bin/jarvis              assistant CLI + launcher
   usr/local/bin/madz-update         self-update engine (+ systemd timer)

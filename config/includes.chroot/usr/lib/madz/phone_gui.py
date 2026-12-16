@@ -19,50 +19,42 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 sys.path.insert(0, "/usr/lib/madz")
 import phone_link as pl  # noqa: E402
+import madz_style as S  # noqa: E402  Madz Design System
 
 ICON = "/usr/share/madz/icons/madz-phone.svg"
 DRY = os.environ.get("MADZ_PHONE_DEMO") == "1"   # screenshots/tests: fake devices, no KDE Connect
 
-CSS = """
-* { font-family:'Inter','SF Pro Display','Noto Sans',sans-serif; }
-QWidget#root { background:qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0b1222, stop:1 #120b22); }
-QLabel { color:#e6f2ff; background:transparent; }
-QLabel#title { font-size:22px; font-weight:800; }
-QLabel#sub { color:#8fa3bd; font-size:13px; }
-QLabel#h { font-size:15px; font-weight:700; }
-QLabel#muted { color:#8fa3bd; font-size:12px; }
-QLabel#pill { background:rgba(95,245,200,0.12); color:#5ff5c8; border:1px solid rgba(95,245,200,0.35);
-              border-radius:11px; padding:3px 10px; font-size:12px; font-weight:700; }
-QLabel#pilloff { background:rgba(255,180,90,0.12); color:#ffc27a; border:1px solid rgba(255,180,90,0.35);
-              border-radius:11px; padding:3px 10px; font-size:12px; font-weight:700; }
-QLabel#big { font-size:30px; font-weight:800; color:#ffffff; }
-QLabel#code { font-family:'JetBrains Mono','DejaVu Sans Mono',monospace; font-size:20px; font-weight:800;
-              color:#7fe0ff; letter-spacing:4px; }
-QFrame#card { background:rgba(255,255,255,0.055); border:1px solid rgba(255,255,255,0.09); border-radius:16px; }
-QFrame#drop { background:rgba(47,123,255,0.08); border:2px dashed rgba(127,224,255,0.45); border-radius:16px; }
-QFrame#drop[hot="true"] { background:rgba(47,123,255,0.22); border:2px dashed #7fe0ff; }
-QPushButton { background:rgba(255,255,255,0.08); color:#e6f2ff; border:1px solid rgba(255,255,255,0.12);
-              border-radius:10px; padding:8px 14px; font-weight:600; }
-QPushButton:hover { background:rgba(255,255,255,0.14); border-color:rgba(127,224,255,0.6); }
-QPushButton:disabled { color:#5b6b80; }
-QPushButton#primary { background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #2f7bff, stop:1 #8a4dff);
-              border:none; color:white; font-weight:700; }
-QPushButton#primary:hover { background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #4a8dff, stop:1 #a06bff); }
-QPushButton#danger { color:#ff9aa8; }
-QLineEdit, QPlainTextEdit, QComboBox { background:rgba(0,0,0,0.28); color:#e6f2ff; border:1px solid rgba(255,255,255,0.12);
-              border-radius:10px; padding:7px 10px; selection-background-color:#2f7bff; }
-QComboBox QAbstractItemView { background:#141c30; color:#e6f2ff; selection-background-color:#2f7bff; }
-QListWidget { background:transparent; border:none; color:#e6f2ff; }
-QListWidget::item { padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.06); }
-QTabWidget::pane { border:none; }
-QTabBar::tab { background:transparent; color:#8fa3bd; padding:8px 18px; font-weight:700; border-radius:9px; margin-right:4px; }
-QTabBar::tab:selected { background:rgba(255,255,255,0.10); color:#ffffff; }
-QScrollArea, QWidget#dash, QScrollArea > QWidget > QWidget { background:transparent; border:none; }
-QScrollBar:vertical { background:transparent; width:8px; margin:2px; }
-QScrollBar::handle:vertical { background:rgba(255,255,255,0.18); border-radius:4px; min-height:30px; }
-QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background:none; height:0; }
-QProgressBar { background:rgba(255,255,255,0.08); border:none; border-radius:5px; height:10px; text-align:center; color:transparent; }
-QProgressBar::chunk { border-radius:5px; background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #5ff5c8, stop:1 #2f7bff); }
+def _css() -> str:
+    """Phone Link look = Madz Silk base + a few app parts (all colours are tokens)."""
+    p = S.palette()
+    return S.qss() + f"""
+QWidget#root {{ background:{p['window']}; }}
+QLabel#title {{ font-size:22px; font-weight:700; letter-spacing:-0.2px; }}
+QLabel#sub {{ color:{p['text2']}; font-size:13px; }}
+QLabel#ht {{ font-size:15px; font-weight:600; color:{p['text']}; }}
+QLabel#step {{ background:{p['accent_soft']}; color:{p['accent']}; border-radius:12px; font-weight:700;
+              font-size:12px; min-width:24px; max-width:24px; min-height:24px; max-height:24px; }}
+QLabel#muted {{ color:{p['text2']}; font-size:12px; }}
+QLabel#pill {{ background:{S.mix(p['success'], 0.14)}; color:{p['success']}; border:1px solid {S.mix(p['success'], 0.35)};
+              border-radius:12px; padding:4px 12px; font-size:12px; font-weight:600; }}
+QLabel#pilloff {{ background:{S.mix(p['warning'], 0.14)}; color:{p['warning']}; border:1px solid {S.mix(p['warning'], 0.35)};
+              border-radius:12px; padding:4px 12px; font-size:12px; font-weight:600; }}
+QLabel#big {{ font-size:30px; font-weight:700; color:{p['text']}; }}
+QLabel#me {{ color:{p['accent']}; font-family:{S.MONO}; font-size:13px; font-weight:600; }}
+QLabel#code {{ font-family:{S.MONO}; font-size:20px; font-weight:700; color:{p['accent']}; letter-spacing:4px; }}
+QLabel#qrfallback {{ background:{p['tile']}; border:1px dashed {p['accent_line']}; border-radius:14px;
+              color:{p['text2']}; font-size:12px; padding:12px; }}
+QFrame#card {{ background:{p['tile']}; border:1px solid {p['tile_border']}; border-radius:16px; }}
+QFrame#drop {{ background:{p['accent_soft']}; border:2px dashed {p['accent_line']}; border-radius:16px; }}
+QFrame#drop[hot="true"] {{ background:{p['accent_hover']}; border:2px dashed {p['accent']}; }}
+QListWidget {{ background:transparent; border:none; }}
+QListWidget::item {{ padding:10px 8px; border-bottom:1px solid {p['hairline']}; }}
+QTabWidget::pane {{ border:none; }}
+QTabBar::tab {{ background:transparent; color:{p['text2']}; padding:8px 16px; font-weight:600; border-radius:10px; margin-right:4px; }}
+QTabBar::tab:selected {{ background:{p['tile_hover']}; color:{p['text']}; }}
+QScrollArea, QWidget#dash, QScrollArea > QWidget > QWidget {{ background:transparent; border:none; }}
+QProgressBar {{ background:{p['field']}; border:none; border-radius:5px; color:transparent; }}
+QProgressBar::chunk {{ border-radius:5px; background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {p['success']}, stop:1 {p['accent']}); }}
 """
 
 DEMO = [pl.Device("a1b2c3d4e5f60718", "Dev's Pixel 8", True, True),
@@ -73,8 +65,8 @@ def card(obj: str = "card") -> tuple[QtWidgets.QFrame, QtWidgets.QVBoxLayout]:
     f = QtWidgets.QFrame()
     f.setObjectName(obj)
     v = QtWidgets.QVBoxLayout(f)
-    v.setContentsMargins(18, 16, 18, 16)
-    v.setSpacing(8)
+    v.setContentsMargins(S.GAP["loose"] + 4, S.GAP["loose"] + 4, S.GAP["loose"] + 4, S.GAP["loose"] + 4)
+    v.setSpacing(S.GAP["tight"] + 2)
     return f, v
 
 
@@ -84,6 +76,19 @@ def label(text: str, obj: str = "", wrap: bool = False) -> QtWidgets.QLabel:
         lab.setObjectName(obj)
     lab.setWordWrap(wrap)
     return lab
+
+
+def step_head(num: str, text: str) -> QtWidgets.QWidget:
+    """'(1)  Title' heading: numbered accent badge + title, baseline aligned."""
+    w = QtWidgets.QWidget()
+    h = QtWidgets.QHBoxLayout(w)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.setSpacing(S.GAP["tight"] + 2)
+    b = label(num, "step")
+    b.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+    h.addWidget(b)
+    h.addWidget(label(text, "ht"), 1)
+    return w
 
 
 def repolish(w: QtWidgets.QWidget) -> None:
@@ -99,11 +104,16 @@ def qr_label(text: str, px: int = 180) -> QtWidgets.QLabel:
         lab.setPixmap(pm.scaled(px, px, QtCore.Qt.AspectRatioMode.KeepAspectRatio,
                                 QtCore.Qt.TransformationMode.FastTransformation))
     else:
-        lab.setText("QR unavailable\n" + text)
+        # no qrencode: a calm link card instead of a broken white box
+        lab.setObjectName("qrfallback")
+        lab.setText("Open on your phone\n\n" + text.replace("https://", ""))
         lab.setWordWrap(True)
+        lab.setFixedSize(px + 16, px + 16)
+        lab.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        return lab
     lab.setFixedSize(px + 16, px + 16)
     lab.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-    lab.setStyleSheet("background:white; border-radius:14px; color:#111;")
+    lab.setStyleSheet("background:white; border-radius:14px;")
     return lab
 
 
@@ -122,7 +132,7 @@ class DropZone(QtWidgets.QFrame):
         self.setAcceptDrops(True)
         self.setMinimumHeight(110)
         v = QtWidgets.QVBoxLayout(self)
-        t = label("⇪  Drop files here to send to your phone", "h")
+        t = label("⇪  Drop files here to send to your phone", "ht")
         t.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         s = label("or click to choose · photos, videos, PDFs, anything", "muted")
         s.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
@@ -161,8 +171,8 @@ class PhoneLink(QtWidgets.QWidget):
         self.setObjectName("root")
         self.setWindowTitle("Madz Phone Link")
         self.setWindowIcon(QtGui.QIcon(ICON))
-        self.resize(960, 760)
-        self.setStyleSheet(CSS)
+        S.fit(self, 960, 640, center=False)  # responsive: never bigger than the screen
+        self.setStyleSheet(_css())
         self.bus = Bus()
         self.bus.devices.connect(self.on_devices)
         self.bus.info.connect(self.on_info)
@@ -179,8 +189,8 @@ class PhoneLink(QtWidgets.QWidget):
     # ---------- layout ----------
     def _build(self) -> None:
         root = QtWidgets.QVBoxLayout(self)
-        root.setContentsMargins(26, 22, 26, 18)
-        root.setSpacing(14)
+        root.setContentsMargins(S.GAP["section"], S.GAP["section"], S.GAP["section"], S.GAP["loose"])
+        root.setSpacing(S.GAP["loose"])
 
         head = QtWidgets.QHBoxLayout()
         ic = QtWidgets.QLabel()
@@ -214,12 +224,15 @@ class PhoneLink(QtWidgets.QWidget):
 
     def _setup_page(self) -> QtWidgets.QWidget:
         w = QtWidgets.QWidget()
-        h = QtWidgets.QHBoxLayout(w)
-        h.setContentsMargins(0, 6, 0, 0)
-        h.setSpacing(16)
+        outer = QtWidgets.QVBoxLayout(w)
+        outer.setContentsMargins(0, S.GAP["tight"], 0, 0)
+        h = QtWidgets.QHBoxLayout()
+        h.setSpacing(S.GAP["loose"])
+        outer.addLayout(h)
+        outer.addStretch(1)
 
         c1, v1 = card()
-        v1.addWidget(label("1  Get the free app", "h"))
+        v1.addWidget(step_head("1", "Get the free app"))
         v1.addWidget(label("Scan with your phone camera. Install “KDE Connect” from "
                            "Play Store, F-Droid or the App Store.", "muted", True))
         q = qr_label(pl.APP_URL, 170)
@@ -228,10 +241,10 @@ class PhoneLink(QtWidgets.QWidget):
         h.addWidget(c1, 1)
 
         c2, v2 = card()
-        v2.addWidget(label("2  Same Wi-Fi", "h"))
+        v2.addWidget(step_head("2", "Same Wi-Fi"))
         v2.addWidget(label("Keep the phone on the same Wi-Fi (or hotspot) as this PC, then open the app.", "muted", True))
         self.me = label(f"This PC:  {os.uname().nodename}\nIP:  {pl.lan_ip()}", "")
-        self.me.setStyleSheet("color:#7fe0ff; font-weight:700;")
+        self.me.setObjectName("me")
         v2.addWidget(self.me)
         v2.addWidget(label("Madz OS already opened the firewall for your home network "
                            f"(ports {pl.PORTS}) — nothing to configure.", "muted", True))
@@ -239,8 +252,11 @@ class PhoneLink(QtWidgets.QWidget):
         h.addWidget(c2, 1)
 
         c3, v3 = card()
-        v3.addWidget(label("3  Pair", "h"))
+        v3.addWidget(step_head("3", "Pair"))
         self.found = QtWidgets.QListWidget()
+        self.found.setWordWrap(True)
+        self.found.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.found.setMinimumHeight(96)
         v3.addWidget(self.found, 1)
         self.verify = label("", "muted", True)
         v3.addWidget(self.verify)
@@ -270,7 +286,7 @@ class PhoneLink(QtWidgets.QWidget):
 
         # battery + quick actions
         c, v = card()
-        v.addWidget(label("Phone", "h"))
+        v.addWidget(label("Phone", "ht"))
         self.batt = label("—", "big")
         v.addWidget(self.batt)
         self.bar = QtWidgets.QProgressBar()
@@ -291,7 +307,7 @@ class PhoneLink(QtWidgets.QWidget):
 
         # files
         c, v = card()
-        v.addWidget(label("Share files", "h"))
+        v.addWidget(label("Share files", "ht"))
         self.drop = DropZone()
         self.drop.dropped.connect(self.do_send_files)
         v.addWidget(self.drop, 1)
@@ -300,7 +316,7 @@ class PhoneLink(QtWidgets.QWidget):
 
         # sms
         c, v = card()
-        v.addWidget(label("Send SMS", "h"))
+        v.addWidget(label("Send SMS", "ht"))
         self.num = QtWidgets.QLineEdit()
         self.num.setPlaceholderText("Phone number, e.g. +91 98765 43210")
         v.addWidget(self.num)
@@ -317,7 +333,7 @@ class PhoneLink(QtWidgets.QWidget):
 
         # clipboard
         c, v = card()
-        v.addWidget(label("Clipboard sync", "h"))
+        v.addWidget(label("Clipboard sync", "ht"))
         v.addWidget(label("Copy on the PC → paste on the phone, and the other way. "
                           "It's automatic; use the button if your phone limits background apps.", "muted", True))
         cb = QtWidgets.QPushButton("📋  Send clipboard now")
@@ -333,7 +349,7 @@ class PhoneLink(QtWidgets.QWidget):
         # notifications
         c, v = card()
         hr = QtWidgets.QHBoxLayout()
-        hr.addWidget(label("Phone notifications", "h"))
+        hr.addWidget(label("Phone notifications", "ht"))
         hr.addStretch(1)
         un = QtWidgets.QPushButton("Unpair")
         un.setObjectName("danger")
@@ -353,18 +369,21 @@ class PhoneLink(QtWidgets.QWidget):
 
     def _remote_page(self) -> QtWidgets.QWidget:
         w = QtWidgets.QWidget()
-        h = QtWidgets.QHBoxLayout(w)
-        h.setContentsMargins(0, 6, 0, 0)
-        h.setSpacing(16)
+        outer = QtWidgets.QVBoxLayout(w)
+        outer.setContentsMargins(0, S.GAP["tight"], 0, 0)
+        h = QtWidgets.QHBoxLayout()
+        h.setSpacing(S.GAP["loose"])
+        outer.addLayout(h)
+        outer.addStretch(1)
         url = self.remote_url()
         c, v = card()
-        v.addWidget(label("No app? Use the browser", "h"))
+        v.addWidget(label("No app? Use the browser", "ht"))
         v.addWidget(label("Madz Remote turns any phone browser into a remote for this PC: "
                           "volume, brightness, screenshots, launch apps, power and Madz AI.", "muted", True))
         v.addWidget(label("Scan → open in Safari/Chrome → Add to Home Screen.", "muted", True))
         u = label(url, "")
         u.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
-        u.setStyleSheet("color:#7fe0ff; font-weight:700;")
+        u.setObjectName("me")
         u.setWordWrap(True)
         v.addWidget(u)
         row = QtWidgets.QHBoxLayout()

@@ -61,7 +61,7 @@ class Hackpad(QtWidgets.QWidget):
         self.field_widgets: dict[str, QtWidgets.QLineEdit] = {}
         self.current: dict | None = None
         self.setWindowTitle("Madz Hackpad")
-        self.resize(1040, 680)
+        S.fit(self, 1040, 680, center=False)  # responsive: never bigger than the screen
         self.setObjectName("window")
         self.setStyleSheet(CSS)
         self._build()

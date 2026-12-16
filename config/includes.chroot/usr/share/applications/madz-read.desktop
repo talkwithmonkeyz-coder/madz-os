@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Read Aloud
+Name[ta]=Madz சத்தமாக வாசி
+GenericName=Read selected text aloud
+Comment=Select any text and press Meta+Alt+S to hear it (English or Tamil). Press again to stop.
+Exec=/usr/local/bin/madz-read
+X-KDE-Shortcuts=Meta+Alt+S
+Icon=/usr/share/madz/icons/madz-easy.svg
+Categories=Utility;Accessibility;
+Keywords=read;speak;tts;text to speech;aloud;வாசி;
+NoDisplay=false
