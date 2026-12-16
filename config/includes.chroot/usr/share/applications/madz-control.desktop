@@ -4,6 +4,7 @@ Name=Control Center
 GenericName=Quick Settings
 Comment=Wi-Fi, Bluetooth, Focus, Dark Mode, Night Light, brightness, sound and media (Meta+A)
 Exec=/usr/local/bin/madz-control
+X-KDE-Shortcuts=Meta+A
 Icon=madz-control-symbolic
 Categories=Settings;System;
 Keywords=control;center;quick;settings;wifi;bluetooth;volume;brightness;dark;focus;dnd;

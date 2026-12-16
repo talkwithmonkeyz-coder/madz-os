@@ -209,6 +209,24 @@ for w in ("MadzOS", "MadzAurora", "MadzEmber", "MadzGraphite"):
     assert glob.glob(f"{R}/usr/share/wallpapers/{w}/contents/images/*.jpg"), w
 print("design system ok:", len(refs), "wallpaper refs")
 PY
+echo "== global shortcuts reach KDE"
+# kglobalaccel only binds a launcher key when the .desktop file itself has X-KDE-Shortcuts;
+# the /etc/xdg/kglobalshortcutsrc entry alone is ignored on a fresh account.
+python3 - "$R" <<'PY'
+import re, sys
+R = sys.argv[1]
+txt = open(f"{R}/etc/xdg/kglobalshortcutsrc").read()
+bad = []
+for desk, key in re.findall(r"\[services\]\[([\w.-]+\.desktop)\]\n_launch=([^\n]+)", txt):
+    try:
+        d = open(f"{R}/usr/share/applications/{desk}").read()
+    except FileNotFoundError:
+        continue  # system app shipped by Debian
+    if f"X-KDE-Shortcuts={key}" not in d:
+        bad.append(f"{desk} ({key})")
+assert not bad, "missing X-KDE-Shortcuts: " + ", ".join(bad)
+print("shortcuts ok")
+PY
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy'); X.parse('$R/usr/share/polkit-1/actions/org.madz.face.policy')"
 echo "ALL GOOD"

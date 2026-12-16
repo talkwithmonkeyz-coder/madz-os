@@ -4,6 +4,7 @@ Name=Madz Spotlight
 GenericName=AI launcher
 Comment=Search apps, do math, ask Madz AI (Meta+Space)
 Exec=/usr/local/bin/madz-spotlight
+X-KDE-Shortcuts=Meta+Space
 Icon=/usr/share/madz/icons/madz-spotlight.svg
 Categories=Utility;System;
 Keywords=search;launcher;ai;spotlight;run;
