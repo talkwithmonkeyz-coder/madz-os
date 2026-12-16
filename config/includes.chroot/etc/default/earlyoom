@@ -1,4 +1,5 @@
-# Madz OS: act before the PC freezes (RAM and compressed swap both under 4%).
-# Never kill the desktop itself; free the biggest, easiest-to-restart memory first:
-# browser tabs, the local AI model (reloads on the next question), office/compilers.
-EARLYOOM_ARGS="-m 4 -s 4 -r 3600 --avoid '^(kwin_wayland|kwin_x11|plasmashell|Xwayland|Xorg|sddm|sddm-helper|systemd|systemd-logind|dbus-daemon|dbus-broker|pipewire|wireplumber|pipewire-pulse|kded6|ksmserver|NetworkManager|polkitd|login|earlyoom)$' --prefer '^(Isolated Web Co|Web Content|WebExtensions|firefox-esr|firefox|chromium|chrome|ollama|ollama_llama_se|soffice.bin|cc1|cc1plus|rustc|java|node|gimp-3.0|gimp)$'"
+# Madz OS: act before the PC freezes: RAM under 5% AND compressed swap under 10%.
+# It frees the process actually eating the memory (in the 4 GB VM test: the runaway app,
+# never the browser or the desktop). The local AI service is first in line through its
+# OOMScoreAdjust (it reloads on the next question). The desktop itself is never touched.
+EARLYOOM_ARGS="-m 5 -s 10 -r 3600 --avoid '^(kwin_wayland|kwin_x11|plasmashell|Xwayland|Xorg|sddm|sddm-helper|systemd|systemd-logind|dbus-daemon|dbus-broker|pipewire|wireplumber|pipewire-pulse|kded6|ksmserver|NetworkManager|polkitd|login|earlyoom)$'"
