@@ -100,3 +100,11 @@ Installed machines on the **stable** channel update to the newest GitHub release
 3. Every Madz OS PC picks it up within a day (or at once via Madz Update). Machines on **rolling** get every `main` commit.
 
 Only files under `config/includes.chroot/` are updated in place, plus any packages newly added to `config/package-lists/`. Changes made in build hooks need a fresh ISO.
+
+### Signed updates
+
+Installed PCs only accept updates signed with the Madz OS release key. The workflow builds `madz-update.tar.gz` (the `config/includes.chroot` + `config/package-lists` of that commit), signs it with [minisign](https://jedisct1.github.io/minisign/) and attaches both files to the release (rolling: to the `rolling` pre-release on every `main` push). `updater.py` checks the signature against `/usr/share/madz/keys/*.pub` before touching the disk; the signed trusted comment pins repo, channel, tag and commit, so tampered, unsigned, replayed or other-channel bundles are refused.
+
+- One-time setup: the secret key goes in the repo secret `MADZ_UPDATE_SIGNING_KEY` (Settings → Secrets and variables → Actions). Without it, release builds fail on purpose and rolling bundles are skipped.
+- Rotating the key: add the new `.pub` next to the old one in `usr/share/madz/keys/`, ship one release signed with the old key, then switch the secret and drop the old `.pub`.
+- Signing locally: `ci/make_update_bundle.sh stable v1.1 ~/madz-update.key dist`.
