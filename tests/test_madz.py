@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "usr/lib/madz"))
 os.environ["HOME"] = tempfile.mkdtemp()
 import madz_ai as ai  # noqa: E402
 import voice_intents as vi  # noqa: E402
+import phone_link as pl  # noqa: E402
 
 ai.PROGRESS_HOOK = lambda msg, frac=None: None
 
@@ -151,6 +152,8 @@ class VoiceTests(unittest.TestCase):
         "brightness down": ("brightness", "down"),
         "lock the screen": ("lock", ""),
         "take a screenshot": ("screenshot", ""),
+        "find my phone": ("phone", "ring"),
+        "phone enga": ("phone", "ring"),
         "turn off wifi": ("wifi", "off"),
         "what is the capital of france": ("ai", "what is the capital of france"),
     }
@@ -192,6 +195,28 @@ class VoiceTests(unittest.TestCase):
             self.assertTrue(wake.is_wake(t), t)
         for t in ("hey", "max", "mads", "[unk]", "", "hey there"):
             self.assertFalse(wake.is_wake(t), t)
+
+
+class PhoneLinkTests(unittest.TestCase):
+    OUT = ("- Dev's Pixel 8: 0a1b2c3d4e5f6789 (paired and reachable)\n"
+           "- iPhone 15: _ffeedd_cc (reachable)\n"
+           "- Old Tab: 1234abcd (paired)\n"
+           "3 devices found\n")
+
+    def test_parse_devices(self):
+        devs = pl.parse_devices(self.OUT)
+        self.assertEqual([d.name for d in devs], ["Dev's Pixel 8", "Old Tab", "iPhone 15"])
+        self.assertEqual([d.status for d in devs], ["Connected", "Paired · offline", "Ready to pair"])
+        self.assertEqual(devs[0].id, "0a1b2c3d4e5f6789")
+
+    def test_busctl_values(self):
+        self.assertEqual(pl._value("i 87"), "87")
+        self.assertEqual(pl._value('s "AB12"'), "AB12")
+        self.assertEqual(pl._value("b true"), "true")
+
+    def test_sms_needs_number_and_text(self):
+        self.assertIn("Need", pl.send_sms("x", "abc", "hi"))
+        self.assertIn("Need", pl.send_sms("x", "+91 98765", "  "))
 
 
 if __name__ == "__main__":

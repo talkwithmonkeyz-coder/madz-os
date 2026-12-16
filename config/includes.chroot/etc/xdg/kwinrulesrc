@@ -1,0 +1,31 @@
+[General]
+count=2
+rules=madz-widgets,madz-control-center
+
+[madz-widgets]
+Description=Madz desktop widgets: stay on the desktop, out of the dock and Alt+Tab
+title=Madz Widget - 
+titlematch=2
+wmclassmatch=0
+skiptaskbar=true
+skiptaskbarrule=2
+skippager=true
+skippagerrule=2
+skipswitcher=true
+skipswitcherrule=2
+below=true
+belowrule=2
+
+[madz-control-center]
+Description=Madz Control Center: a top-bar panel, not a window in the dock
+title=Madz Control Center
+titlematch=1
+wmclassmatch=0
+skiptaskbar=true
+skiptaskbarrule=2
+skippager=true
+skippagerrule=2
+skipswitcher=true
+skipswitcherrule=2
+above=true
+aboverule=2

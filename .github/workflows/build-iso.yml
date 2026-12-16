@@ -24,8 +24,64 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lint and unit tests
         run: |
-          pip install shellcheck-py==0.11.0.1   # 0.12 added new warnings that fail -S warning
+          pip install shellcheck-py==0.11.0.1 cryptography numpy   # shellcheck 0.12 added new warnings that fail -S warning
+          sudo apt-get install -y -q minisign   # exercises the updater's minisign CLI fallback too
           ./tests/run.sh
+
+  update-bundle:
+    # Signed Madz Update bundle. Installed PCs only accept updates signed with the
+    # key whose public half ships in usr/share/madz/keys/madz-update.pub.
+    #   release (v* tag / release_tag)  -> attached to that release (build fails if it can't be signed)
+    #   push to main                    -> refreshes the "rolling" pre-release for the rolling channel
+    needs: [check]
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGNING_KEY: ${{ secrets.MADZ_UPDATE_SIGNING_KEY }}
+      RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and sign bundle
+        id: sign
+        shell: bash
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            if [ -n "$RELEASE_TAG" ]; then
+              echo "::error::MADZ_UPDATE_SIGNING_KEY secret is missing. Refusing to publish a release installed PCs can't verify."
+              exit 1
+            fi
+            echo "::warning::MADZ_UPDATE_SIGNING_KEY secret is missing, rolling update not published."
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sudo apt-get install -y -q minisign
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/madz.key"
+          if [ -n "$RELEASE_TAG" ]; then
+            ci/make_update_bundle.sh stable "$RELEASE_TAG" "$RUNNER_TEMP/madz.key" dist
+          else
+            ci/make_update_bundle.sh rolling "$GITHUB_SHA" "$RUNNER_TEMP/madz.key" dist
+          fi
+          rm -f "$RUNNER_TEMP/madz.key"
+          echo "signed=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: env.RELEASE_TAG != ''
+        with:
+          name: madz-update-bundle
+          path: dist/madz-update.tar.gz*
+          retention-days: 14
+      - name: Publish rolling update
+        if: env.RELEASE_TAG == '' && steps.sign.outputs.signed == 'yes'
+        shell: bash
+        run: |
+          { git log -1 --format='%s' ; echo; echo "Rolling build of \`${GITHUB_SHA::7}\` for Madz OS PCs on the rolling channel."; } > notes.md
+          if ! gh release view rolling >/dev/null 2>&1; then
+            gh release create rolling --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Madz OS rolling" --notes-file notes.md
+          fi
+          gh release upload rolling dist/madz-update.tar.gz dist/madz-update.tar.gz.minisig --clobber
+          gh release edit rolling --notes-file notes.md --prerelease
 
   voice:
     # Real end-to-end check of the offline speech pipeline: a synthetic voice says
@@ -59,9 +115,70 @@ jobs:
           done
           exit $fail
 
+  captions:
+    # Real end-to-end check of Madz Live Captions with the same offline whisper
+    # model the ISO ships: English + Tamil speech, translation, and .srt from a video.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install speech engine + base model
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y espeak-ng ffmpeg
+          pip install faster-whisper
+          python3 -c "from faster_whisper import download_model; download_model('base', output_dir='/tmp/whisper/base')"
+      - name: "Live captions: English speech"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -s 150 -w /tmp/en.wav "Welcome to Madz OS. Live captions work offline on your computer."
+          out=$(python3 config/includes.chroot/usr/local/bin/madz-captions --test-wav /tmp/en.wav --model base --lang auto --to off)
+          echo "$out"
+          echo "$out" | grep -qi "captions" && echo "$out" | grep -qi "offline"
+      - name: "Tamil speech -> English translation (whisper translate)"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -v ta -s 130 -w /tmp/ta.wav "வணக்கம். இன்று வானிலை நன்றாக இருக்கிறது."
+          python3 config/includes.chroot/usr/local/bin/madz-captions --test-wav /tmp/ta.wav --model base --lang ta --to en | tee /tmp/ta.txt
+          # Tamil speech must come out in Tamil script. The translation line needs the local
+          # AI engine (or a medium+ whisper model), which CI does not have; it is printed when present.
+          grep -q "(ta)" /tmp/ta.txt && grep -qP "[\x{0B80}-\x{0BFF}]" /tmp/ta.txt
+      - name: "Video file -> .srt subtitles"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -s 150 -w /tmp/v.wav "This video has subtitles made by Madz captions."
+          ffmpeg -loglevel error -f lavfi -i color=c=0x0b0a1f:s=640x360:d=5 -i /tmp/v.wav -shortest -c:v libx264 -c:a aac /tmp/demo.mp4
+          python3 config/includes.chroot/usr/local/bin/madz-captions --file /tmp/demo.mp4 --model base
+          cat /tmp/demo.srt
+          grep -q -- "-->" /tmp/demo.srt && grep -qi "this video" /tmp/demo.srt && grep -qi "made by" /tmp/demo.srt
+
+  face:
+    # Real end-to-end check of Madz Face unlock: real YuNet/SFace models, the
+    # enrolled face must unlock, a different face must not, and the app's
+    # enroll -> test flow runs offscreen against a fake webcam.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenCV + PyQt6
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          pip install opencv-python-headless numpy PyQt6
+      - name: Enroll a face, then try the same and a different face
+        run: |
+          base=https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data
+          curl -fsSL --retry 3 -o /tmp/same.jpg $base/lena.jpg
+          curl -fsSL --retry 3 -o /tmp/other.jpg $base/messi5.jpg
+          sudo mkdir -p /usr/share/madz/icons && sudo cp config/includes.chroot/usr/share/madz/icons/madz-faceunlock.svg /usr/share/madz/icons/
+          QT_QPA_PLATFORM=offscreen python3 tests/face_e2e.py /tmp/face-models /tmp/same.jpg /tmp/other.jpg /tmp/madz-face-unlock.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: madz-face-unlock
+          path: /tmp/madz-face-unlock.png
+          if-no-files-found: ignore
+
   iso:
-    needs: [check, voice]
-    if: github.event_name != 'pull_request'
+    needs: [check, voice, captions, face, update-bundle]
+    # update-bundle is skipped on scheduled rebuilds; a failed signing blocks the release.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.voice.result == 'success' && needs.captions.result == 'success' && needs.face.result == 'success' && needs.update-bundle.result != 'failure' }}
     runs-on: ubuntu-latest
     container:
       image: debian:trixie
@@ -95,6 +212,12 @@ jobs:
             madz-os-amd64.iso
             madz-os-amd64.iso.sha256
           retention-days: 14
+      - name: Fetch signed update bundle
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: madz-update-bundle
+          path: dist
       - name: Split ISO for GitHub Release (2 GB per-file limit)
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         shell: bash
@@ -115,6 +238,7 @@ jobs:
           for f in $(ls "$ISO".part-* | tail -n +3); do REST="$REST+$f"; done
           rm "$ISO"
           cp ../release/join-iso.sh ../release/join-iso.bat .
+          [ -f madz-update.tar.gz.minisig ] || { echo "::error::signed update bundle missing"; exit 1; }
           sed -e "s|@VERSION@|$VER|g" -e "s|@ISO@|$ISO|g" -e "s|@SHA@|$FULL_SHA|g" \
               -e "s|@SIZE@|${SIZE}B|g" -e "s|@PARTS@|$PARTS|g" -e "s|@PLUS_REST@|$REST|g" \
               -e "s|@COMMIT@|${GITHUB_SHA::7}|g" ../release/NOTES.md > ../release-notes.md
@@ -134,3 +258,5 @@ jobs:
             dist/SHA256SUMS
             dist/join-iso.sh
             dist/join-iso.bat
+            dist/madz-update.tar.gz
+            dist/madz-update.tar.gz.minisig

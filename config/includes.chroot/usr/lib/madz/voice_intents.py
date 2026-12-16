@@ -63,9 +63,18 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 @dataclass
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
-                                    # trash_file, volume, brightness, lock, screenshot, wifi, time, ai
+                                    # trash_file, volume, brightness, lock, screenshot, vision, phone, wifi,
+                                    # gaming, time, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
+
+
+def _wants_screen(text: str) -> bool:
+    try:
+        from vision import wants_screen
+    except ImportError:
+        return False
+    return wants_screen(text)
 
 
 def normalise(text: str) -> str:
@@ -107,9 +116,18 @@ def parse(text: str) -> Intent:
         return Intent("lock")
     if re.search(r"\b(screenshot|screen shot|capture (the )?screen)\b", t):
         return Intent("screenshot")
+    if _wants_screen(text) or _wants_screen(t):
+        return Intent("vision", text.strip())
+    if re.search(r"\b(find|ring|where is|where'?s|call|search) (my |en )?(phone|mobile|iphone)\b|"
+                 r"\b(phone|mobile) (enga|engey|kanom|kaanom|ring pannu)\b", t):
+        return Intent("phone", "ring")
     m = re.search(r"\b(wifi|wi-fi|wi fi|internet)\b.*\b(on|off)\b|\bturn (on|off) (the )?(wifi|wi-fi|wi fi)\b", t)
     if m:
         return Intent("wifi", "on" if re.search(r"\bon\b", t) else "off")
+    m = re.search(r"\b(gaming|game|gamer)\s*mode\b", t)
+    if m:
+        off = re.search(r"\b(off|stop|disable|exit|close)\b", t) is not None
+        return Intent("gaming", "off" if off else "on")
     if re.search(r"\bwhat('?s| is) the time\b|\btime (enna|ippo)\b|^time$", t):
         return Intent("time")
 
@@ -263,6 +281,22 @@ def _confirm(question: str) -> bool:
 def execute(intent: Intent, dry_run: bool = False) -> str:
     """Carry out an intent. Returns the sentence Madz should say back."""
     k, a = intent.kind, intent.arg
+    if k == "gaming":
+        if not dry_run:
+            _run(["madz-game", a])
+        return "Gaming mode on. Have fun!" if a == "on" else "Gaming mode off."
+    if k == "vision":
+        # Madz Vision: look at the screen with the local vision model and say the answer
+        if dry_run:
+            return "(would look at the screen)"
+        try:
+            r = subprocess.run(["/usr/local/bin/madz-vision", "--text", a], capture_output=True, text=True, timeout=300)
+        except (OSError, subprocess.TimeoutExpired):
+            return "I could not look at the screen right now."
+        answer = re.sub(r"```.*?```", " ", r.stdout, flags=re.S).strip()
+        if answer:
+            notify("Madz Vision", answer[:400])
+        return answer[:500] or "I could not look at the screen right now."
     if k == "open_app":
         app = find_app(a)
         if not app:
@@ -341,6 +375,10 @@ def execute(intent: Intent, dry_run: bool = False) -> str:
         if not dry_run:
             _run(["spectacle", "-b", "-n", "-f"])
         return "Screenshot saved to Pictures."
+    if k == "phone":
+        if not dry_run:
+            _run(["/usr/local/bin/madz-phone", "ring"])
+        return "Ringing your phone."
     if k == "wifi":
         if not dry_run:
             subprocess.run(["nmcli", "radio", "wifi", a], check=False)

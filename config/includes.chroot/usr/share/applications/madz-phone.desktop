@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Phone Link
+GenericName=Phone link
+Comment=Link your Android or iPhone: notifications, SMS, files, clipboard, find my phone
+Exec=/usr/local/bin/madz-phone
+Icon=/usr/share/madz/icons/madz-phone.svg
+Terminal=false
+Categories=Network;Utility;
+Keywords=phone;mobile;android;iphone;ios;kde connect;sms;notifications;clipboard;files;pair;
+StartupWMClass=madz-phone
+Actions=ring;clip;
+
+[Desktop Action ring]
+Name=Find my phone
+Exec=/usr/local/bin/madz-phone ring
+
+[Desktop Action clip]
+Name=Send clipboard to phone
+Exec=/usr/local/bin/madz-phone clip

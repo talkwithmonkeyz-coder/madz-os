@@ -7,27 +7,43 @@ import shutil
 import subprocess
 
 from PyQt6.QtCore import QPoint, QPropertyAnimation, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRadialGradient
+from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextBrowser,
                              QVBoxLayout, QWidget)
 
 import madz_ai as ai
 
-CYAN, MAGENTA, BG = "#00F0FF", "#FF2BD6", (6, 10, 24, 225)
+
+def wants_screen(text: str) -> bool:
+    try:
+        from vision import wants_screen as ws
+    except ImportError:
+        return False
+    return ws(text)
+
 CMD_RE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
 
-STYLE = f"""
-QWidget {{ color: #D8F7FF; font-family: 'Inter', 'Noto Sans'; font-size: 14px; }}
-QTextBrowser {{ background: transparent; border: none; }}
-QLineEdit {{ background: rgba(0, 240, 255, 18); border: 1px solid rgba(0,240,255,120);
-            border-radius: 18px; padding: 10px 16px; selection-background-color: {MAGENTA}; }}
-QLineEdit:focus {{ border: 1px solid {CYAN}; background: rgba(0,240,255,30); }}
-QPushButton {{ background: rgba(255,43,214,40); border: 1px solid {MAGENTA}; border-radius: 14px;
-              padding: 6px 14px; color: white; font-weight: 600; }}
-QPushButton:hover {{ background: rgba(255,43,214,90); }}
-QPushButton#flat {{ background: transparent; border: none; color: {CYAN}; font-size: 18px; }}
-QLabel#title {{ color: {CYAN}; font-family: 'JetBrains Mono'; font-size: 13px; letter-spacing: 4px; }}
-QLabel#status {{ color: rgba(216,247,255,140); font-size: 11px; }}
+import madz_style as S  # Madz Design System
+
+P = S.palette()
+ACCENT, VIOLET = P["accent"], S.BRAND["violet"]
+CYAN, MAGENTA = ACCENT, VIOLET          # kept for older callers
+DARK = S.look() == "dark"
+ONLINE = f"<span style='color:{P['success']}'>●</span>&nbsp; Online · on-device"
+BG = (16, 18, 26, 236) if DARK else (252, 253, 255, 240)
+
+STYLE = S.qss() + f"""
+QTextBrowser {{ background: transparent; border: none; font-size: 14px; }}
+QLineEdit {{ background:{P['field']}; border:1px solid {P['tile_border']}; border-radius: 22px;
+            padding: 12px 18px; font-size: 14px; }}
+QLineEdit:focus {{ border:1px solid {ACCENT}; }}
+QPushButton#run {{ background:{P['accent_soft']}; border:1px solid {P['accent_line']}; border-radius: 12px;
+                  padding: 9px 14px; font-weight: 600; text-align:left; }}
+QPushButton#run:hover {{ background:{P['accent_hover']}; }}
+QPushButton#flat {{ background: transparent; border: none; color:{P['text3']}; font-size: 16px; padding:6px 10px; }}
+QPushButton#flat:hover {{ background:{P['tile_hover']}; color:{P['text']}; border-radius: 14px; }}
+QLabel#title {{ font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }}
+QLabel#status {{ color:{P['text3']}; font-size: 12px; }}
 """
 
 
@@ -73,19 +89,24 @@ class Orb(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         c = self.rect().center()
         glow = 0.6 + 0.4 * math.sin(self.phase * (3 if self.busy else 1))
-        g = QRadialGradient(c.toPointF(), 26)
-        g.setColorAt(0, QColor(0, 240, 255, int(230 * glow)))
-        g.setColorAt(0.45, QColor(0, 140, 255, int(120 * glow)))
-        g.setColorAt(1, QColor(0, 0, 0, 0))
-        p.setBrush(g)
+        a, b = QColor(ACCENT), QColor(VIOLET)
+        halo = QRadialGradient(c.toPointF(), 27)
+        halo.setColorAt(0.55, QColor(a.red(), a.green(), a.blue(), int(90 * glow)))
+        halo.setColorAt(1, QColor(0, 0, 0, 0))
         p.setPen(Qt.PenStyle.NoPen)
-        p.drawEllipse(c, 26, 26)
-        pen = QPen(QColor(MAGENTA if self.busy else CYAN), 2)
-        p.setPen(pen)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        start = int(self.phase * 57.3 * 16)
-        p.drawArc(self.rect().adjusted(6, 6, -6, -6), start, 100 * 16)
-        p.drawArc(self.rect().adjusted(6, 6, -6, -6), start + 180 * 16, 100 * 16)
+        p.setBrush(halo)
+        p.drawEllipse(c, 27, 27)
+        core = QRadialGradient(c.toPointF() + QPoint(-5, -6).toPointF(), 22)
+        core.setColorAt(0, QColor(255, 255, 255, 235))
+        core.setColorAt(0.35, a)
+        core.setColorAt(1, b)
+        p.setBrush(core)
+        p.drawEllipse(c, 15, 15)
+        if self.busy:
+            p.setPen(QPen(QColor(255, 255, 255, 200), 2, cap=Qt.PenCapStyle.RoundCap))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            start = int(self.phase * 57.3 * 16)
+            p.drawArc(self.rect().adjusted(5, 5, -5, -5), start, 90 * 16)
 
 
 class Hud(QWidget):
@@ -107,18 +128,26 @@ class Hud(QWidget):
 
         top = QHBoxLayout()
         self.orb = Orb()
-        title = QLabel(self.cfg["assistant_name"].upper() + "  //  MADZ OS")
+        title = QLabel(self.cfg["assistant_name"])
         title.setObjectName("title")
-        self.status = QLabel("online")
+        self.status = QLabel(ONLINE)
         self.status.setObjectName("status")
         col = QVBoxLayout()
+        col.setSpacing(2)
+        col.addStretch(1)
         col.addWidget(title)
         col.addWidget(self.status)
+        col.addStretch(1)
         close = QPushButton("✕")
         close.setObjectName("flat")
         close.clicked.connect(self.close)
+        eye = QPushButton("👁")
+        eye.setObjectName("flat")
+        eye.setToolTip("Madz Vision: ask about your screen (Meta+Shift+V)")
+        eye.clicked.connect(lambda: self.look(self.input.text().strip()))
         top.addWidget(self.orb)
         top.addLayout(col, 1)
+        top.addWidget(eye)
         top.addWidget(close)
 
         self.view = QTextBrowser()
@@ -127,11 +156,13 @@ class Hud(QWidget):
         self.input.setPlaceholderText(f"Ask {self.cfg['assistant_name']} anything…   (Enter to send)")
         self.input.returnPressed.connect(self.send)
         self.run_btn = QPushButton("▶ Run suggested command")
+        self.run_btn.setObjectName("run")
         self.run_btn.hide()
         self.run_btn.clicked.connect(self.run_cmd)
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(22, 18, 22, 22)
+        lay.setContentsMargins(24, 20, 24, 22)
+        lay.setSpacing(12)
         lay.addLayout(top)
         lay.addWidget(self.view, 1)
         lay.addWidget(self.run_btn)
@@ -150,18 +181,17 @@ class Hud(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         path = QPainterPath()
-        path.addRoundedRect(self.rect().adjusted(2, 2, -2, -2).toRectF(), 26, 26)
+        r = self.rect().adjusted(2, 2, -2, -2).toRectF()
+        path.addRoundedRect(r, 24, 24)
         p.fillPath(path, QColor(*BG))
-        pen = QPen(QColor(CYAN), 1.4)
-        pen.setColor(QColor(0, 240, 255, 150))
-        p.setPen(pen)
+        # soft brand glow in the top corner, like light through glass
+        glow = QRadialGradient(r.topLeft() + QPoint(70, 40).toPointF(), 260)
+        a = QColor(ACCENT)
+        glow.setColorAt(0, QColor(a.red(), a.green(), a.blue(), 38 if DARK else 26))
+        glow.setColorAt(1, QColor(0, 0, 0, 0))
+        p.fillPath(path, glow)
+        p.setPen(QPen(QColor(255, 255, 255, 26) if DARK else QColor(15, 23, 42, 28), 1))
         p.drawPath(path)
-        # HUD corner ticks
-        p.setPen(QPen(QColor(MAGENTA), 2))
-        w, h = self.width(), self.height()
-        for x, y, dx, dy in ((14, 14, 1, 1), (w - 14, 14, -1, 1), (14, h - 14, 1, -1), (w - 14, h - 14, -1, -1)):
-            p.drawLine(x, y, x + 18 * dx, y)
-            p.drawLine(x, y, x, y + 18 * dy)
 
     def fade_in(self):
         self.setWindowOpacity(0.0)
@@ -189,18 +219,19 @@ class Hud(QWidget):
     def fmt(self, text: str) -> str:
         t = html.escape(text)
         t = re.sub(r"```(\w*)\n(.*?)```",
-                   lambda m: f"<pre style='background:rgba(0,240,255,0.08);border-left:3px solid {MAGENTA};"
-                             f"padding:8px;font-family:JetBrains Mono'>{m.group(2)}</pre>", t, flags=re.S)
-        t = re.sub(r"`([^`]+)`", r"<code style='color:#7CFFCB'>\1</code>", t)
+                   lambda m: f"<table width='100%' cellpadding='10' style='background:{P['field']};"
+                             f"border-radius:10px'><tr><td><pre style='margin:0;font-family:JetBrains Mono;"
+                             f"font-size:12px'>{m.group(2)}</pre></td></tr></table>", t, flags=re.S)
+        t = re.sub(r"`([^`]+)`", rf"<code style='font-family:JetBrains Mono;color:{ACCENT}'>\1</code>", t)
         t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
         return t.replace("\n", "<br>")
 
     def bubble(self, role: str, body: str) -> str:
-        if role == "user":
-            return (f"<p align='right' style='margin:10px 0'><span style='color:{MAGENTA};font-size:11px'>YOU</span>"
-                    f"<br>{body}</p>")
-        return (f"<p style='margin:10px 0'><span style='color:{CYAN};font-size:11px;letter-spacing:2px'>"
-                f"{html.escape(self.cfg['assistant_name'].upper())}</span><br>{body}</p>")
+        if role == "user":   # right-aligned accent bubble, like Messages
+            return (f"<table align='right' cellpadding='10' style='margin:8px 0 8px 60px;background:{ACCENT};"
+                    f"border-radius:16px'><tr><td style='color:#FFFFFF'>{body}</td></tr></table><br clear='all'>")
+        return (f"<table cellpadding='10' style='margin:8px 60px 8px 0;background:{P['tile_hover']};"
+                f"border-radius:16px'><tr><td>{body}</td></tr></table><br clear='all'>")
 
     def render(self):
         self.view.setHtml("".join(self.transcript))
@@ -216,18 +247,30 @@ class Hud(QWidget):
             return
         self.input.clear()
         self.run_btn.hide()
+        if wants_screen(q):
+            self.add("user", q)
+            self.look(q)
+            return
         self.add("user", q)
         self.messages[0] = {"role": "system", "content": self.persona_fn(self.cfg)}  # refresh live facts
         self.messages.append({"role": "user", "content": q})
         self.live = ""
         self.transcript.append("")
         self.orb.busy = True
-        self.status.setText("thinking…")
+        self.status.setText("Thinking…")
         self.worker = Worker(list(self.messages))
         self.worker.chunk.connect(self.on_chunk)
         self.worker.done.connect(self.on_done)
         self.worker.failed.connect(self.on_fail)
         self.worker.start()
+
+    def look(self, question: str = ""):
+        """Hand over to Madz Vision: hide the HUD so it is not in the screenshot, then open the panel."""
+        self.input.clear()
+        self.add("assistant", "👁 Opening Madz Vision on your screen…")
+        self.hide()
+        args = ["/usr/local/bin/madz-vision"] + ([question] if question else [])
+        QTimer.singleShot(250, lambda: (subprocess.Popen(args), QTimer.singleShot(5000, self.show)))
 
     def on_chunk(self, c: str):
         self.live += c
@@ -236,7 +279,7 @@ class Hud(QWidget):
 
     def on_done(self, text: str):
         self.orb.busy = False
-        self.status.setText("online")
+        self.status.setText(ONLINE)
         self.messages.append({"role": "assistant", "content": text})
         ai.save_history("jarvis", [m for m in self.messages if m["role"] != "system"])
         self.transcript[-1] = self.bubble("assistant", self.fmt(text))
@@ -252,8 +295,8 @@ class Hud(QWidget):
 
     def on_fail(self, err: str):
         self.orb.busy = False
-        self.status.setText("offline")
-        self.transcript[-1] = self.bubble("assistant", f"<span style='color:#FF6B8B'>{html.escape(err)}</span>"
+        self.status.setText("○ Offline")
+        self.transcript[-1] = self.bubble("assistant", f"<span style='color:{P['danger']}'>{html.escape(err)}</span>"
                                           .replace("\n", "<br>"))
         self.render()
 
@@ -275,7 +318,7 @@ def run(persona_fn) -> int:
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Madz AI")
     app.setDesktopFileName("madz-jarvis")
-    app.setFont(QFont("Inter", 11))
+    S.polish(app)
     hud = Hud(persona_fn)
     scr = app.primaryScreen().availableGeometry()
     hud.move(scr.right() - hud.width() - 24, scr.top() + 48)

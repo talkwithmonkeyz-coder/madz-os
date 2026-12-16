@@ -11,15 +11,18 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 |---|---|
 | **Jarvis** (`Meta+J`) | Floating neon HUD assistant. Knows your live system state (CPU, RAM, disk, battery, GPU, updates), answers anything, and proposes commands you run with one click. Optional voice replies (`voice = on`). Text mode: `jarvis "question"`. |
 | **Madz AI Terminal** (`Meta+Enter`) | Code by chatting, Claude-Code style. Type `madz` in any folder: describe what you want, the AI writes files (you see a diff first) and runs commands (you approve each one), reads the output and keeps going until the job is done. `/auto` lets safe commands run without asking. |
+| **Madz Vision** (`Meta+Shift+V`) | Copilot-Vision-style screen assistant. Press the hotkey (region: `Meta+Alt+V`, window: `Meta+Alt+Shift+V`) and ask about anything on screen: "idhu enna error?", "how do I fix this?", "read this text". A local vision model (Qwen3-VL, sized for your RAM, downloaded on first use) plus OCR (Tesseract, English + Tamil) reads error dialogs, terminals and pages exactly, answers in your language and offers a one-click **Run** for the fix. Follow-ups keep the same screenshot. Also: Jarvis 👁 button, `madz see "question"` in the terminal, and "Hey Madz, screen la enna?". Screenshots stay in RAM and never leave the PC unless you set `vision_cloud = yes`. |
 | **Plain-English shell** | Type a sentence at the prompt (`find all pdf files bigger than 10mb`) and Madz answers instead of "command not found". `Ctrl+Space` turns the words on your prompt into a real command. `cmd 2>&1 \| madz explain` explains any error. |
 | **Local + cloud AI** | Default engine is [Ollama](https://ollama.com) with free open models (Qwen3, Qwen2.5-Coder; any Ollama model works). Models are picked for your RAM at first boot. Optional NVIDIA NIM cloud models (Nemotron, Llama, DeepSeek, Kimi...) with a free key from [build.nvidia.com](https://build.nvidia.com): `madz key nvidia nvapi-...`. Any OpenAI-compatible endpoint works too. |
 | **Self-updating** | `madz-update` runs daily: btrfs snapshot first (rollback-safe), then **Madz OS itself** (Madz apps, themes and configs straight from this repo's GitHub releases, or `main` on the rolling channel), Debian packages, Flatpaks, firmware, the Ollama engine, and every AI model. If an NVIDIA GPU is found, it installs the driver so AI runs on the GPU. Security patches also install on their own. |
 | **Madz Update** | Start menu app: what's new (release notes), one-click **Update now** with live progress, **Undo last Madz update**, auto-update on/off, Stable/Rolling channel. Desktop notifications when a new Madz OS release lands or an update finished (with "Restart now" when a kernel/driver needs it). Your edited `/etc` files are never overwritten; the new version is saved as `*.madz-new`. |
 | **Model channel** | Publish `models.json` in this repo and set `channel_url` in `/etc/madz/madz.conf`; every Madz OS machine adopts new recommended models on its next update, only if they fit its RAM. This is how the OS "upgrades itself before you ask". |
 | **"Hey Madz"** | Offline wake word (Vosk, baked into the ISO, no audio leaves the PC). Say "Hey Madz", hear the chime, then: "open firefox", "open downloads", "find file resume", "open file budget.xlsx", "create folder college", "delete file old notes" (asks first, goes to Trash), "volume up", "mute", "brightness down", "lock screen", "take a screenshot", "wifi off", or any question. Tanglish works too ("firefox open pannu", "spotify moodu"). Toggle: `madz-wake on/off`. Push-to-talk: `Meta+Shift+Space`. |
+| **Live Captions** (`Meta+Alt+C`) | Offline subtitles for anything you hear: YouTube, movies, Meet/Zoom/WhatsApp calls. Floating glass caption bar, Tamil, English and ~100 languages (faster-whisper, model sized to your RAM; nothing leaves the PC). Live translation under each line: Tamil → English, English → Tamil or any language. Caption system audio, your mic, or the whole call. Every session saved as `.txt` + `.srt` in `~/Documents/Madz Captions`. Right-click any video in Dolphin → *Madz Captions → Make subtitles*, or `madz-captions --file movie.mp4 --to ta`. |
 | **Zero-setup AI** | First time you use Madz AI, it installs the local engine if needed and downloads a free model sized to your RAM (with progress), then keeps it updated. Turn off with `auto_download = no`. |
 | **Proactive Jarvis** | At login Jarvis gives a short briefing and warns before problems: disk almost full, memory pressure, reboot needed, failed update, new models added. |
 | **2040 look** | Madz Neon colour scheme (cyan/magenta on deep space), Madz Horizon 4K wallpaper, floating dock + top bar, blur, wobbly windows, translucent Konsole with JetBrains Mono, neon zsh prompt, pulsing boot splash, branded login and installer. |
+| **Face unlock** | Start menu > Madz Face Unlock: look at the webcam for a few seconds to enroll, then log in, unlock the lock screen and approve `sudo` with a glance (press Enter with an empty password). Fully offline (OpenCV YuNet + SFace, ~39 MB). Off until you enroll, each of login / lock / sudo can be switched off, never used over SSH, and your password always still works. CLI: `madz-faceunlock status|enroll|test|remove`. Fingerprint readers work too (`madz-faceunlock finger`). |
 | **Installer** | Calamares graphical installer, btrfs by default (enables snapshots). |
 
 ## Get the ISO
@@ -43,6 +46,7 @@ madz model qwen2.5-coder:14b # switch local coding model (downloads if needed)
 madz key nvidia nvapi-XXXX   # enable NVIDIA cloud models
 jarvis                       # open the HUD
 jarvis brief                 # system briefing
+madz see "idhu enna error?"  # ask about your screen (Meta+Shift+V opens the panel)
 sudo madz-update             # update everything now
 madz-update --check          # what's waiting (no root)
 sudo madz-update --rollback  # undo the last Madz OS update
@@ -81,10 +85,27 @@ tests/                              lint + unit tests (run: ./tests/run.sh)
 .github/workflows/build-iso.yml     CI: test, build ISO, publish release
 ```
 
+## Design system: Madz Silk (2.0)
+
+One look everywhere. `usr/lib/madz/madz_style.py` holds the tokens (colours,
+type scale, radii, spacing) and the shared Qt stylesheet; every Madz app builds
+on it, so a new accent (`madz-theme blue`) or Light/Dark (`madz-appearance`)
+restyles all of them together.
+
+- Accent: Madz azure `#3D9BFF`, with violet `#8B5CF6` and orchid `#D946EF` for the brand gradient.
+- Type: Inter (UI) and JetBrains Mono (code). Radii 10 / 14 / 20 / 28 px.
+- KDE colours: `MadzSilkDark` / `MadzSilkLight` (generated by `tools/branding/make_colorschemes.py`).
+- Wallpapers: Silk Night (default), Silk Day, Aurora, Ember, Graphite, all 4K and
+  procedural (`tools/branding/make_wallpapers.py OUT 3840 2160`), plus "Madz Live",
+  slow light gliding over the silk.
+- New Madz apps: `import madz_style as S`, then `CSS = S.qss() + "..."`, `S.polish(app)`,
+  `S.shadow(card)`. Use object names `#card`, `#tile`, `#title`, `#h`, `QPushButton#primary`.
+
 ## Honest limits
 
 - The AI is as smart as the model running it. Small local models are fast and private but weaker than big cloud models; add an NVIDIA key for heavier tasks.
 - "Upgrades before you ask" means daily automatic updates of the system, apps and AI models, plus the model channel and proactive warnings. It cannot predict the future.
+- Face unlock uses a normal 2D webcam, so a good photo of you could fool it. It's convenience, not bank-vault security: keep it off for sudo if that matters to you. After a face login KWallet asks for your password once.
 - Nothing runs on your system without your OK, except safe commands in `/auto` mode and the scheduled updates.
 
 ## Roadmap
@@ -100,3 +121,11 @@ Installed machines on the **stable** channel update to the newest GitHub release
 3. Every Madz OS PC picks it up within a day (or at once via Madz Update). Machines on **rolling** get every `main` commit.
 
 Only files under `config/includes.chroot/` are updated in place, plus any packages newly added to `config/package-lists/`. Changes made in build hooks need a fresh ISO.
+
+### Signed updates
+
+Installed PCs only accept updates signed with the Madz OS release key. The workflow builds `madz-update.tar.gz` (the `config/includes.chroot` + `config/package-lists` of that commit), signs it with [minisign](https://jedisct1.github.io/minisign/) and attaches both files to the release (rolling: to the `rolling` pre-release on every `main` push). `updater.py` checks the signature against `/usr/share/madz/keys/*.pub` before touching the disk; the signed trusted comment pins repo, channel, tag and commit, so tampered, unsigned, replayed or other-channel bundles are refused.
+
+- One-time setup: the secret key goes in the repo secret `MADZ_UPDATE_SIGNING_KEY` (Settings → Secrets and variables → Actions). Without it, release builds fail on purpose and rolling bundles are skipped.
+- Rotating the key: add the new `.pub` next to the old one in `usr/share/madz/keys/`, ship one release signed with the old key, then switch the secret and drop the old `.pub`.
+- Signing locally: `ci/make_update_bundle.sh stable v1.1 ~/madz-update.key dist`.

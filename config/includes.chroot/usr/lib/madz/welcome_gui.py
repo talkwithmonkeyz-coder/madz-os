@@ -36,7 +36,7 @@ DRY = os.environ.get("MADZ_SETUP_DRY") == "1"
 HELLOS = ["Hello", "வணக்கம்", "Vanakkam", "Hola", "Bonjour", "Ciao", "Hallo", "Olá", "Namaste"]
 
 ACCENTS = [  # name used by madz-theme, colour
-    ("blue", "#368cff"), ("cyan", "#00c8ff"), ("purple", "#a06eff"), ("pink", "#ff7ad6"),
+    ("blue", "#3d9bff"), ("cyan", "#22d3ee"), ("purple", "#a06eff"), ("pink", "#ff7ad6"),
     ("red", "#ff4c4c"), ("orange", "#ff963c"), ("yellow", "#ffd246"), ("green", "#2bffa0"),
 ]
 
@@ -60,6 +60,7 @@ AVATAR_PRESETS = [  # (glyph or "" for initials, gradient top, gradient bottom)
 TOUR = [
     ("madz-spotlight", "Madz Spotlight", "Meta+Space · launch, calculate or ask AI"),
     ("madz-voice", "Madz Voice", "Meta+Shift+Space · talk in Tamil/Tanglish/English"),
+    ("madz-captions", "Madz Captions", "Meta+Alt+C · live subtitles + Tamil/English translate"),
     ("madz-terminal", "Madz AI Terminal", "Meta+Enter · type what you want, it does it"),
     ("madz-ai", "Madz AI", "Meta+J · your assistant for anything"),
     ("madz-hub", "Madz Hub", "Meta+H · weather, vitals and quick launch"),
@@ -67,7 +68,7 @@ TOUR = [
     ("madz-security", "Security Console", "describe a target, it runs the right tools"),
     ("madz-hackpad", "Madz Hackpad", "pick a tool, fill the target, one-click run"),
     ("madz-vpn", "Madz VPN", "WireGuard, OpenVPN and Tor in one click"),
-    ("madz-remote", "Madz Remote", "control this PC from your phone"),
+    ("madz-phone", "Madz Phone Link", "notifications, SMS, files and clipboard with your phone"),
     ("madz-timemachine", "Time Machine", "snapshots: undo a bad change"),
     ("madz-theme", "Madz Theme", "change accent colours instantly"),
 ]
@@ -405,15 +406,15 @@ class Setup(QtWidgets.QWidget):
         self.photo: str | None = None
         self.preset = AVATAR_PRESETS[0]
         self.look = "dark"
-        self.accent_name, self.accent = ACCENTS[1]
+        self.accent_name, self.accent = ACCENTS[0]   # Madz azure (design system default)
         self.wallpaper = "dynamic"
         self.model = "auto"
         self.nvidia_key = ""
         self.privacy = {"local_ai": True, "weather": True, "remote": remote_enabled(),
                         "updates": True, "telemetry": False}
 
-        day = f"{WALL}/3840x2160-day.png"
-        night = f"{WALL}/3840x2160-night.png"
+        day = f"{WALL}/3840x2160-day.jpg"
+        night = f"{WALL}/3840x2160-night.jpg"
         self.bg_day = QtGui.QPixmap(day) if os.path.exists(day) else QtGui.QPixmap()
         self.bg_night = QtGui.QPixmap(night) if os.path.exists(night) else QtGui.QPixmap()
         self.thumb_day = load_thumb(day, 200, 126)
@@ -704,18 +705,21 @@ class Setup(QtWidgets.QWidget):
         grid = QtWidgets.QGridLayout()
         grid.setSpacing(16)
         opts = [("dynamic", "Dynamic", "Day ↔ Night", None),
-                ("live", "Madz Live", "Animated aurora", f"{WALL}/3840x2160-night.png"),
-                ("aurora", "Aurora", "Classic Madz", f"{WALL}/3840x2160.png"),
-                ("day", "Aurora Day", "Still", f"{WALL}/3840x2160-day.png"),
-                ("night", "Aurora Night", "Still", f"{WALL}/3840x2160-night.png")]
-        # plus a few of the stock Plasma wallpapers that ship on the ISO
-        for d in sorted(glob.glob("/usr/share/wallpapers/*/contents/images")):
-            if "MadzOS" in d or len(opts) >= 6:
+                ("live", "Madz Live", "Animated silk", f"{WALL}/3840x2160-night.jpg"),
+                ("aurora", "Silk Night", "Madz default", f"{WALL}/3840x2160.jpg"),
+                ("day", "Silk Day", "Light & airy", f"{WALL}/3840x2160-day.jpg")]
+        # the rest of the Madz Silk collection first, then stock Plasma wallpapers
+        walls = sorted(glob.glob("/usr/share/wallpapers/*/contents/images"),
+                       key=lambda d: (not d.split("/")[-3].startswith("Madz"), d))
+        for d in walls:
+            if "MadzOS" in d or len(opts) >= 8:
                 continue
             imgs = sorted(glob.glob(d + "/*.png") + glob.glob(d + "/*.jpg"), key=os.path.getsize)
             if imgs:
                 nm = d.split("/")[-3]
-                opts.append(("file:" + imgs[-1], nm, "Plasma", imgs[-1]))
+                madz = nm.startswith("Madz")
+                opts.append(("file:" + imgs[-1], nm.replace("Madz", "") if madz else nm,
+                             "Madz Silk" if madz else "Plasma", imgs[-1]))
         self.wall_tiles = {}
         for i, (key, title, sub, path) in enumerate(opts):
             t = Tile()
@@ -726,8 +730,8 @@ class Setup(QtWidgets.QWidget):
                 pm = QtGui.QPixmap(232, 120)
                 pm.fill(QtCore.Qt.GlobalColor.transparent)
                 p = QtGui.QPainter(pm)
-                p.drawPixmap(0, 0, load_thumb(f"{WALL}/3840x2160-day.png", 232, 120))
-                p.drawPixmap(116, 0, load_thumb(f"{WALL}/3840x2160-night.png", 232, 120).copy(116, 0, 116, 120))
+                p.drawPixmap(0, 0, load_thumb(f"{WALL}/3840x2160-day.jpg", 232, 120))
+                p.drawPixmap(116, 0, load_thumb(f"{WALL}/3840x2160-night.jpg", 232, 120).copy(116, 0, 116, 120))
                 p.end()
             else:
                 pm = load_thumb(path, 232, 120)
@@ -961,8 +965,8 @@ def apply_wallpaper(key: str) -> None:
         run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js])
         set_conf("desktop", "wallpaper", "live")
         return
-    paths = {"aurora": f"{WALL}/3840x2160.png", "day": f"{WALL}/3840x2160-day.png",
-             "night": f"{WALL}/3840x2160-night.png"}
+    paths = {"aurora": f"{WALL}/3840x2160.jpg", "day": f"{WALL}/3840x2160-day.jpg",
+             "night": f"{WALL}/3840x2160-night.jpg"}
     if key == "dynamic":
         h = datetime.datetime.now().hour
         path = paths["day"] if 7 <= h < 19 else paths["night"]

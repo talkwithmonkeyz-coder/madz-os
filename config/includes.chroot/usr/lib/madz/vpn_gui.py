@@ -11,18 +11,18 @@ import sys
 
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-CSS = """
-* { font-family:'Inter','Noto Sans',sans-serif; }
-QWidget { background:#070b16; color:#d8f7ff; }
-QLabel#title { font-size:19px; font-weight:800; color:#00f0ff; }
-QLabel#ip { font-size:15px; font-weight:700; color:#8affe0; }
-QListWidget { background:#0d1426; border:1px solid #16304a; border-radius:10px; padding:6px; }
-QListWidget::item { padding:8px; border-radius:8px; }
-QListWidget::item:selected { background:#10243a; color:#00f0ff; }
-QPushButton { background:#10243a; border:1px solid #16304a; border-radius:10px; padding:9px 14px; font-weight:700; }
-QPushButton:hover { border:1px solid #00f0ff; }
-QPushButton#on { background:#06261f; border:1px solid #00f0ff; color:#8affe0; }
-QPushButton#off { background:#2a0f16; border:1px solid #ff6b6b; color:#ffb3b3; }
+sys.path.insert(0, "/usr/lib/madz")
+import madz_style as S  # noqa: E402  Madz Design System
+
+P = S.palette()
+CSS = S.qss() + f"""
+QWidget#window {{ background:{P['window']}; }}
+QLabel#title {{ font-size:22px; font-weight:700; }}
+QLabel#ip {{ font-size:13px; font-weight:600; color:{P['text2']}; background:{P['tile']};
+            border:1px solid {P['tile_border']}; border-radius:10px; padding:8px 12px; }}
+QListWidget {{ background:{P['tile']}; border:1px solid {P['tile_border']}; border-radius:14px; padding:6px; }}
+QPushButton#on {{ background:{P['accent']}; border:1px solid {P['accent']}; color:#FFFFFF; }}
+QPushButton#off {{ background:{S.mix(P['danger'], 0.12)}; border:1px solid {S.mix(P['danger'], 0.35)}; color:{P['danger']}; }}
 """
 
 
@@ -52,6 +52,7 @@ class VpnPanel(QtWidgets.QWidget):
         super().__init__()
         self.setWindowTitle("Madz VPN")
         self.resize(560, 520)
+        self.setObjectName("window")
         self.setStyleSheet(CSS)
         self._build()
         self.refresh()
@@ -61,22 +62,26 @@ class VpnPanel(QtWidgets.QWidget):
 
     def _build(self) -> None:
         v = QtWidgets.QVBoxLayout(self)
-        t = QtWidgets.QLabel("MADZ VPN")
+        v.setContentsMargins(24, 20, 24, 20)
+        v.setSpacing(12)
+        t = QtWidgets.QLabel("Madz VPN")
         t.setObjectName("title")
         v.addWidget(t)
         self.ip = QtWidgets.QLabel("Public IP: checking…")
         self.ip.setObjectName("ip")
         v.addWidget(self.ip)
 
-        v.addWidget(QtWidgets.QLabel("Your VPNs:"))
+        yv = QtWidgets.QLabel("YOUR VPNS")
+        yv.setObjectName("h")
+        v.addWidget(yv)
         self.list = QtWidgets.QListWidget()
         v.addWidget(self.list, 1)
 
         row = QtWidgets.QHBoxLayout()
-        self.on_b = QtWidgets.QPushButton("▲ Connect")
+        self.on_b = QtWidgets.QPushButton("Connect")
         self.on_b.setObjectName("on")
         self.on_b.clicked.connect(self.connect_sel)
-        self.off_b = QtWidgets.QPushButton("▼ Disconnect")
+        self.off_b = QtWidgets.QPushButton("Disconnect")
         self.off_b.setObjectName("off")
         self.off_b.clicked.connect(self.disconnect_sel)
         row.addWidget(self.on_b)
@@ -95,7 +100,7 @@ class VpnPanel(QtWidgets.QWidget):
         row3 = QtWidgets.QHBoxLayout()
         self.tor_b = QtWidgets.QPushButton("Start Tor")
         self.tor_b.clicked.connect(self.toggle_tor)
-        mesh_b = QtWidgets.QPushButton("🔗 Mesh (Tailscale)")
+        mesh_b = QtWidgets.QPushButton("Mesh (Tailscale)")
         mesh_b.clicked.connect(self.open_mesh)
         ref = QtWidgets.QPushButton("Refresh")
         ref.clicked.connect(self.refresh)
@@ -107,7 +112,7 @@ class VpnPanel(QtWidgets.QWidget):
         note = QtWidgets.QLabel("Tip: get a .conf/.ovpn from your VPN provider (Mullvad, Proton, your own WireGuard server). "
                                 "Tor routes traffic through the Tor network for apps that use proxychains / SOCKS 127.0.0.1:9050.")
         note.setWordWrap(True)
-        note.setStyleSheet("color:#9fc6d8;")
+        note.setObjectName("hint")
         v.addWidget(note)
 
     def refresh(self) -> None:

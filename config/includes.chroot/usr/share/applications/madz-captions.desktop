@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Captions
+GenericName=Live captions and translate
+Comment=Offline live subtitles for videos and calls, with Tamil/English translation (Meta+Alt+C)
+Exec=/usr/local/bin/madz-captions toggle
+X-KDE-Shortcuts=Meta+Alt+C
+Icon=/usr/share/madz/icons/madz-captions.svg
+Categories=Utility;Accessibility;AudioVideo;
+Keywords=captions;subtitles;cc;translate;tamil;transcribe;whisper;srt;accessibility;
+Actions=file;
+
+[Desktop Action file]
+Name=Make subtitles for a video file
+Exec=sh -c 'f=$(kdialog --getopenfilename ~ "video/* audio/*") && konsole --hold -e /usr/local/bin/madz-captions --file "$f"'

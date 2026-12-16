@@ -24,20 +24,20 @@ from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 DICT_PATH = Path("/usr/share/madz/hack-commands.json")
 DANGER = re.compile(r"\brm\s+-[a-z]*r[a-z]*f?\s+(/|~|\$HOME)(\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\{|>\s*/dev/sd|\bchmod\s+-R\s+777\s+/")
 
-CSS = """
-* { font-family: 'Inter','Noto Sans',sans-serif; }
-QWidget { background:#070b16; color:#d8f7ff; }
-QLineEdit, QListWidget, QTextEdit { background:#0d1426; border:1px solid #16304a; border-radius:10px; padding:8px; }
-QLineEdit:focus { border:1px solid #00f0ff; }
-QListWidget::item { padding:7px 6px; border-radius:8px; }
-QListWidget::item:selected { background:#10243a; color:#00f0ff; }
-QLabel#title { font-size:19px; font-weight:800; color:#00f0ff; }
-QLabel#cat { color:#ff2bd6; font-weight:700; letter-spacing:1px; }
-QTextEdit#cmd { background:#050b16; font-family:'JetBrains Mono',monospace; color:#8affe0; }
-QPushButton { background:#10243a; border:1px solid #16304a; border-radius:10px; padding:9px 14px; font-weight:700; }
-QPushButton:hover { border:1px solid #00f0ff; }
-QPushButton#run { background:#06261f; border:1px solid #00f0ff; color:#8affe0; }
-QPushButton#next { background:#120a1f; border:1px solid #3a1840; color:#ff8af0; }
+import madz_style as S  # noqa: E402  Madz Design System
+
+P = S.palette()
+CSS = S.qss() + f"""
+QWidget#window {{ background:{P['window']}; }}
+QLabel#title {{ font-size:22px; font-weight:700; }}
+QLabel#cat {{ color:{S.BRAND['violet']}; font-size:11px; font-weight:700; letter-spacing:1.2px; }}
+QLabel#badge {{ color:{P['warning']}; background:{S.mix(P['warning'], 0.12)}; border-radius:9px; padding:3px 10px;
+               font-size:11px; font-weight:600; }}
+QListWidget {{ background:{P['tile']}; border:1px solid {P['tile_border']}; border-radius:14px; padding:6px; }}
+QListWidget::item {{ padding:8px 10px; }}
+QTextEdit#cmd {{ background:{P['card_solid']}; font-family:{S.MONO}; font-size:13px; color:{P['text']}; }}
+QPushButton#run {{ background:{P['accent']}; border:1px solid {P['accent']}; color:#FFFFFF; }}
+QPushButton#next {{ border-radius:999px; padding:6px 14px; font-weight:500; }}
 """
 
 
@@ -62,6 +62,7 @@ class Hackpad(QtWidgets.QWidget):
         self.current: dict | None = None
         self.setWindowTitle("Madz Hackpad")
         self.resize(1040, 680)
+        self.setObjectName("window")
         self.setStyleSheet(CSS)
         self._build()
         if self.tasks:
@@ -69,13 +70,17 @@ class Hackpad(QtWidgets.QWidget):
 
     def _build(self) -> None:
         root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(24, 20, 24, 20)
+        root.setSpacing(14)
 
         head = QtWidgets.QHBoxLayout()
-        h = QtWidgets.QLabel("MADZ HACKPAD")
+        h = QtWidgets.QLabel("Hackpad")
         h.setObjectName("title")
         head.addWidget(h)
         head.addStretch(1)
-        head.addWidget(QtWidgets.QLabel("authorised testing only"))
+        badge = QtWidgets.QLabel("Authorised testing only")
+        badge.setObjectName("badge")
+        head.addWidget(badge)
         root.addLayout(head)
 
         # AI goal box
@@ -115,7 +120,7 @@ class Hackpad(QtWidgets.QWidget):
         self.title.setWordWrap(True)
         self.desc = QtWidgets.QLabel("")
         self.desc.setWordWrap(True)
-        self.desc.setStyleSheet("color:#9fc6d8;")
+        self.desc.setObjectName("muted")
         right.addWidget(self.cat)
         right.addWidget(self.title)
         right.addWidget(self.desc)
@@ -125,7 +130,9 @@ class Hackpad(QtWidgets.QWidget):
         self.form_box.setLayout(self.form)
         right.addWidget(self.form_box)
 
-        right.addWidget(QtWidgets.QLabel("Command:"))
+        ch = QtWidgets.QLabel("COMMAND")
+        ch.setObjectName("h")
+        right.addWidget(ch)
         self.cmd = QtWidgets.QTextEdit()
         self.cmd.setObjectName("cmd")
         self.cmd.setFixedHeight(72)
@@ -136,14 +143,16 @@ class Hackpad(QtWidgets.QWidget):
         copy_b = QtWidgets.QPushButton("Copy")
         copy_b.clicked.connect(self.copy_cmd)
         run_b = QtWidgets.QPushButton("▶ Run")
-        run_b.setObjectName("run")
+        run_b.setObjectName("primary")
         run_b.clicked.connect(self.run_cmd)
         btns.addWidget(copy_b)
         btns.addWidget(run_b)
         btns.addStretch(1)
         right.addLayout(btns)
 
-        right.addWidget(QtWidgets.QLabel("Next steps:"))
+        nh = QtWidgets.QLabel("NEXT STEPS")
+        nh.setObjectName("h")
+        right.addWidget(nh)
         self.next_box = QtWidgets.QHBoxLayout()
         nb = QtWidgets.QWidget()
         nb.setLayout(self.next_box)
@@ -170,11 +179,14 @@ class Hackpad(QtWidgets.QWidget):
             if t["cat"] != last_cat:
                 sep = QtWidgets.QListWidgetItem(t["cat"])
                 sep.setFlags(QtCore.Qt.ItemFlag.NoItemFlags)
-                sep.setForeground(QtGui.QColor("#ff2bd6"))
+                sep.setForeground(QtGui.QColor(P["text3"]))
+                f = sep.font(); f.setBold(True); f.setPixelSize(11); f.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, 1.0)
+                sep.setFont(f)
+                sep.setText(sep.text().upper())
                 self.list.addItem(sep)
                 self._rows.append({})
                 last_cat = t["cat"]
-            mark = "" if have(t["tool"]) else "  (install needed)"
+            mark = "" if have(t["tool"]) else "   ·  install"
             it = QtWidgets.QListWidgetItem("   " + t["title"] + mark)
             self.list.addItem(it)
             self._rows.append(t)

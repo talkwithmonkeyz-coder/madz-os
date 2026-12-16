@@ -61,7 +61,7 @@ for _ in $(seq 1 20); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null && 
 
 step "AI models"
 mapfile -t installed < <(ollama list 2>/dev/null | awk 'NR>1{print $1}')
-wanted=("$(conf chat_model)" "$(conf code_model)" "$(conf fast_model)")
+wanted=("$(conf chat_model)" "$(conf code_model)" "$(conf fast_model)" "$(conf vision_model)")
 channel=$(conf channel_url)
 if [ -n "$channel" ]; then
   ram_gb=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 / 1024 ))

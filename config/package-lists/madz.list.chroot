@@ -53,6 +53,17 @@ live-tools
 python3
 python3-pyqt6
 python3-psutil
+# signed self-updates (madz-update checks minisign signatures)
+python3-cryptography
+minisign
+# Spotlight 2.0 smart index: OCR for photos (English + Tamil), PDF text, fast vectors
+tesseract-ocr
+tesseract-ocr-eng
+tesseract-ocr-tam
+poppler-utils
+python3-numpy
+# Madz Vision: screenshot resize + exact on-screen text (English + Tamil)
+python3-pil
 espeak-ng
 libnotify-bin
 kdialog
@@ -132,6 +143,10 @@ openvpn
 network-manager-openvpn
 network-manager-openconnect
 plasma-nm
+
+# ---- Control Center + desktop widgets (Now Playing, KWin blur-behind) ----
+playerctl
+x11-utils
 
 # ---- Mobile control + phone link ----
 qrencode
@@ -236,11 +251,17 @@ nbtscan
 alsa-utils
 # "Hey Madz" wake word: parec mic capture + wake chime
 pulseaudio-utils
+# Madz Live Captions: decode any video/audio for .srt subtitles; Tamil + Indic fonts for captions
+ffmpeg
+fonts-noto-core
 sound-theme-freedesktop
-# Gaming (8): GameMode + MangoHud overlay (Steam/Proton/Lutris via Flathub on first boot)
+# Gaming (8): GameMode + MangoHud overlay (gamescope is not in trixie: Steam flatpak gets it as a Flathub VulkanLayer); Steam/Proton/Heroic/Lutris via Flathub on first boot.
+# One-click Gaming Mode = madz-game (Meta+G). steam-devices = controller/VR udev rules (contrib).
 gamemode
 mangohud
-# Fingerprint login/sudo (11); face-unlock (Howdy) set up on demand via madz-faceunlock
+steam-devices
+# Fingerprint login/sudo (11). Face unlock: OpenCV YuNet+SFace via pam_exec (hook 0180, madz-faceunlock)
+python3-opencv
 fprintd
 libpam-fprintd
 # BTRFS Time Machine: snapper (above) + madz-timemachine handle snapshots/rollback.

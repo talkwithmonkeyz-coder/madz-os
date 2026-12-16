@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Service
+MimeType=video/*;audio/*;
+Actions=madzSubs;madzSubsTa;madzSubsEn;
+X-KDE-Submenu=Madz Captions
+Icon=/usr/share/madz/icons/madz-captions.svg
+
+[Desktop Action madzSubs]
+Name=Make subtitles (.srt)
+Icon=/usr/share/madz/icons/madz-captions.svg
+Exec=konsole --hold -e /usr/local/bin/madz-captions --file %f
+
+[Desktop Action madzSubsEn]
+Name=Make subtitles + English translation
+Icon=/usr/share/madz/icons/madz-captions.svg
+Exec=konsole --hold -e /usr/local/bin/madz-captions --file %f --to en
+
+[Desktop Action madzSubsTa]
+Name=Make subtitles + Tamil translation
+Icon=/usr/share/madz/icons/madz-captions.svg
+Exec=konsole --hold -e /usr/local/bin/madz-captions --file %f --to ta

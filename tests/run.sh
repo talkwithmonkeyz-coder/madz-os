@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -115,13 +115,118 @@ assert "Exec=/usr/local/bin/madz-welcome" in auto
 assert "madz-welcome --force" in open(R + "/usr/share/applications/madz-setup.desktop").read()
 print("madz setup ok")
 PY
+echo "== madz phone link wiring"
+grep -q '^kdeconnect$' config/package-lists/madz.list.chroot
+grep -q '^qrencode$' config/package-lists/madz.list.chroot
+grep -q 'port 1714:1764 proto tcp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q 'port 1714:1764 proto udp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q 'port 7420 proto tcp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q '"applications:madz-phone.desktop"' $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+test -x $R/usr/local/bin/madz-phone
+echo "phone link ok"
+echo "== control center + desktop widgets wiring"
+python3 - "$R" <<'PY'
+import configparser, os, re, sys
+R = sys.argv[1]
+for b in ("madz-control", "madz-widgets"):
+    assert os.access(f"{R}/usr/local/bin/{b}", os.X_OK), b + " not executable"
+for lib in ("control_gui", "widgets_gui", "madz_controls", "madz_ui"):
+    assert os.path.exists(f"{R}/usr/lib/madz/{lib}.py"), lib
+def entry(path):
+    cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+    cp.read(path); return cp["Desktop Entry"]
+assert entry(f"{R}/usr/share/applications/madz-control.desktop")["Exec"] == "/usr/local/bin/madz-control"
+assert os.path.exists(f"{R}/usr/share/icons/hicolor/scalable/apps/madz-control-symbolic.svg")
+assert "--toggle" in entry(f"{R}/usr/share/applications/madz-widgets.desktop")["Exec"]
+assert entry(f"{R}/etc/xdg/autostart/madz-widgets.desktop")["Exec"] == "/usr/local/bin/madz-widgets"
+assert entry(f"{R}/etc/xdg/autostart/madz-control.desktop")["Exec"] == "/usr/local/bin/madz-control --daemon"
+js = open(f"{R}/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js").read()
+tray, icon, clock = (js.index(s) for s in ('"org.kde.plasma.systemtray"', '"org.kde.plasma.icon"', '"org.kde.plasma.digitalclock"'))
+assert tray < icon < clock, "Control Center icon must sit between the tray and the clock"
+assert "file:///usr/share/applications/madz-control.desktop" in js
+assert re.search(r"\[services\]\[madz-control\.desktop\]\n_launch=Meta\+A", open(f"{R}/etc/xdg/kglobalshortcutsrc").read())
+rules = configparser.ConfigParser(interpolation=None); rules.read(f"{R}/etc/xdg/kwinrulesrc")
+names = rules["General"]["rules"].split(",")
+assert int(rules["General"]["count"]) == len(names) and all(n in rules for n in names), "kwinrulesrc General out of sync"
+assert rules["madz-widgets"]["skiptaskbar"] == "true" and rules["madz-widgets"]["below"] == "true"
+assert 'setWindowTitle(f"Madz Widget - ' in open(f"{R}/usr/lib/madz/widgets_gui.py").read(), "kwin rule title match"
+assert 'setWindowTitle("Madz Control Center")' in open(f"{R}/usr/lib/madz/control_gui.py").read(), "kwin rule title match"
+pk = open("config/package-lists/madz.list.chroot").read().split()
+for pkg in ("playerctl", "x11-utils", "brightnessctl", "wireplumber", "bluez", "python3-pyqt6"):
+    assert pkg in pk, "missing package " + pkg
+print("control center + widgets ok")
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
-  $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
-  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-faceunlock $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
+  ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
+  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
+python3 tests/test_gaming.py
+python3 tests/test_index.py
+python3 tests/test_captions.py
+echo "== madz captions wiring"
+grep -q '^Exec=/usr/local/bin/madz-captions' $R/usr/share/applications/madz-captions.desktop
+grep -q 'madz-captions.desktop' $R/etc/xdg/kglobalshortcutsrc
+grep -q '^\[captions\]' $R/etc/madz/madz.conf
+python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/madz/icons/madz-captions.svg')"
+echo "captions wiring ok"
+python3 tests/test_vision.py
+python3 tests/test_face.py
+python3 tests/test_controls.py
+echo "== Madz Design System 2.0 (Silk) wiring"
+python3 - "$R" <<'PY'
+import glob, os, re, sys
+R = sys.argv[1]
+sys.path.insert(0, R + "/usr/lib/madz")
+import madz_style as S
+for look in ("dark", "light"):
+    q = S.qss(look)
+    assert q.count("{") == q.count("}"), f"unbalanced braces in {look} qss"
+    assert "QPushButton#primary" in q and "#card" in q
+for scheme in ("MadzSilkDark", "MadzSilkLight"):
+    f = f"{R}/usr/share/color-schemes/{scheme}.colors"
+    txt = open(f).read()
+    for grp in ("Colors:Window", "Colors:View", "Colors:Button", "Colors:Selection", "Colors:Header"):
+        assert f"[{grp}]" in txt, f"{scheme} missing {grp}"
+kg = open(f"{R}/etc/xdg/kdeglobals").read()
+assert "ColorScheme=MadzSilkDark" in kg and "[Colors:Window]" in kg, "kdeglobals not on Madz Silk"
+# every Madz app uses the shared stylesheet
+for app in ("hub_gui", "spotlight_gui", "jarvis_gui", "hackpad_gui", "vpn_gui", "update_gui"):
+    assert "madz_style" in open(f"{R}/usr/lib/madz/{app}.py").read(), f"{app} not on design system"
+# wallpapers referenced anywhere must exist
+refs = set()
+for f in glob.glob(f"{R}/usr/lib/madz/*.py") + glob.glob(f"{R}/usr/local/bin/*") + glob.glob(f"{R}/usr/share/plasma/**/*.js", recursive=True) + glob.glob(f"{R}/usr/share/plasma/**/*.qml", recursive=True):
+    try:
+        txt = open(f, errors="ignore").read()
+    except IsADirectoryError:
+        continue
+    refs |= set(re.findall(r"(?:/usr/share/wallpapers/MadzOS/contents/images|\{WALL\}|\$IMG)/(3840x2160[\w-]*\.\w+)", txt))
+for r in refs:
+    assert os.path.exists(f"{R}/usr/share/wallpapers/MadzOS/contents/images/{r}"), "missing wallpaper " + r
+for w in ("MadzOS", "MadzAurora", "MadzEmber", "MadzGraphite"):
+    assert glob.glob(f"{R}/usr/share/wallpapers/{w}/contents/images/*.jpg"), w
+print("design system ok:", len(refs), "wallpaper refs")
+PY
+echo "== global shortcuts reach KDE"
+# kglobalaccel only binds a launcher key when the .desktop file itself has X-KDE-Shortcuts;
+# the /etc/xdg/kglobalshortcutsrc entry alone is ignored on a fresh account.
+python3 - "$R" <<'PY'
+import re, sys
+R = sys.argv[1]
+txt = open(f"{R}/etc/xdg/kglobalshortcutsrc").read()
+bad = []
+for desk, key in re.findall(r"\[services\]\[([\w.-]+\.desktop)\]\n_launch=([^\n]+)", txt):
+    try:
+        d = open(f"{R}/usr/share/applications/{desk}").read()
+    except FileNotFoundError:
+        continue  # system app shipped by Debian
+    if f"X-KDE-Shortcuts={key}" not in d:
+        bad.append(f"{desk} ({key})")
+assert not bad, "missing X-KDE-Shortcuts: " + ", ".join(bad)
+print("shortcuts ok")
+PY
 echo "== polkit policy valid"
-python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy')"
+python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy'); X.parse('$R/usr/share/polkit-1/actions/org.madz.face.policy')"
 echo "ALL GOOD"

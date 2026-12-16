@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Gaming
+GenericName=Gaming Mode
+Comment=One-click Gaming Mode: performance CPU, no notifications, FPS overlay, Steam/Proton
+Exec=/usr/local/bin/madz-game
+Icon=/usr/share/madz/icons/madz-gaming.svg
+Categories=Game;Utility;
+Keywords=game;gaming;mode;steam;proton;fps;mangohud;gamemode;performance;
+Actions=toggle;on;off;
+
+[Desktop Action toggle]
+Name=Toggle Gaming Mode
+Exec=/usr/local/bin/madz-game toggle
+
+[Desktop Action on]
+Name=Gaming Mode On
+Exec=/usr/local/bin/madz-game on
+
+[Desktop Action off]
+Name=Gaming Mode Off
+Exec=/usr/local/bin/madz-game off

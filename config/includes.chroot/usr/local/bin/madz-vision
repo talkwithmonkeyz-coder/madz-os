@@ -1,63 +1,78 @@
 #!/usr/bin/python3
-"""madz-vision ["question"] - Madz AI looks at your screen and answers.
+"""madz-vision - ask Madz AI about anything on your screen.
 
-Takes a screenshot, sends it to a local vision model via Ollama, and prints
-(and speaks) what it sees. Needs a vision model (pulled on first boot).
+  madz-vision                      open the Madz Vision panel on a full-screen capture (Meta+Shift+V)
+  madz-vision --region             pick a region first (Meta+Alt+V)
+  madz-vision --window             capture the active window
+  madz-vision "idhu enna error?"   panel, asking this straight away
+  madz-vision --text ["question"]  answer in the terminal (no panel); also used by voice
+  madz-vision --file PIC ["q"]     ask about an existing image instead of the screen
+  madz-vision --ocr [--file PIC]   just print the text on screen (Tesseract)
+
+Runs on the local vision model (Ollama, picked for your RAM, downloaded on first use).
+Screenshots stay in RAM and are deleted after; cloud only with vision_cloud = yes.
 """
-import base64
-import configparser
-import json
 import os
+import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
+from pathlib import Path
 
-CONF = "/etc/madz/madz.conf"
-
-
-def cfg(key, default):
-    c = configparser.ConfigParser()
-    try:
-        c.read(CONF)
-        return c.get("ai", key, fallback=default)
-    except Exception:
-        return default
+sys.path.insert(0, "/usr/lib/madz")
+import madz_ai as ai  # noqa: E402
+import vision  # noqa: E402
 
 
-def shot():
-    p = os.path.join(tempfile.gettempdir(), "madz-vision.png")
-    for cmd in (["spectacle", "-b", "-n", "-f", "-o", p], ["grim", p],
-                ["import", "-window", "root", p]):
-        try:
-            if subprocess.run(cmd, timeout=20).returncode == 0 and os.path.exists(p):
-                return p
-        except Exception:
-            continue
-    return None
-
-
-def main():
-    q = " ".join(sys.argv[1:]) or "Describe what is on this screen. Be concise."
-    img = shot()
-    if not img:
-        print("Could not capture the screen.")
-        return 1
-    url = cfg("ollama_url", "http://127.0.0.1:11434").rstrip("/") + "/api/generate"
-    model = cfg("vision_model", "moondream")
-    data = base64.b64encode(open(img, "rb").read()).decode()
-    payload = {"model": model, "prompt": q, "images": [data], "stream": False}
-    try:
-        req = urllib.request.Request(url, data=json.dumps(payload).encode(),
-                                     headers={"Content-Type": "application/json"})
-        out = json.loads(urllib.request.urlopen(req, timeout=120).read()).get("response", "").strip()
-    except Exception as e:
-        print(f"Vision model not ready ({e}). It installs on first boot (needs internet).")
+def main(argv: list[str]) -> int:
+    if argv and argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
         return 0
-    print(out)
-    subprocess.run(["madz-say", out], stderr=subprocess.DEVNULL)
-    return 0
+    flags = {a for a in argv if a.startswith("--")}
+    args = [a for a in argv if not a.startswith("--")]
+    shot = None
+    if "--file" in flags:
+        if not args:
+            print("usage: madz-vision --file PICTURE [question]")
+            return 2
+        shot = Path(args.pop(0)).expanduser()
+        if not shot.is_file():
+            print(f"no such file: {shot}")
+            return 2
+    mode = "region" if "--region" in flags else "window" if "--window" in flags else "full"
+    question = " ".join(args)
+    has_gui = bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+    text_mode = bool({"--text", "--say"} & flags) or "--ocr" in flags or not has_gui
+
+    if not text_mode:
+        try:
+            import vision_gui
+        except ImportError as e:  # PyQt6 missing: fall back to the terminal
+            print(f"(panel unavailable: {e}; answering here)")
+        else:
+            return vision_gui.run(mode, question, shot, auto_ask=True)
+
+    path = shot or vision.capture(mode)
+    if not path:
+        print("Could not capture the screen (needs a desktop session; or use --file PICTURE).")
+        return 1
+    try:
+        if "--ocr" in flags:
+            text = vision.ocr(path)
+            print(text or "(no text found, or tesseract is not installed)")
+            return 0 if text else 1
+        try:
+            answer = vision.ask(question, path)
+        except ai.AIError as e:
+            print(str(e))
+            return 1
+        print(answer)
+        if "--say" in flags and shutil.which("madz-say"):
+            subprocess.run(["madz-say", vision.CMD_RE.sub("", answer)[:600]], stderr=subprocess.DEVNULL)
+        return 0
+    finally:
+        if shot is None:
+            vision.cleanup()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

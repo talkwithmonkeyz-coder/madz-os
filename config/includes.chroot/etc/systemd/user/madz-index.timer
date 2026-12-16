@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the Madz Smart Index fresh (incremental, low priority)
+
+[Timer]
+OnStartupSec=4min
+OnUnitInactiveSec=20min
+RandomizedDelaySec=60
+Persistent=false
+
+[Install]
+WantedBy=timers.target

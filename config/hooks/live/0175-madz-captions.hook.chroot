@@ -1,0 +1,20 @@
+#!/bin/sh
+# Madz Live Captions: bake the offline speech-to-text engine (faster-whisper,
+# CPU int8) plus the multilingual "base" model (~145 MB, Tamil + 98 more
+# languages) into the ISO, so captions work offline from the first boot.
+# Bigger models (small/medium, better Tamil) download on first use if RAM allows.
+set -u
+# Own folder (not site-packages): pip can't upgrade Debian's python3-typing-extensions
+# in place, and this keeps the speech stack from shadowing system Python packages.
+L=/usr/local/lib/madz/pylib
+pip3 install --break-system-packages --no-cache-dir -q --target "$L" faster-whisper || echo "W: faster-whisper pip install failed"
+export PYTHONPATH="$L"
+D=/usr/local/lib/madz/whisper
+mkdir -p "$D"
+if [ ! -f "$D/base/model.bin" ]; then
+  python3 -c "from faster_whisper import download_model; download_model('base', output_dir='$D/base')" \
+    || echo "W: whisper base model download failed (madz-firstboot retries)"
+fi
+rm -rf /root/.cache/huggingface
+python3 -c "import faster_whisper" && [ -f "$D/base/model.bin" ] && echo "Madz captions: offline speech model ready ($(du -sh "$D" | cut -f1))"
+exit 0

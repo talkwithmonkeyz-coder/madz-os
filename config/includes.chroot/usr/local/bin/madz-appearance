@@ -20,10 +20,10 @@ from pathlib import Path
 CONF = Path.home() / ".config" / "madz" / "madz.conf"
 
 LOOKS = {
-    "dark": {"colors": "WhiteSurDark", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
+    "dark": {"colors": "MadzSilkDark", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
              "widget": "kvantum-dark", "deco": "__aurorae__svg__WhiteSur-dark",
              "gtk_scheme": "prefer-dark", "gtk_dark": "1"},
-    "light": {"colors": "WhiteSur", "plasma": "WhiteSur", "kvantum": "WhiteSur",
+    "light": {"colors": "MadzSilkLight", "plasma": "WhiteSur", "kvantum": "WhiteSur",
               "widget": "kvantum", "deco": "__aurorae__svg__WhiteSur",
               "gtk_scheme": "default", "gtk_dark": "0"},
 }

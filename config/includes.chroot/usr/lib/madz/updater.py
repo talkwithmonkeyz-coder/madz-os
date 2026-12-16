@@ -18,9 +18,18 @@ Channels (madz.conf [update] channel):
 Config files under /etc are treated like dpkg conffiles: if you changed one, it
 is left alone and the new version is saved next to it as <file>.madz-new.
 Every apply saves a rollback archive first.
+
+Every update must be signed. The release workflow publishes madz-update.tar.gz
+plus a minisign signature (madz-update.tar.gz.minisig) on each release (and on
+the "rolling" pre-release for the rolling channel). The signature is checked
+against the public keys in /usr/share/madz/keys/*.pub; its signed trusted
+comment says which repo, channel, tag and commit the bundle is, so an old or
+wrong bundle can't be passed off as a new one. Anything unsigned, signed by an
+unknown key, or tampered with is refused and nothing on disk changes.
 """
 from __future__ import annotations
 
+import base64
 import configparser
 import hashlib
 import io
@@ -45,7 +54,9 @@ ROLLBACK = STATE / "rollback"
 BUILD_INFO = ROOT / "usr/share/madz/build-info.json"  # written at ISO build time
 RELEASE_FILE = ROOT / "etc/madz-release"
 API = os.environ.get("MADZ_UPDATE_API", "https://api.github.com")
-CODELOAD = os.environ.get("MADZ_UPDATE_CODELOAD", "https://codeload.github.com")
+KEYS = ROOT / "usr/share/madz/keys"      # trusted minisign public keys (*.pub)
+BUNDLE = "madz-update.tar.gz"             # release asset, signed as BUNDLE + ".minisig"
+ROLLING_TAG = "rolling"                   # pre-release the CI refreshes on every main commit
 DEFAULT_REPO = "talkwithmonkeyz-coder/madz-os"
 UA = {"User-Agent": "madz-update", "Accept": "application/vnd.github+json"}
 INCLUDES = "config/includes.chroot/"
@@ -145,21 +156,130 @@ def _get(url: str, timeout: int = 20) -> bytes:
         return r.read()
 
 
+class SignatureError(RuntimeError):
+    """The update is unsigned, signed by an unknown key, or was tampered with."""
+
+
+def _b64(line: str) -> bytes:
+    try:
+        return base64.b64decode(line.strip(), validate=True)
+    except Exception:
+        raise SignatureError("malformed minisign data") from None
+
+
+def trusted_keys() -> dict:
+    """{key_id: raw 32-byte Ed25519 public key} from KEYS/*.pub (minisign format)."""
+    keys = {}
+    for f in sorted(KEYS.glob("*.pub")) if KEYS.is_dir() else []:
+        for ln in f.read_text().splitlines():
+            if not ln.strip() or ln.startswith("untrusted comment:"):
+                continue
+            raw = _b64(ln)
+            if len(raw) == 42 and raw[:2] == b"Ed":
+                keys[raw[2:10]] = raw[10:]
+    return keys
+
+
+def parse_sig(sig: str) -> dict:
+    lines = [ln for ln in sig.splitlines() if ln.strip()]
+    if len(lines) != 4 or not lines[0].startswith("untrusted comment:") \
+            or not lines[2].startswith("trusted comment: "):
+        raise SignatureError("not a minisign signature")
+    raw, glob = _b64(lines[1]), _b64(lines[3])
+    if len(raw) != 74 or raw[:2] not in (b"ED", b"Ed") or len(glob) != 64:
+        raise SignatureError("unsupported minisign signature")
+    return {"alg": raw[:2], "key_id": raw[2:10], "sig": raw[10:], "global": glob,
+            "comment": lines[2][len("trusted comment: "):]}
+
+
+def _ed25519_ok(pk: bytes, sig: bytes, msg: bytes) -> bool:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    try:
+        Ed25519PublicKey.from_public_bytes(pk).verify(sig, msg)
+        return True
+    except InvalidSignature:
+        return False
+
+
+def _minisign_cli_ok(pk_id: bytes, pk: bytes, data: bytes, sig: str) -> bool:
+    exe = shutil.which("minisign")
+    if not exe:
+        raise SignatureError("cannot check signatures: install python3-cryptography or minisign")
+    with tempfile.TemporaryDirectory() as td:
+        f, s = Path(td, "bundle"), Path(td, "bundle.minisig")
+        f.write_bytes(data)
+        s.write_text(sig)
+        pub = base64.b64encode(b"Ed" + pk_id + pk).decode()
+        r = subprocess.run([exe, "-V", "-q", "-P", pub, "-m", str(f), "-x", str(s)],
+                           capture_output=True, text=True)
+        return r.returncode == 0
+
+
+def verify(sig: str, data: bytes | None = None) -> dict:
+    """Check a minisign signature against the trusted keys. Returns the signed
+    trusted comment as a dict (key=value words). With data=None only the trusted
+    comment is checked (cheap, used by `check`); apply always passes the data."""
+    p = parse_sig(sig)
+    keys = trusted_keys()
+    if not keys:
+        raise SignatureError(f"no trusted update keys in {KEYS}")
+    pk = keys.get(p["key_id"])
+    if pk is None:
+        raise SignatureError("signed by an unknown key " + p["key_id"][::-1].hex().upper())
+    try:
+        import cryptography  # noqa: F401
+        have_crypto = True
+    except ImportError:
+        have_crypto = False
+    if have_crypto:
+        if not _ed25519_ok(pk, p["global"], p["sig"] + p["comment"].encode()):
+            raise SignatureError("trusted comment signature is invalid")
+        if data is not None:
+            msg = hashlib.blake2b(data, digest_size=64).digest() if p["alg"] == b"ED" else data
+            if not _ed25519_ok(pk, p["sig"], msg):
+                raise SignatureError("bundle signature is invalid (download corrupted or tampered)")
+    elif data is not None:
+        if not _minisign_cli_ok(p["key_id"], pk, data, sig):
+            raise SignatureError("bundle signature is invalid (download corrupted or tampered)")
+    else:
+        raise SignatureError("cannot check signatures: install python3-cryptography")
+    info = dict(w.split("=", 1) for w in p["comment"].split() if "=" in w)
+    if not p["comment"].startswith("madz-update "):
+        raise SignatureError("signature is not for a Madz update bundle")
+    return info
+
+
+def _release(repo: str, channel: str) -> dict:
+    path = f"releases/tags/{ROLLING_TAG}" if channel == "rolling" else "releases/latest"
+    return json.loads(_get(f"{API}/repos/{repo}/{path}"))
+
+
 def latest(cfg: dict | None = None) -> dict:
-    """Ask GitHub what the newest Madz OS is on this machine's channel."""
+    """Ask GitHub what the newest signed Madz OS is on this machine's channel."""
     cfg = cfg or settings()
-    repo = cfg["repo"]
-    if cfg["channel"] == "rolling":
-        c = json.loads(_get(f"{API}/repos/{repo}/commits/main"))
-        msg = (c.get("commit", {}).get("message") or "").strip()
-        return {"channel": "rolling", "ref": c["sha"], "commit": c["sha"],
-                "version": installed()["version"], "title": msg.splitlines()[0] if msg else "",
-                "notes": msg, "url": c.get("html_url", "")}
-    r = json.loads(_get(f"{API}/repos/{repo}/releases/latest"))
+    repo, channel = cfg["repo"], cfg["channel"]
+    r = _release(repo, channel)
+    assets = {a.get("name"): a.get("browser_download_url") for a in r.get("assets", [])}
     tag = r["tag_name"]
-    return {"channel": "stable", "ref": tag, "commit": "", "version": tag.lstrip("vV"),
-            "title": r.get("name") or tag, "notes": (r.get("body") or "").strip(),
-            "url": r.get("html_url", "")}
+    if BUNDLE not in assets or BUNDLE + ".minisig" not in assets:
+        raise SignatureError(f"{tag} has no signed update bundle; refusing unsigned updates")
+    sig = _get(assets[BUNDLE + ".minisig"]).decode()
+    info = verify(sig)
+    if info.get("repo") != repo or info.get("channel") != channel:
+        raise SignatureError(f"{tag}: signed for {info.get('repo')} {info.get('channel')}, not {repo} {channel}")
+    if channel == "stable" and info.get("ref") != tag:
+        raise SignatureError(f"{tag}: signature is for {info.get('ref')}")
+    notes = (r.get("body") or "").strip()
+    commit = info.get("commit", "")
+    if channel == "rolling":
+        title = notes.splitlines()[0].lstrip("# ").strip() if notes else commit[:7]
+        return {"channel": "rolling", "ref": commit, "commit": commit, "version": installed()["version"],
+                "title": title, "notes": notes, "url": r.get("html_url", ""),
+                "bundle": assets[BUNDLE], "sig": sig}
+    return {"channel": "stable", "ref": tag, "commit": commit, "version": info.get("version") or tag.lstrip("vV"),
+            "title": r.get("name") or tag, "notes": notes, "url": r.get("html_url", ""),
+            "bundle": assets[BUNDLE], "sig": sig}
 
 
 def madz_available(cur: dict, new: dict) -> bool:
@@ -220,9 +340,14 @@ def _safe(rel: str) -> bool:
             and not any(rel == n or rel.startswith(n + "/") for n in NEVER))
 
 
-def fetch(ref: str, repo: str) -> tuple[dict, list[str]]:
-    """Download the repo at ref. Returns ({rel_path: (bytes, mode, linktarget)}, packages)."""
-    data = _get(f"{CODELOAD}/{repo}/tar.gz/{ref}", timeout=180)
+def fetch(target: dict) -> tuple[dict, list[str]]:
+    """Download the signed bundle for target and verify it before reading a byte of it.
+    Returns ({rel_path: (bytes, mode, linktarget)}, packages)."""
+    data = _get(target["bundle"], timeout=180)
+    info = verify(target["sig"], data)
+    if info.get("commit") != target["commit"] or \
+            (target["channel"] == "stable" and info.get("ref") != target["ref"]):
+        raise SignatureError("signed bundle does not match the release it came from")
     files: dict = {}
     pkgs: list[str] = []
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
@@ -366,14 +491,26 @@ def _post_install(touched: list[str], pkgs: list[str], log) -> list[str]:
 def apply(ref: str | None = None, log=print) -> dict:
     cfg = settings()
     cur = installed()
-    target = latest(cfg) if ref is None else {"ref": ref, "commit": ref if re.fullmatch(r"[0-9a-f]{40}", ref) else "",
-                                               "version": ref.lstrip("vV") if ref[:1] in "vV" else cur["version"],
-                                               "channel": cfg["channel"], "title": ref}
+    if ref is None:
+        target = latest(cfg)
+    else:  # a specific release tag, still only from its signed bundle
+        r = json.loads(_get(f"{API}/repos/{cfg['repo']}/releases/tags/{ref}"))
+        assets = {a.get("name"): a.get("browser_download_url") for a in r.get("assets", [])}
+        if BUNDLE not in assets or BUNDLE + ".minisig" not in assets:
+            raise SignatureError(f"{ref} has no signed update bundle; refusing unsigned updates")
+        sig = _get(assets[BUNDLE + ".minisig"]).decode()
+        info = verify(sig)
+        if info.get("repo") != cfg["repo"] or info.get("ref") != ref:
+            raise SignatureError(f"{ref}: signature is for {info.get('repo')} {info.get('ref')}")
+        target = {"ref": ref, "commit": info.get("commit", ""), "channel": info.get("channel", ""),
+                  "version": info.get("version") or cur["version"], "title": ref,
+                  "bundle": assets[BUNDLE], "sig": sig}
     if ref is None and not madz_available(cur, target):
         log(f"Madz OS {cur['version']} is up to date.")
         return {"changed": False, "from": cur["version"], "to": cur["version"]}
     log(f"Downloading Madz OS {target['title'] or target['ref']} ...")
-    files, pkgs = fetch(target["ref"], cfg["repo"])
+    files, pkgs = fetch(target)
+    log("  signature OK (Madz OS release key)")
     act = plan(files)
     log(f"  {len(act['write'])} files to update, {len(act['same'])} unchanged, "
         f"{len(act['keep'])} kept (your edits), {len(act['remove'])} retired")

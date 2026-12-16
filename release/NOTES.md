@@ -12,6 +12,7 @@ The ISO is about @SIZE@, and GitHub allows at most 2 GB per file, so it comes in
 | `SHA256SUMS` | Checksums of the full ISO and of each part |
 | `join-iso.sh` | Joins the parts on Linux / macOS |
 | `join-iso.bat` | Joins the parts on Windows |
+| `madz-update.tar.gz` + `.minisig` | Signed update for Madz OS PCs already installed (Madz Update downloads this, you don't need it) |
 
 Full ISO SHA256: `@SHA@`
 

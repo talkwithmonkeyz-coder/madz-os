@@ -1,0 +1,8 @@
+// Madz Gaming Mode: let the person at the machine switch CPU governor / GPU
+// clocks through GameMode's helpers without a password prompt mid-game.
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("com.feralinteractive.GameMode.") === 0 &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

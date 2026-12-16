@@ -4,6 +4,7 @@ Name=Madz Hub
 GenericName=Dashboard
 Comment=Glanceable clock, weather, system vitals and AI tips (Meta+H)
 Exec=/usr/local/bin/madz-hub
+X-KDE-Shortcuts=Meta+H
 Icon=/usr/share/madz/icons/madz-hub.svg
 Categories=Utility;System;
 Keywords=hub;dashboard;glance;stats;weather;

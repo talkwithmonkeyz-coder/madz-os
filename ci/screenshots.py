@@ -84,6 +84,16 @@ try:
     time.sleep(118 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
+    shot("20-desktop-widgets")      # macOS-style desktop widgets (autostart)
+    key("meta_l-a", 5)              # Control Center via its shortcut (Meta+A)
+    shot("21-control-center")
+    key("esc", 2)
+    key("alt-spc", 3)               # ...and via the command the top-bar icon runs
+    type_text("madz-control")
+    time.sleep(3)
+    key("ret", 6)
+    shot("22-control-center-krunner")
+    key("esc", 2)
     key("meta_l-l", 8)              # Lock screen (Madz Glass / Breeze greeter)
     shot("14-lock-screen")
     type_text("live")               # live user's password -> UI wakes, wallpaper blurs
@@ -102,7 +112,7 @@ try:
     key("ctrl-q", 3)
     run_app("LibreOffice Writer", "08-office", 25)
     run_app("KCalc", "09-calculator", 8)
-    run_app("Discover", "10-app-store", 20)
+    run_app("Madz Store", "10-app-store", 20)   # Discover is rebranded; "Discover" also matches netdiscover
     key("meta_l", 4)                # Start menu search for the security toolkit
     type_text("security")
     time.sleep(3)
@@ -123,6 +133,37 @@ try:
     key("meta_l-ret", 12)           # madz AI terminal
     shot("05-madz-ai-terminal")
     key("ctrl-q", 3)
+    # ---- feature tour (every Madz app from the open PRs) ----
+    def cmd(command: str, name: str, wait: float = 12, close: str = "esc") -> None:
+        """Run a command through KRunner, screenshot, then close the window."""
+        key("alt-spc", 3)
+        type_text(command)
+        time.sleep(3)
+        key("ret", wait)
+        shot(name)
+        if close:
+            key(close, 3)
+
+    key("meta_l-spc", 5)            # Spotlight 2.0
+    type_text("12*7")
+    time.sleep(3)
+    shot("30-spotlight-math")
+    key("ctrl-a", 1)
+    type_text("downloads")
+    time.sleep(4)
+    shot("31-spotlight-files")
+    key("esc", 2)
+    cmd("madz-hub", "32-hub", 12)
+    cmd("madz-update-center", "33-madz-update", 15)
+    cmd("madz-captions toggle", "34-live-captions", 15, close="")
+    cmd("madz-captions toggle", "34b-captions-off", 5, close="")
+    cmd("madz-vision", "35-madz-vision", 15)
+    cmd("madz-phone", "36-phone-link", 15)
+    cmd("madz-game on", "37-gaming-on", 10, close="")
+    cmd("madz-game off", "37b-gaming-off", 8, close="")
+    cmd("madz-faceunlock", "38-face-unlock", 15)
+    cmd("madz-widgets --toggle", "39-widgets-toggle", 6, close="")
+    cmd("madz-widgets --toggle", "39b-widgets-back", 6, close="")
     key("alt-spc", 3)               # log out -> SDDM "Madz Glass" login screen
     type_text("loginctl terminate-user madz")
     time.sleep(3)

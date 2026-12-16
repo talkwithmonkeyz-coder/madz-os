@@ -1,9 +1,19 @@
 [Desktop Entry]
 Type=Application
 Name=Madz Vision
-GenericName=AI screen reader
-Comment=Madz AI looks at your screen and explains it
+GenericName=AI screen assistant
+Comment=Ask Madz AI about anything on your screen — errors, text, apps (Meta+Shift+V, region Meta+Alt+V)
 Exec=/usr/local/bin/madz-vision
 Icon=/usr/share/madz/icons/madz-vision.svg
 Categories=Utility;Accessibility;
-Keywords=vision;screen;ocr;ai;describe;
+Keywords=vision;screen;ocr;ai;describe;error;explain;copilot;screenshot;read;
+X-KDE-Shortcuts=Meta+Shift+V
+Actions=region;window;
+
+[Desktop Action region]
+Name=Ask about a region
+Exec=/usr/local/bin/madz-vision --region
+
+[Desktop Action window]
+Name=Ask about this window
+Exec=/usr/local/bin/madz-vision --window

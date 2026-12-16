@@ -11,7 +11,7 @@ Rectangle {
     color: "#0a0f1e"
 
     readonly property string fontFamily: (config.font && config.font.length) ? config.font : "Inter"
-    readonly property color accent: (config.accent && config.accent.length) ? config.accent : "#00F0FF"
+    readonly property color accent: (config.accent && config.accent.length) ? config.accent : "#3D9BFF"
     readonly property real s: Math.max(0.6, Math.min(width / 1920, height / 1080) * 1.25)   // UI scale
 
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
