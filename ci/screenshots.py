@@ -54,7 +54,7 @@ def key(k: str, wait: float = 1) -> None:
     time.sleep(wait)
 
 
-NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash"}
+NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "*": "shift-8"}
 
 
 def type_text(text: str) -> None:
@@ -85,12 +85,12 @@ try:
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
     key("meta_l-l", 8)              # Lock screen (Madz Glass / Breeze greeter)
-    shot("14-lock-screen")
+    shot("21-lock-screen")
     type_text("live")               # live user's password -> UI wakes, wallpaper blurs
     time.sleep(2)
-    shot("15-lock-password")
+    shot("22-lock-password")
     key("ret", 8)                   # unlock must work
-    shot("16-unlocked")
+    shot("23-unlocked")
     key("meta_l", 4)                # Start menu
     shot("03-start-menu")
     key("esc", 2)
@@ -123,16 +123,6 @@ try:
     key("meta_l-ret", 12)           # madz AI terminal
     shot("05-madz-ai-terminal")
     key("ctrl-q", 3)
-    key("alt-spc", 3)               # log out -> SDDM "Madz Glass" login screen
-    type_text("loginctl terminate-user madz")
-    time.sleep(3)
-    key("ret", 30)
-    shot("17-login-screen")
-    type_text("live")
-    time.sleep(1)
-    shot("18-login-password")
-    key("ret", 60)                  # logging back in must work
-    shot("19-logged-in")
     # Madz Setup (first-login assistant; the live session offers it from Start)
     key("alt-spc", 3)
     type_text("Madz Setup")
@@ -141,5 +131,34 @@ try:
     for n, page in enumerate(("hello", "profile", "appearance", "wallpaper", "madz-ai", "privacy", "all-set")):
         shot(f"{14 + n}-setup-{page}")
         key("ret", 3)            # Return = Continue
+    key("esc", 3)
+    # Log out -> SDDM "Madz Glass" login screen, then log back in (keep this last)
+    key("alt-spc", 3)
+    type_text("loginctl terminate-user madz")
+    time.sleep(3)
+    key("ret", 40)
+    shot("24-login-screen")
+    type_text("live")
+    time.sleep(1)
+    shot("25-login-password")
+    key("ret", 60)                  # logging back in must work
+    shot("26-logged-in")
+    # Debug aid: SDDM's own log from a text console
+    key("ctrl-alt-f3", 6)
+    type_text("madz")
+    key("ret", 3)
+    type_text("live")
+    key("ret", 6)
+    type_text("sudo journalctl -b -u sddm -n 60 --no-pager -o cat")
+    key("ret", 6)
+    shot("27-sddm-log")
+    type_text("sudo cat /var/log/sddm.log")
+    key("ret", 4)
+    shot("28-sddm-log-file")
+    type_text("ls /etc/sddm.conf.d/ /etc/sddm.conf")
+    key("ret", 3)
+    type_text("sudo cat /etc/sddm.conf.d/*")
+    key("ret", 3)
+    shot("29-sddm-conf")
 finally:
     vm.terminate()
