@@ -114,6 +114,15 @@ class Tests(unittest.TestCase):
         self.assertNotEqual(model, "llama3.2:1b")
         self.assertNotIn("llama3.2:1b", FakeOllama.pulled)
 
+    def test_falls_back_to_tiny_model_when_pull_fails(self):
+        orig = ai.pull_model
+        ai.pull_model = lambda cfg, m, p=None: m == "qwen2.5:0.5b"
+        try:
+            self.assertEqual(ai.ensure_local_model(dict(self.cfg, ollama_url="http://127.0.0.1:9"), "qwen3:8b"),
+                             "qwen2.5:0.5b")
+        finally:
+            ai.pull_model = orig
+
     def test_recommended_models_by_ram(self):
         self.assertEqual(ai.recommended_models(4)["fast_model"], "qwen2.5:0.5b")
         self.assertEqual(ai.recommended_models(16)["chat_model"], "qwen3:8b")

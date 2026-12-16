@@ -164,7 +164,7 @@ def pull_model(cfg: dict, model: str, progress=None) -> bool:
                     continue
                 d = json.loads(line)
                 if "error" in d:
-                    progress(f"Download of {model} failed: {d['error']}", None)
+                    progress(f"Download of {model} failed: {d['error'][:160]}\n", None)
                     return False
                 total, done = d.get("total") or 0, d.get("completed") or 0
                 progress(f"Downloading free AI model {model} (first use)", done / total if total else None)
@@ -172,7 +172,7 @@ def pull_model(cfg: dict, model: str, progress=None) -> bool:
                     progress(f"{model} ready", 1.0)
                     return True
     except (urllib.error.URLError, OSError, ValueError) as e:
-        progress(f"Download of {model} failed: {e}", None)
+        progress(f"Download of {model} failed: {e}\n", None)
         return False
     return model in ollama_models(cfg)
 
@@ -210,7 +210,13 @@ def ensure_local_model(cfg: dict, model: str, progress=None) -> str | None:
         return have[0] if have else None
     if pull_model(cfg, model, progress):
         return model
-    return have[0] if have else None
+    if have:
+        return have[0]
+    # e.g. the live session (RAM disk) has no room for the big one: try the tiniest model
+    tiny = "qwen2.5:0.5b"
+    if model != tiny and pull_model(cfg, tiny, progress):
+        return tiny
+    return None
 
 
 def pick_backend(cfg: dict, purpose: str = "chat") -> tuple[str, str]:
