@@ -32,8 +32,11 @@ DEFAULTS = {
     "chat_model": "qwen3:4b",
     "code_model": "qwen2.5-coder:7b",
     "fast_model": "qwen2.5:1.5b",   # tiny, instant: intent + quick answers
+    "vision_model": "qwen3-vl:4b-instruct",   # sees the screen (Madz Vision)
     "nvidia_url": "https://integrate.api.nvidia.com/v1",
     "nvidia_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "nvidia_vision_model": "meta/llama-3.2-90b-vision-instruct",
+    "vision_cloud": "no",     # screenshots stay on this PC unless you say yes
     "openai_url": "",
     "openai_model": "",
     "assistant_name": "Madz AI",
@@ -105,6 +108,8 @@ def _local_model_for(cfg: dict, purpose: str) -> str:
         return cfg["code_model"]
     if purpose == "fast":
         return cfg["fast_model"]
+    if purpose == "vision":
+        return cfg["vision_model"]
     return cfg["chat_model"]
 
 
@@ -143,12 +148,29 @@ def recommended_models(ram: int | None = None) -> dict:
     """Free local models that fit this much RAM (same table as madz-firstboot)."""
     ram = ram_gb() if ram is None else ram
     if ram >= 30:
-        return {"chat_model": "qwen3:14b", "code_model": "qwen2.5-coder:14b", "fast_model": "qwen2.5:3b"}
-    if ram >= 14:
-        return {"chat_model": "qwen3:8b", "code_model": "qwen2.5-coder:7b", "fast_model": "qwen2.5:3b"}
-    if ram >= 7:
-        return {"chat_model": "qwen3:4b", "code_model": "qwen2.5-coder:3b", "fast_model": "qwen2.5:1.5b"}
-    return {"chat_model": "qwen3:1.7b", "code_model": "qwen2.5-coder:1.5b", "fast_model": "qwen2.5:0.5b"}
+        m = {"chat_model": "qwen3:14b", "code_model": "qwen2.5-coder:14b", "fast_model": "qwen2.5:3b"}
+    elif ram >= 14:
+        m = {"chat_model": "qwen3:8b", "code_model": "qwen2.5-coder:7b", "fast_model": "qwen2.5:3b"}
+    elif ram >= 7:
+        m = {"chat_model": "qwen3:4b", "code_model": "qwen2.5-coder:3b", "fast_model": "qwen2.5:1.5b"}
+    else:
+        m = {"chat_model": "qwen3:1.7b", "code_model": "qwen2.5-coder:1.5b", "fast_model": "qwen2.5:0.5b"}
+    m["vision_model"] = vision_model_for(ram)
+    return m
+
+
+# Local vision models (read text, UI and error dialogs on screen), smallest first.
+VISION_MODELS = ("qwen3-vl:2b-instruct", "qwen3-vl:4b-instruct", "qwen3-vl:8b-instruct")
+VISION_HINTS = ("-vl", "vl:", "vision", "llava", "moondream", "gemma3", "minicpm-v", "granite3.2-vision", "molmo")
+
+
+def vision_model_for(ram: int) -> str:
+    return VISION_MODELS[2] if ram >= 14 else VISION_MODELS[1] if ram >= 7 else VISION_MODELS[0]
+
+
+def is_vision_model(name: str) -> bool:
+    n = name.lower()
+    return any(h in n for h in VISION_HINTS) and not n.startswith("gemma3:1b")
 
 
 def pull_model(cfg: dict, model: str, progress=None) -> bool:
@@ -222,6 +244,8 @@ def ensure_local_model(cfg: dict, model: str, progress=None) -> str | None:
 def pick_backend(cfg: dict, purpose: str = "chat") -> tuple[str, str]:
     """Return (backend, model) for a purpose: 'chat', 'code' or 'fast'."""
     want = cfg["provider"]
+    if purpose == "vision":
+        return _pick_vision_backend(cfg)
     local_model = _local_model_for(cfg, purpose)
     auto_dl = cfg.get("auto_download", "yes").lower() in ("yes", "on", "true", "1")
     if want in ("auto", "ollama") and not ollama_up(cfg) and auto_dl and not _secret("nvidia") \
@@ -246,6 +270,55 @@ def pick_backend(cfg: dict, purpose: str = "chat") -> tuple[str, str]:
         "  - Local: the Ollama engine installs itself on first boot (needs internet). Check: systemctl status ollama\n"
         "  - Cloud: get a free key at https://build.nvidia.com and run: madz key nvidia <KEY>"
     )
+
+
+def _pick_vision_backend(cfg: dict) -> tuple[str, str]:
+    """Vision needs a multimodal model; never fall back to a text-only one.
+    Screenshots only leave the PC when vision_cloud = yes."""
+    want = cfg["provider"]
+    cloud_ok = cfg.get("vision_cloud", "no").lower() in ("yes", "on", "true", "1")
+    auto_dl = cfg.get("auto_download", "yes").lower() in ("yes", "on", "true", "1")
+    if want in ("auto", "ollama") and not ollama_up(cfg) and auto_dl and not (cloud_ok and _secret("nvidia")):
+        start_engine(cfg)
+    if want in ("auto", "ollama") and ollama_up(cfg):
+        have = ollama_models(cfg)
+        model = cfg["vision_model"]
+        if model in have:
+            return "ollama", model
+        seeing = [m for m in have if is_vision_model(m)]
+        if auto_dl:
+            if model not in VISION_MODELS:
+                model = vision_model_for(ram_gb())
+            if pull_model(cfg, model):
+                return "ollama", model
+            if model != VISION_MODELS[0] and VISION_MODELS[0] not in seeing and pull_model(cfg, VISION_MODELS[0]):
+                return "ollama", VISION_MODELS[0]
+        if seeing:
+            return "ollama", seeing[0]
+    if cloud_ok and want in ("auto", "nvidia") and _secret("nvidia"):
+        return "nvidia", cfg["nvidia_vision_model"]
+    if cloud_ok and want in ("auto", "openai") and cfg["openai_url"] and cfg.get("openai_vision_model"):
+        return "openai", cfg["openai_vision_model"]
+    raise AIError(
+        "No vision model is ready yet.\n"
+        f"  - Local (private): ollama pull {vision_model_for(ram_gb())}\n"
+        "  - Cloud: madz key nvidia <KEY> and set vision_cloud = yes in ~/.config/madz/madz.conf"
+    )
+
+
+def to_openai_messages(messages: list[dict]) -> list[dict]:
+    """Ollama keeps images in a message's "images" list (base64). OpenAI-style
+    APIs (NVIDIA NIM, OpenRouter...) want a content array with data URLs."""
+    out = []
+    for m in messages:
+        imgs = m.get("images")
+        if not imgs:
+            out.append({"role": m["role"], "content": m["content"]})
+            continue
+        parts: list[dict] = [{"type": "text", "text": m["content"]}]
+        parts += [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b}"}} for b in imgs]
+        out.append({"role": m["role"], "content": parts})
+    return out
 
 
 def _post_stream(url: str, payload: dict, headers: dict) -> Iterator[bytes]:
@@ -287,7 +360,8 @@ def chat_stream(messages: list[dict], purpose: str = "chat", cfg: dict | None = 
         headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        payload = {"model": model, "messages": messages, "stream": True, "temperature": temp, "max_tokens": 4096}
+        payload = {"model": model, "messages": to_openai_messages(messages), "stream": True,
+                   "temperature": temp, "max_tokens": 4096}
         for line in _post_stream(base.rstrip("/") + "/chat/completions", payload, headers):
             if not line.startswith(b"data:"):
                 continue

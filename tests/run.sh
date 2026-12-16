@@ -122,6 +122,7 @@ shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.s
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
+python3 tests/test_vision.py
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy')"
 echo "ALL GOOD"
