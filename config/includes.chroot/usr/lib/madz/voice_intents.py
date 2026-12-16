@@ -63,8 +63,8 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 @dataclass
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
-                                    # trash_file, volume, brightness, lock, screenshot, wifi, time, vision, ai
-                                    # trash_file, volume, brightness, lock, screenshot, phone, wifi, time, ai
+                                    # trash_file, volume, brightness, lock, screenshot, vision, phone, wifi,
+                                    # gaming, time, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
 

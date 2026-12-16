@@ -159,7 +159,7 @@ PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
-  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-faceunlock $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
+  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
@@ -173,8 +173,6 @@ grep -q '^\[captions\]' $R/etc/madz/madz.conf
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/madz/icons/madz-captions.svg')"
 echo "captions wiring ok"
 python3 tests/test_vision.py
-  $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
-  $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
 python3 tests/test_face.py
 python3 tests/test_controls.py
 echo "== Madz Design System 2.0 (Silk) wiring"

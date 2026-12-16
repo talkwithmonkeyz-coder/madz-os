@@ -260,7 +260,6 @@ sound-theme-freedesktop
 gamemode
 mangohud
 steam-devices
-# Fingerprint login/sudo (11); face-unlock (Howdy) set up on demand via madz-faceunlock
 # Fingerprint login/sudo (11). Face unlock: OpenCV YuNet+SFace via pam_exec (hook 0180, madz-faceunlock)
 python3-opencv
 fprintd

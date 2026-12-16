@@ -24,9 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lint and unit tests
         run: |
-          pip install shellcheck-py==0.11.0.1 cryptography   # shellcheck 0.12 added new warnings that fail -S warning
+          pip install shellcheck-py==0.11.0.1 cryptography numpy   # shellcheck 0.12 added new warnings that fail -S warning
           sudo apt-get install -y -q minisign   # exercises the updater's minisign CLI fallback too
-          pip install shellcheck-py==0.11.0.1 numpy   # 0.12 added new warnings that fail -S warning
           ./tests/run.sh
 
   update-bundle:
@@ -151,19 +150,19 @@ jobs:
           cat /tmp/demo.srt
           grep -q -- "-->" /tmp/demo.srt && grep -qi "this video" /tmp/demo.srt && grep -qi "made by" /tmp/demo.srt
 
-  iso:
-    needs: [check, voice, update-bundle]
-    # update-bundle is skipped on scheduled rebuilds; a failed signing blocks the release.
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.voice.result == 'success' && needs.update-bundle.result != 'failure' }}
-    needs: [check, voice, captions]
   face:
     # Real end-to-end check of Madz Face unlock: real YuNet/SFace models, the
     # enrolled face must unlock, a different face must not, and the app's
     # enroll -> test flow runs offscreen against a fake webcam.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Install OpenCV + PyQt6
+        run: |
           sudo apt-get update -q && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
           pip install opencv-python-headless numpy PyQt6
       - name: Enroll a face, then try the same and a different face
+        run: |
           base=https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data
           curl -fsSL --retry 3 -o /tmp/same.jpg $base/lena.jpg
           curl -fsSL --retry 3 -o /tmp/other.jpg $base/messi5.jpg
@@ -176,8 +175,10 @@ jobs:
           path: /tmp/madz-face-unlock.png
           if-no-files-found: ignore
 
-    needs: [check, voice, face]
-    if: github.event_name != 'pull_request'
+  iso:
+    needs: [check, voice, captions, face, update-bundle]
+    # update-bundle is skipped on scheduled rebuilds; a failed signing blocks the release.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.voice.result == 'success' && needs.captions.result == 'success' && needs.face.result == 'success' && needs.update-bundle.result != 'failure' }}
     runs-on: ubuntu-latest
     container:
       image: debian:trixie

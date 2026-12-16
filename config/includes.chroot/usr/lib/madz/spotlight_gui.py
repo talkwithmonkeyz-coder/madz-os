@@ -36,16 +36,6 @@ from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 DANGER = re.compile(r"\brm\s+-[a-z]*r[a-z]*f?\s+(/|~|\$HOME)(\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\{|>\s*/dev/sd|\bchmod\s+-R\s+777\s+/")
 
-CSS = """
-* { font-family: 'Inter','Noto Sans',sans-serif; color:#eaf2ff; }
-#card { background: rgba(18,22,32,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:20px; }
-QLineEdit { background:transparent; border:none; font-size:26px; padding:14px 8px; color:#ffffff; }
-QListWidget { background:transparent; border:none; outline:0; }
-QListWidget::item { padding:10px 12px; border-radius:12px; color:#cfe0f5; }
-QListWidget::item:selected { background:rgba(0,200,255,0.16); color:#eaf7ff; }
-#hint { color:#7f8ca3; font-size:12px; padding:2px 10px 8px 12px; }
-#hint b { color:#00F0FF; }
-#sep { background:rgba(255,255,255,0.08); max-height:1px; min-height:1px; }
 import madz_style as S  # noqa: E402  Madz Design System
 
 P = S.palette()
@@ -55,6 +45,7 @@ QLineEdit {{ background:transparent; border:none; font-size:24px; font-weight:40
 QLineEdit:focus {{ background:transparent; border:none; }}
 QListWidget::item {{ padding:10px 12px; border-radius:10px; font-size:14px; }}
 #hint {{ padding:2px 10px 8px 12px; }}
+#sep {{ background:rgba(127,127,127,0.18); max-height:1px; min-height:1px; }}
 """
 
 # ---- safe calculator ----
@@ -177,9 +168,8 @@ class Spotlight(QtWidgets.QWidget):
         v = QtWidgets.QVBoxLayout(card); v.setContentsMargins(14, 8, 14, 10); v.setSpacing(4)
 
         self.box = QtWidgets.QLineEdit()
-        self.box.setPlaceholderText("Apps, files, photos, math… or ask Madz AI  (Tamil / Tanglish / English)")
         self.box.setPlaceholderText("Spotlight Search")
-        self.box.setToolTip("Apps, maths, files or ask Madz AI (Tamil / Tanglish / English)")
+        self.box.setToolTip("Apps, files, photo text, maths or ask Madz AI (Tamil / Tanglish / English)")
         self.box.textChanged.connect(self.on_type)
         self.box.returnPressed.connect(lambda: self.activate(
             reveal=bool(QtWidgets.QApplication.keyboardModifiers() & QtCore.Qt.KeyboardModifier.ControlModifier)))

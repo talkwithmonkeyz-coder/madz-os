@@ -21,7 +21,6 @@ def wants_screen(text: str) -> bool:
         return False
     return ws(text)
 
-CYAN, MAGENTA, BG = "#00F0FF", "#FF2BD6", (6, 10, 24, 225)
 CMD_RE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
 
 import madz_style as S  # Madz Design System
