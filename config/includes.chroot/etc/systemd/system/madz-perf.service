@@ -1,0 +1,14 @@
+[Unit]
+Description=Madz Smart Performance (tune memory, swap and disks for this PC)
+DefaultDependencies=no
+After=systemd-sysctl.service local-fs.target
+Before=zramswap.service ollama.service display-manager.service sysinit.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/madz-perf boot
+
+[Install]
+WantedBy=sysinit.target

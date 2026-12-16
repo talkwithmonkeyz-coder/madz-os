@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Discover update notifier
+# Madz Update already checks and notifies (madz-update-notify.timer); a second
+# resident checker only costs RAM and CPU at every login.
+Hidden=true

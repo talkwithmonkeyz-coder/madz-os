@@ -9,6 +9,11 @@ ConditionPathExists=!/run/live
 Type=oneshot
 ExecStart=/usr/local/bin/madz-firstboot
 TimeoutStartSec=3h
+# Downloads + app installs run behind whatever you are doing, never in front of it
+Nice=15
+CPUWeight=20
+IOSchedulingClass=idle
+IOWeight=10
 
 [Install]
 WantedBy=multi-user.target

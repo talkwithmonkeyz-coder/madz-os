@@ -1,5 +1,6 @@
 [Unit]
 Description=Madz dynamic day-night wallpaper
 [Service]
+Slice=madz-background.slice
 Type=oneshot
 ExecStart=/usr/local/bin/madz-wallpaper

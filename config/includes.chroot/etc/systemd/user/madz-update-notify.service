@@ -4,5 +4,6 @@ ConditionPathExists=!/run/live
 After=graphical-session.target
 
 [Service]
+Slice=madz-background.slice
 Type=oneshot
 ExecStart=/usr/local/bin/madz-update-center --notify

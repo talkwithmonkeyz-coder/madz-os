@@ -54,12 +54,28 @@ class AIError(RuntimeError):
     pass
 
 
+PERF_JSON = Path("/run/madz/perf.json")   # written at boot by madz-perf (Madz Smart Performance)
+
+
+def _perf_ai() -> dict:
+    """AI memory limits for this PC (e.g. a 4 GB laptop unloads models sooner)."""
+    try:
+        ai_limits = json.loads(PERF_JSON.read_text()).get("ai", {})
+        return {"keep_alive": str(ai_limits["keep_alive"])} if ai_limits.get("keep_alive") else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def load_config() -> dict:
-    cp = configparser.ConfigParser()
-    cp.read([SYSTEM_CONF, USER_CONF])
+    """defaults < /etc/madz/madz.conf < this PC's performance profile < ~/.config/madz/madz.conf"""
     cfg = dict(DEFAULTS)
-    if cp.has_section("ai"):
-        cfg.update({k: v for k, v in cp.items("ai")})
+    for i, path in enumerate((SYSTEM_CONF, USER_CONF)):
+        cp = configparser.ConfigParser()
+        cp.read(path)
+        if cp.has_section("ai"):
+            cfg.update({k: v for k, v in cp.items("ai")})
+        if i == 0:
+            cfg.update(_perf_ai())
     if not cfg["user_name"]:
         cfg["user_name"] = os.environ.get("USER", "boss").capitalize()
     return cfg

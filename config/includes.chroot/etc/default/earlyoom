@@ -1,2 +1,4 @@
-# Act at 5% free RAM / 5% free swap; prefer browsers & compilers; never kill the session.
-EARLYOOM_ARGS="-m 5 -s 5 -r 60 --avoid '(^|/)(Xorg|kwin_wayland|plasmashell|sddm|systemd)$' --prefer '(^|/)(firefox|chrome|chromium|zen|code|cc1plus|java)$'"
+# Madz OS: act before the PC freezes (RAM and compressed swap both under 4%).
+# Never kill the desktop itself; free the biggest, easiest-to-restart memory first:
+# browser tabs, the local AI model (reloads on the next question), office/compilers.
+EARLYOOM_ARGS="-m 4 -s 4 -r 3600 --avoid '^(kwin_wayland|kwin_x11|plasmashell|Xwayland|Xorg|sddm|sddm-helper|systemd|systemd-logind|dbus-daemon|dbus-broker|pipewire|wireplumber|pipewire-pulse|kded6|ksmserver|NetworkManager|polkitd|login|earlyoom)$' --prefer '^(Isolated Web Co|Web Content|WebExtensions|firefox-esr|firefox|chromium|chrome|ollama|ollama_llama_se|soffice.bin|cc1|cc1plus|rustc|java|node|gimp-3.0|gimp)$'"
