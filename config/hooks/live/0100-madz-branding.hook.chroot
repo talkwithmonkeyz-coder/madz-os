@@ -34,6 +34,10 @@ Font=Inter
 [General]
 DisplayServer=wayland
 GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+[Wayland]
+# Run the greeter on KWin (as Plasma's own SDDM settings do). Without this SDDM
+# falls back to weston, which is not installed, and the login screen stays black.
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
 S
 # Breeze stays installed as a fallback theme; give it the same backdrop
 mkdir -p /usr/share/sddm/themes/breeze

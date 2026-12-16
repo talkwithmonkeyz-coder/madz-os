@@ -55,6 +55,7 @@ for api in ("sddm.login(", "onLoginFailed", "userModel", "sessionModel"):
     assert api in main, "Main.qml missing " + api
 hook = open("config/hooks/live/0100-madz-branding.hook.chroot").read()
 assert "Current=madz" in hook, "SDDM not pointed at the madz theme"
+assert "CompositorCommand=kwin_wayland" in hook, "Wayland greeter needs a compositor (weston is not installed)"
 assert not os.path.exists(R + "/etc/sddm.conf.d/10-madz-theme.conf"), "stale sddm conf would override the theme"
 print("sddm theme ok")
 PY
