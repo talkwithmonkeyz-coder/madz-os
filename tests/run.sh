@@ -180,7 +180,7 @@ echo "== Madz Easy wiring"
 grep -q '^X-KDE-Shortcuts=Meta+F1$' $R/usr/share/applications/madz-easy.desktop
 grep -q '^X-KDE-Shortcuts=Meta+Alt+S$' $R/usr/share/applications/madz-read.desktop
 grep -q 'madz-easy.desktop' $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
-for pkg in orca kaccess maliit-keyboard fcitx5 fcitx5-m17n wl-clipboard command-not-found; do
+for pkg in orca maliit-keyboard fcitx5 fcitx5-m17n wl-clipboard command-not-found; do
   grep -qx "$pkg" config/package-lists/madz.list.chroot || { echo "missing package $pkg"; exit 1; }
 done
 test -x $R/usr/local/bin/madz-easy && test -x $R/usr/local/bin/madz-read

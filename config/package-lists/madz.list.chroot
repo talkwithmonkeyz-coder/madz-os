@@ -267,10 +267,9 @@ libpam-fprintd
 # BTRFS Time Machine: snapper (above) + madz-timemachine handle snapshots/rollback.
 # grub-btrfs (boot-menu snapshot entries) is NOT in Debian trixie — dropped; rollback
 # still works from Madz Time Machine. grub-btrfs installed on demand if wanted.
-# Madz Easy: accessibility + comfort (screen reader, on-screen keyboard, sticky/slow keys,
+# Madz Easy: accessibility + comfort (kaccess itself ships with plasma-workspace; screen reader, on-screen keyboard, sticky/slow keys,
 # read-aloud, Tamil typing, friendly "command not found" hints)
 orca
-kaccess
 maliit-keyboard
 speech-dispatcher
 speech-dispatcher-espeak-ng
