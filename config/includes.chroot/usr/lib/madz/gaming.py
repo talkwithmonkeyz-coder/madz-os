@@ -172,7 +172,6 @@ def status() -> dict:
         "dnd": active and conf["dnd"],
         "overlay": conf["overlay"],
         "mangohud": have("mangohud"),
-        "gamescope": have("gamescope"),
     }
 
 
