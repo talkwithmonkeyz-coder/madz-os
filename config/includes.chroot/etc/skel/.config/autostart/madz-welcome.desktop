@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Madz welcome
+Name=Madz Setup (first login)
 Exec=/usr/local/bin/madz-welcome
 X-KDE-autostart-phase=2
 NoDisplay=true

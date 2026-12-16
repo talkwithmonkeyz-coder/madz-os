@@ -103,5 +103,14 @@ try:
     key("esc", 3)
     key("meta_l-ret", 12)           # madz AI terminal
     shot("05-madz-ai-terminal")
+    key("ctrl-q", 3)
+    # Madz Setup (first-login assistant; the live session offers it from Start)
+    key("alt-spc", 3)
+    type_text("Madz Setup")
+    time.sleep(3)
+    key("ret", 14)
+    for n, page in enumerate(("hello", "profile", "appearance", "wallpaper", "madz-ai", "privacy", "all-set")):
+        shot(f"{14 + n}-setup-{page}")
+        key("ret", 3)            # Return = Continue
 finally:
     vm.terminate()

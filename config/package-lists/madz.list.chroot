@@ -25,6 +25,9 @@ qt5-style-kvantum
 fonts-jetbrains-mono
 fonts-inter
 fonts-noto-color-emoji
+fonts-lohit-taml
+accountsservice
+libglib2.0-bin
 papirus-icon-theme
 plymouth
 plymouth-themes

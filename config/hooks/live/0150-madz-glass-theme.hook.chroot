@@ -18,9 +18,20 @@ if [ -d "$S/aurorae/main/WhiteSur-dark" ]; then
   sed -i 's/WhiteSur/WhiteSur-dark/g' "$A/metadata.desktop" "$A/metadata.json" 2>/dev/null
 fi
 
+# --- Light twin (WhiteSur) so Light / Auto appearance in Madz Setup works ----
+L=/usr/share/aurorae/themes/WhiteSur
+if [ -d "$S/aurorae/main/WhiteSur" ]; then
+  rm -rf "$L"; mkdir -p "$L"
+  cp -r "$S/aurorae/main/WhiteSur/." "$L/"
+  cp "$S/aurorae/common/assets/"*.svg "$L/" 2>/dev/null
+  cp "$S/aurorae/metadata.desktop" "$S/aurorae/metadata.json" "$L/" 2>/dev/null
+  cp "$S/aurorae/main/WhiteSurrc" "$L/WhiteSurrc" 2>/dev/null
+fi
+
 # --- Plasma desktop theme, colour scheme, Kvantum, cursors -------------------
 mkdir -p /usr/share/plasma/desktoptheme /usr/share/color-schemes /usr/share/Kvantum
 [ -d "$S/plasma/desktoptheme/WhiteSur-dark" ] && cp -r "$S/plasma/desktoptheme/WhiteSur-dark" /usr/share/plasma/desktoptheme/
+[ -d "$S/plasma/desktoptheme/WhiteSur" ] && cp -r "$S/plasma/desktoptheme/WhiteSur" /usr/share/plasma/desktoptheme/
 find "$S" -name '*.colors' -exec cp {} /usr/share/color-schemes/ \;
 for d in "$S"/Kvantum/WhiteSur*; do [ -d "$d" ] && cp -r "$d" /usr/share/Kvantum/; done
 
