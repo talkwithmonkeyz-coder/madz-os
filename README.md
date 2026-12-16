@@ -22,6 +22,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | **Zero-setup AI** | First time you use Madz AI, it installs the local engine if needed and downloads a free model sized to your RAM (with progress), then keeps it updated. Turn off with `auto_download = no`. |
 | **Proactive Jarvis** | At login Jarvis gives a short briefing and warns before problems: disk almost full, memory pressure, reboot needed, failed update, new models added. |
 | **2040 look** | Madz Neon colour scheme (cyan/magenta on deep space), Madz Horizon 4K wallpaper, floating dock + top bar, blur, wobbly windows, translucent Konsole with JetBrains Mono, neon zsh prompt, pulsing boot splash, branded login and installer. |
+| **Face unlock** | Start menu > Madz Face Unlock: look at the webcam for a few seconds to enroll, then log in, unlock the lock screen and approve `sudo` with a glance (press Enter with an empty password). Fully offline (OpenCV YuNet + SFace, ~39 MB). Off until you enroll, each of login / lock / sudo can be switched off, never used over SSH, and your password always still works. CLI: `madz-faceunlock status|enroll|test|remove`. Fingerprint readers work too (`madz-faceunlock finger`). |
 | **Installer** | Calamares graphical installer, btrfs by default (enables snapshots). |
 
 ## Get the ISO
@@ -88,6 +89,7 @@ tests/                              lint + unit tests (run: ./tests/run.sh)
 
 - The AI is as smart as the model running it. Small local models are fast and private but weaker than big cloud models; add an NVIDIA key for heavier tasks.
 - "Upgrades before you ask" means daily automatic updates of the system, apps and AI models, plus the model channel and proactive warnings. It cannot predict the future.
+- Face unlock uses a normal 2D webcam, so a good photo of you could fool it. It's convenience, not bank-vault security: keep it off for sudo if that matters to you. After a face login KWallet asks for your password once.
 - Nothing runs on your system without your OK, except safe commands in `/auto` mode and the scheduled updates.
 
 ## Roadmap

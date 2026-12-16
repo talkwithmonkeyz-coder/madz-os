@@ -1,12 +1,7 @@
-#!/bin/sh
-# Madz Face Unlock - webcam face login via Howdy (installed on demand).
-# Fingerprint (fprintd) is set up with: madz-faceunlock finger
-set -u
-if [ "${1:-}" = "finger" ]; then
-  echo "Enrolling fingerprint…"; fprintd-enroll && echo "Done. Use: sudo pam-auth-update (enable fprintd)"; exit 0
-fi
-if ! command -v howdy >/dev/null 2>&1; then
-  kdialog --yesno "Install face unlock (Howdy)? Needs internet + a webcam." 2>/dev/null || { echo "Howdy is not packaged in Debian; see github.com/boltgolt/howdy"; exit 0; }
-  pkexec sh -c 'apt-get update && apt-get install -y python3-pip libpam-python && pip3 install --break-system-packages howdy' || exit 1
-fi
-pkexec howdy add && kdialog --msgbox "Face enrolled. Enable it in: sudo pam-auth-update" 2>/dev/null || echo "Face enrolled."
+#!/usr/bin/python3
+"""Madz Face Unlock: webcam face login / lock screen / sudo (window or CLI)."""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import face_gui
+if __name__ == "__main__":
+    sys.exit(face_gui.main(sys.argv))

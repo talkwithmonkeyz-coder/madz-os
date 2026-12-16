@@ -1,0 +1,21 @@
+#!/bin/sh
+# Madz Face unlock: wire the PAM check into login (SDDM), lock screen (KDE)
+# and sudo, and bake the two OpenCV face models (~39 MB) into the ISO.
+# The PAM line is "auth sufficient pam_exec.so quiet /usr/libexec/madz-face-pam"
+# and the check exits at once for users who have not enrolled, so nothing
+# changes until someone sets it up in the app; the password always keeps working.
+set -u
+chmod 755 /usr/libexec/madz-face-pam /usr/libexec/madz-face-admin
+chmod 644 /usr/lib/madz/face.py /usr/lib/madz/face_gui.py /usr/share/polkit-1/actions/org.madz.face.policy /etc/madz/face.conf
+install -d -m 755 /var/lib/madz-face
+MF="import sys, pathlib; sys.path.insert(0, '/usr/lib/madz'); import face"
+
+python3 -I -c "$MF; print('Madz Face: PAM wired for', face.ensure_pam())"
+grep -l madz-face-pam /etc/pam.d/* || echo "W: face unlock PAM line not added anywhere"
+
+# Models: best effort; the app downloads them on demand if this build had no network.
+python3 -I -c "$MF; sys.exit(0 if face.fetch_models(pathlib.Path('/usr/share/madz/face/models')) else 1)" \
+  || echo "W: face models not baked in; Madz Face Unlock will fetch them"
+python3 -c "import cv2; cv2.FaceDetectorYN; cv2.FaceRecognizerSF; print('Madz Face: OpenCV', cv2.__version__, 'ready')" \
+  || echo "W: python3-opencv lacks FaceDetectorYN/FaceRecognizerSF"
+exit 0

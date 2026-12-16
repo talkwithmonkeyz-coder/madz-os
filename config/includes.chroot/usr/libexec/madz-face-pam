@@ -1,0 +1,43 @@
+#!/usr/bin/python3 -I
+"""pam_exec hook for Madz Face unlock.
+
+  auth sufficient pam_exec.so quiet /usr/libexec/madz-face-pam
+
+Exit 0 = face matched (login succeeds), anything else = fall through to the
+password. It must never hang a login, so a hard alarm kills it after the
+configured timeout + 3 s.
+"""
+import os
+import signal
+import sys
+import syslog
+
+sys.path.insert(0, "/usr/lib/madz")
+
+
+def main() -> int:
+    import face
+    ok, why = face.pam_allowed(dict(os.environ))
+    if not ok:
+        return 1
+    timeout = float(face.config()["timeout"])
+    signal.signal(signal.SIGALRM, lambda *_: os._exit(1))
+    signal.alarm(int(timeout) + 3)
+    user = os.environ["PAM_USER"]
+    try:
+        matched, score = face.verify(user, timeout=timeout)
+    except Exception as e:
+        syslog.syslog(syslog.LOG_WARNING, f"madz-face: {user}/{why}: {e}")
+        return 1
+    syslog.syslog(syslog.LOG_AUTHPRIV | syslog.LOG_INFO,
+                  f"madz-face: {why} for {user}: {'match' if matched else 'no match'} ({score:.2f})")
+    return 0 if matched else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException:
+        sys.exit(1)
