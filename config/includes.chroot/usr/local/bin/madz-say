@@ -7,6 +7,12 @@ TEXT=${*:-}
 [ -z "$TEXT" ] && TEXT=$(cat)
 [ -z "$TEXT" ] && exit 0
 
+# Tamil script (U+0B80-0BFF): the Piper voice is English-only, so use espeak-ng's Tamil voice
+if command -v espeak-ng >/dev/null 2>&1 && \
+   printf '%s' "$TEXT" | LC_ALL=C.UTF-8 grep -q '[஀-௿]'; then
+  espeak-ng -v ta -s 150 "$TEXT" 2>/dev/null && exit 0
+fi
+
 PIPER=/usr/local/lib/madz/piper/piper
 VOICE=$(ls /usr/local/lib/madz/piper/*.onnx 2>/dev/null | head -1)
 

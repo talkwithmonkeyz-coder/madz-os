@@ -64,7 +64,7 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
                                     # trash_file, volume, brightness, lock, screenshot, vision, phone, wifi,
-                                    # gaming, time, ai
+                                    # gaming, time, access (Madz Easy switch), help, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -130,6 +130,19 @@ def parse(text: str) -> Intent:
         return Intent("gaming", "off" if off else "on")
     if re.search(r"\bwhat('?s| is) the time\b|\btime (enna|ippo)\b|^time$", t):
         return Intent("time")
+
+    # --- Madz Easy: comfort switches ("bigger text", "text periya pannu", "zoom on") and plain help
+    try:
+        import easy
+        # "open zoom" is the Zoom app, not the magnifier
+        hit = None if re.match(r"^(open|launch|start|run|close|quit|exit|kill|find|search)\b", t) else easy.switch_for(text)
+    except Exception:
+        hit = None
+    if hit:
+        return Intent("access", hit[0], {"on": hit[1]})
+    if re.search(r"^(how (do|can) i|how to|help( me)?( with)?)\b|\b(eppadi|epdi|yeppadi)\b|"
+                 r"எப்படி", t):
+        return Intent("help", text.strip())
 
     # --- files and folders
     m = re.match(r"^(create|make|new)\s+(a\s+)?(new\s+)?folder\s+(called\s+|named\s+)?(.+)$", t)
@@ -383,6 +396,15 @@ def execute(intent: Intent, dry_run: bool = False) -> str:
         if not dry_run:
             subprocess.run(["nmcli", "radio", "wifi", a], check=False)
         return f"Wi-Fi {a}."
+    if k == "access":
+        import easy
+        if dry_run:
+            return f"(would turn {a} {'on' if intent.extra.get('on') else 'off'})"
+        return easy.set_switch(a, bool(intent.extra.get("on", True)))
+    if k == "help":
+        if not dry_run:
+            subprocess.Popen(["/usr/local/bin/madz-easy", "--search", a], start_new_session=True)
+        return "Here is how to do that."
     if k == "time":
         import time as _t
         return _t.strftime("It is %I:%M %p.").replace(" 0", " ")

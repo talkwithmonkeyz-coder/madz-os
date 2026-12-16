@@ -411,6 +411,7 @@ class ControlCenter(QtWidgets.QWidget):
         row.setSpacing(8)
         for icon, tip, cmd in (("sparkle", "Ask Madz AI", "/usr/local/bin/madz-spotlight"),
                                ("mic", "Talk to Madz (voice)", "/usr/local/bin/madz-voice"),
+                               ("access", "Help & accessibility (Meta+F1)", "/usr/local/bin/madz-easy"),
                                ("lock", "Lock Screen", "loginctl lock-session"),
                                ("power", "Shut Down, Restart, Log Out",
                                 "qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptAll"),

@@ -71,6 +71,7 @@ TOUR = [
     ("madz-phone", "Madz Phone Link", "notifications, SMS, files and clipboard with your phone"),
     ("madz-timemachine", "Time Machine", "snapshots: undo a bad change"),
     ("madz-theme", "Madz Theme", "change accent colours instantly"),
+    ("madz-easy", "Madz Easy", "Meta+F1 · help in plain English/Tamil + bigger text, zoom, screen reader"),
 ]
 
 
@@ -676,9 +677,43 @@ class Setup(QtWidgets.QWidget):
             arow.addWidget(b)
         arow.addStretch(1)
         lay.addLayout(arow)
+        # Comfort: the three things people most often need, right here; the rest live in Madz Easy (Meta+F1)
+        lay.addSpacing(18)
+        lay.addWidget(label("Make it comfortable", "tileTitle", align=CENTER))
+        crow = QtWidgets.QHBoxLayout()
+        crow.setSpacing(12)
+        crow.addStretch(1)
+        self.comfort = {}
+        for sid, title in (("big_text", "Bigger text"), ("big_cursor", "Bigger pointer"),
+                           ("screen_reader", "Read the screen aloud")):
+            t = QtWidgets.QFrame()
+            t.setObjectName("tile")
+            h = QtWidgets.QHBoxLayout(t)
+            h.setContentsMargins(14, 8, 10, 8)
+            h.addWidget(label(title, "small"))
+            sw = Switch(False, self.accent)
+            sw.setAccessibleName(title)
+            sw.toggled.connect(lambda on, k=sid: self._comfort(k, on))
+            self.comfort[sid] = sw
+            h.addWidget(sw)
+            crow.addWidget(t)
+        crow.addStretch(1)
+        lay.addLayout(crow)
+        lay.addWidget(label("More (zoom, colour filters, sticky keys, Tamil typing…) any time in Madz Easy · Meta+F1",
+                            "small", align=CENTER))
         lay.addStretch(1)
         self._mark_look()
         return w
+
+    def _comfort(self, sid: str, on: bool):
+        if DRY:
+            log("would set", sid, on)
+            return
+        try:
+            import easy
+            easy.set_switch(sid, on)
+        except Exception as e:  # comfort must never break setup
+            log("comfort", sid, e)
 
     def _mark_look(self):
         for m, t in self.look_tiles.items():

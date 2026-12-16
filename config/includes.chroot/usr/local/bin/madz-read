@@ -1,0 +1,24 @@
+#!/bin/sh
+# madz-read - read the selected text aloud (Meta+Alt+S). Press again to stop.
+# Select text anywhere (browser, PDF, document), press the key, Madz reads it.
+set -u
+if pgrep -f "madz-say" >/dev/null 2>&1 || pgrep -x espeak-ng >/dev/null 2>&1; then
+  pkill -f madz-say 2>/dev/null; pkill -x espeak-ng 2>/dev/null; pkill -x aplay 2>/dev/null
+  exit 0
+fi
+TEXT=""
+if command -v wl-paste >/dev/null 2>&1; then
+  TEXT=$(wl-paste --primary --no-newline 2>/dev/null || true)
+fi
+if [ -z "$TEXT" ] && command -v xclip >/dev/null 2>&1; then
+  TEXT=$(xclip -o -selection primary 2>/dev/null || true)
+fi
+if [ -z "$TEXT" ] && command -v wl-paste >/dev/null 2>&1; then
+  TEXT=$(wl-paste --no-newline 2>/dev/null || true)
+fi
+if [ -z "$TEXT" ]; then
+  notify-send -a "Madz" -i /usr/share/madz/icons/madz-easy.svg "Read aloud" \
+    "Select some text first, then press Meta + Alt + S." 2>/dev/null
+  exit 0
+fi
+printf '%s' "$TEXT" | head -c 6000 | madz-say

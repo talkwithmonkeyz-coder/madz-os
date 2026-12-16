@@ -72,6 +72,47 @@ PALETTES = {
 }
 
 
+# High contrast (Madz Easy > Comfort): pure colours, strong borders, no translucency
+PALETTES["hc"] = dict(
+    window="#FFFFFF", card="#FFFFFF", card_solid="#FFFFFF",
+    border="#000000", hairline="#000000",
+    tile="#FFFFFF", tile_hover="#E6E6E6", tile_border="#000000",
+    field="#FFFFFF",
+    text="#000000", text2="#000000", text3="#1F1F1F",
+    success="#006B2E", warning="#7A4A00", danger="#B00020",
+    shadow=(0, 0, 0, 0),
+)
+
+
+def _access() -> configparser.ConfigParser:
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    try:
+        cp.read(Path.home() / ".config" / "madz" / "madz.conf", encoding="utf-8")
+    except Exception:
+        pass
+    return cp
+
+
+def high_contrast() -> bool:
+    if os.environ.get("MADZ_LOOK") == "hc":
+        return True
+    return _access().get("access", "high_contrast", fallback="no").lower() in ("1", "yes", "true", "on")
+
+
+def text_scale() -> float:
+    """Madz Easy 'Bigger text' (1.25) / 'Biggest text' (1.5); MADZ_TEXT_SCALE env overrides."""
+    try:
+        v = float(os.environ.get("MADZ_TEXT_SCALE") or _access().get("access", "text_scale", fallback="1"))
+    except ValueError:
+        v = 1.0
+    return max(1.0, min(2.0, v))
+
+
+_S = text_scale()
+if _S != 1.0:
+    TYPE = {k: round(v * _S) for k, v in TYPE.items()}
+
+
 # ---------------------------------------------------------------- user prefs
 def _kdeglobals() -> configparser.ConfigParser:
     cp = configparser.ConfigParser(strict=False, interpolation=None)
@@ -109,6 +150,8 @@ def look() -> str:
     env = os.environ.get("MADZ_LOOK")
     if env in PALETTES:
         return env
+    if high_contrast():
+        return "hc"
     cp = _kdeglobals()
     if cp.has_option("Colors:Window", "BackgroundNormal"):
         try:
@@ -122,7 +165,7 @@ def look() -> str:
 
 def palette(which: str | None = None) -> dict:
     p = dict(PALETTES[which or look()])
-    p["accent"] = accent()
+    p["accent"] = "#0040C0" if (which or look()) == "hc" else accent()
     p["accent_soft"] = mix(p["accent"], 0.14)
     p["accent_hover"] = mix(p["accent"], 0.24)
     p["accent_line"] = mix(p["accent"], 0.45)

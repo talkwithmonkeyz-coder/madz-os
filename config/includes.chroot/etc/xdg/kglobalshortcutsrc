@@ -19,6 +19,12 @@ window=Meta+Alt+Shift+V
 [services][madz-control.desktop]
 _launch=Meta+A
 
+[services][madz-easy.desktop]
+_launch=Meta+F1
+
+[services][madz-read.desktop]
+_launch=Meta+Alt+S
+
 [services][madz-terminal.desktop]
 _launch=Meta+Return
 
