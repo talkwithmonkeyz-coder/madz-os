@@ -98,6 +98,11 @@ try:
     key("esc", 2)
     run_app("Madz Security Console", "12-security-console", 16)
     run_app("Wireshark", "13-wireshark", 20)
+    key("alt-spc", 3)               # "Hey Madz, open downloads folder" (simulated voice turn)
+    type_text("madz-wake --simulate open downloads folder")
+    key("ret", 10)
+    shot("14-hey-madz-voice")
+    key("ctrl-q", 3)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)

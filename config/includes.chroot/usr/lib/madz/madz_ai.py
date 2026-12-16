@@ -42,6 +42,8 @@ DEFAULTS = {
     "temperature": "0.4",
     "keep_alive": "30m",   # keep the model resident in RAM -> no reload lag on the next reply
     "num_ctx": "8192",
+    "auto_download": "yes",   # first use: install the engine + pull a free model that fits this PC
+    "wake_word": "on",        # offline "Hey Madz" listener (madz-wake)
 }
 
 
@@ -106,16 +108,129 @@ def _local_model_for(cfg: dict, purpose: str) -> str:
     return cfg["chat_model"]
 
 
+# --------------------------------------------------------------------------- first-use auto download
+
+def _progress_default(msg: str, frac: float | None = None) -> None:
+    """Default progress reporter: stderr + an occasional desktop notification."""
+    import sys
+    pct = f" {frac * 100:.0f}%" if frac is not None else ""
+    sys.stderr.write(f"\r\033[38;5;51m⇣ {msg}{pct}\033[0m\033[K")
+    sys.stderr.flush()
+    step = int((frac or 0) * 4)  # notify at start, 25/50/75%, done
+    if (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and shutil.which("notify-send") \
+            and getattr(_progress_default, "_last", (None, -1)) != (msg.split()[0], step):
+        _progress_default._last = (msg.split()[0], step)  # type: ignore[attr-defined]
+        subprocess.Popen(["notify-send", "-a", "Madz AI", "-i", "/usr/share/madz/madz-logo.svg",
+                          "-h", "string:x-canonical-private-synchronous:madz-dl", "Madz AI", msg + pct],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# GUIs (Jarvis HUD, Spotlight) can replace this to show progress in their own window.
+PROGRESS_HOOK = _progress_default
+
+
+def ram_gb() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal"):
+                return int(line.split()[1]) // 1024 // 1024
+    except OSError:
+        pass
+    return 8
+
+
+def recommended_models(ram: int | None = None) -> dict:
+    """Free local models that fit this much RAM (same table as madz-firstboot)."""
+    ram = ram_gb() if ram is None else ram
+    if ram >= 30:
+        return {"chat_model": "qwen3:14b", "code_model": "qwen2.5-coder:14b", "fast_model": "qwen2.5:3b"}
+    if ram >= 14:
+        return {"chat_model": "qwen3:8b", "code_model": "qwen2.5-coder:7b", "fast_model": "qwen2.5:3b"}
+    if ram >= 7:
+        return {"chat_model": "qwen3:4b", "code_model": "qwen2.5-coder:3b", "fast_model": "qwen2.5:1.5b"}
+    return {"chat_model": "qwen3:1.7b", "code_model": "qwen2.5-coder:1.5b", "fast_model": "qwen2.5:0.5b"}
+
+
+def pull_model(cfg: dict, model: str, progress=None) -> bool:
+    """Download a model through the local engine's API, reporting progress."""
+    progress = progress or PROGRESS_HOOK
+    req = urllib.request.Request(cfg["ollama_url"] + "/api/pull",
+                                 data=json.dumps({"model": model, "stream": True}).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=3600) as resp:
+            for line in resp:
+                if not line.strip():
+                    continue
+                d = json.loads(line)
+                if "error" in d:
+                    progress(f"Download of {model} failed: {d['error']}", None)
+                    return False
+                total, done = d.get("total") or 0, d.get("completed") or 0
+                progress(f"Downloading free AI model {model} (first use)", done / total if total else None)
+                if d.get("status") == "success":
+                    progress(f"{model} ready", 1.0)
+                    return True
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        progress(f"Download of {model} failed: {e}", None)
+        return False
+    return model in ollama_models(cfg)
+
+
+def start_engine(cfg: dict, progress=None) -> bool:
+    """Install (if missing) and start the local engine. Needs root once: uses
+    sudo -n in the live session, otherwise a polkit password prompt."""
+    progress = progress or PROGRESS_HOOK
+    setup = "/usr/local/bin/madz-ai-setup"
+    if not os.path.exists(setup):
+        return False
+    progress("Setting up the local AI engine (first use)", None)
+    for runner in (["sudo", "-n"], ["pkexec"]):
+        if not shutil.which(runner[0]):
+            continue
+        try:
+            if subprocess.run(runner + [setup], timeout=900).returncode == 0:
+                break
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    for _ in range(30):
+        if ollama_up(cfg):
+            return True
+        time.sleep(1)
+    return False
+
+
+def ensure_local_model(cfg: dict, model: str, progress=None) -> str | None:
+    """Make sure `model` (or a RAM-appropriate alternative) is installed. Returns
+    the model to use, or None if nothing could be downloaded."""
+    have = ollama_models(cfg)
+    if model in have:
+        return model
+    if cfg.get("auto_download", "yes").lower() not in ("yes", "on", "true", "1"):
+        return have[0] if have else None
+    if pull_model(cfg, model, progress):
+        return model
+    return have[0] if have else None
+
+
 def pick_backend(cfg: dict, purpose: str = "chat") -> tuple[str, str]:
     """Return (backend, model) for a purpose: 'chat', 'code' or 'fast'."""
     want = cfg["provider"]
     local_model = _local_model_for(cfg, purpose)
+    auto_dl = cfg.get("auto_download", "yes").lower() in ("yes", "on", "true", "1")
+    if want in ("auto", "ollama") and not ollama_up(cfg) and auto_dl and not _secret("nvidia") \
+            and not (want == "auto" and cfg["openai_url"]):
+        start_engine(cfg)
     if want in ("auto", "ollama") and ollama_up(cfg):
         have = ollama_models(cfg)
-        if local_model in have or not have:
+        if local_model in have:
             return "ollama", local_model
-        # fall back to any installed model so the user is never stuck
-        return "ollama", have[0]
+        if not have and not Path("/var/lib/madz/firstboot-done").exists():
+            # live session / fresh PC: pick the size that fits this RAM, not the defaults
+            local_model = recommended_models()[f"{purpose if purpose in ('code', 'fast') else 'chat'}_model"]
+        got = ensure_local_model(cfg, local_model)
+        if got:
+            return "ollama", got
     if want in ("auto", "nvidia") and _secret("nvidia"):
         return "nvidia", cfg["nvidia_model"]
     if want in ("auto", "openai") and cfg["openai_url"] and cfg["openai_model"]:

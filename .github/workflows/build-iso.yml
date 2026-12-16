@@ -19,11 +19,43 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lint and unit tests
         run: |
-          pip install shellcheck-py
+          pip install shellcheck-py==0.11.0.1
           ./tests/run.sh
 
+  voice:
+    # Real end-to-end check of the offline speech pipeline: a synthetic voice says
+    # "Hey Madz ... open downloads folder" and the wake listener must catch it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install speech engine + model
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y espeak-ng sox
+          pip install vosk
+          curl -fsSL --retry 3 -o /tmp/m.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+          unzip -q /tmp/m.zip -d /tmp
+      - name: "Say 'Hey Madz' + commands and check what Madz understood"
+        env:
+          MADZ_VOSK_MODEL: /tmp/vosk-model-small-en-us-0.15
+        run: |
+          cp -r config/includes.chroot/usr/lib/madz /tmp/madzlib
+          export PYTHONPATH=/tmp/madzlib
+          fail=0
+          for cmd in "open downloads folder" "open firefox" "volume up" "find file resume"; do
+            espeak-ng -s 140 -w /tmp/wake.wav "hey mads"
+            espeak-ng -s 140 -w /tmp/cmd.wav "$cmd"
+            sox /tmp/wake.wav -r 16000 -c 1 -b 16 /tmp/w.wav
+            sox /tmp/cmd.wav -r 16000 -c 1 -b 16 /tmp/c.wav
+            sox -n -r 16000 -c 1 -b 16 /tmp/s.wav trim 0 0.6
+            sox /tmp/s.wav /tmp/w.wav /tmp/s.wav /tmp/c.wav /tmp/s.wav /tmp/in.wav
+            echo "== said: hey madz, $cmd"
+            out=$(python3 config/includes.chroot/usr/local/bin/madz-wake --test-wav /tmp/in.wav --dry-run) || fail=1
+            echo "$out"
+          done
+          exit $fail
+
   iso:
-    needs: check
+    needs: [check, voice]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     container:

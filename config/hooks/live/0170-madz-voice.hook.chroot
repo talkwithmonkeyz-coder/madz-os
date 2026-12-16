@@ -1,0 +1,20 @@
+#!/bin/sh
+# Bake the offline speech engine (Vosk + small English model, ~40 MB) into the
+# ISO so "Hey Madz" and voice control work offline from the very first boot.
+# Best effort: madz-firstboot retries both if this build step had no network.
+set -u
+pip3 install --break-system-packages --no-cache-dir -q vosk || echo "W: vosk pip install failed"
+D=/usr/local/lib/madz
+mkdir -p "$D"
+if [ ! -d "$D/vosk-model" ]; then
+  tmp=$(mktemp -d)
+  if curl -fsSL --retry 3 -o "$tmp/m.zip" https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip; then
+    python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$tmp/m.zip" "$tmp" \
+      && mv "$tmp"/vosk-model-small-en-us-0.15 "$D/vosk-model"
+  else
+    echo "W: vosk model download failed"
+  fi
+  rm -rf "$tmp"
+fi
+python3 -c "import vosk" && [ -d "$D/vosk-model" ] && echo "Madz voice: offline speech engine ready"
+exit 0
