@@ -1,0 +1,12 @@
+#!/bin/bash
+# Madz OS: Tor starts on demand. If proxychains is about to use Tor (127.0.0.1:9050)
+# and Tor is not running yet, start it first, then run the real proxychains4.
+if command -v tor >/dev/null 2>&1 && ! systemctl is-active --quiet tor.service; then
+  conf=${PROXYCHAINS_CONF_FILE:-/etc/proxychains4.conf}
+  if grep -Eq '^[[:space:]]*socks[45][[:space:]]+127\.0\.0\.1[[:space:]]+9050' "$conf" 2>/dev/null; then
+    echo "Madz: starting Tor for proxychains..." >&2
+    pkexec systemctl start tor.service || sudo systemctl start tor.service || true
+    i=0; while [ $i -lt 30 ] && ! (exec 3<>/dev/tcp/127.0.0.1/9050) 2>/dev/null; do sleep 1; i=$((i + 1)); done
+  fi
+fi
+exec /usr/bin/proxychains4 "$@"

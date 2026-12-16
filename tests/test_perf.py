@@ -75,3 +75,21 @@ with tempfile.TemporaryDirectory() as d:
     open(madz_ai.USER_CONF, "w").write("[ai]\nkeep_alive = 2h\n")
     assert madz_ai.load_config()["keep_alive"] == "2h"
 print("madz-perf ok")
+
+# "Hey Madz" voice-activity gate: silence never reaches Vosk, speech does (with pre-roll)
+import numpy as np  # noqa: E402
+wl = importlib.machinery.SourceFileLoader("madz_wake", os.path.join(R, "usr/local/bin/madz-wake"))
+mw = types.ModuleType("madz_wake")
+wl.exec_module(mw)
+g = mw.WakeGate()
+rng = np.random.default_rng(1)
+quiet = [(rng.normal(0, 40, 2000)).astype(np.int16).tobytes() for _ in range(80)]
+speech = [(np.sin(np.arange(2000) * 0.3) * 3000 + rng.normal(0, 40, 2000)).astype(np.int16).tobytes() for _ in range(8)]
+fed = [c for q in quiet for c in g.push(q)]
+assert fed == [], "silence must not wake the recogniser"
+fed = [c for s in speech for c in g.push(s)]
+assert fed[:4] == quiet[-4:] and fed[4:] == speech, "speech + 0.5 s pre-roll must be fed"
+tail = [c for q in quiet[:20] for c in g.push(q)]
+assert len(tail) == 13 and tail[-1] == b"\0" * 12000, "1.5 s hang-over then closing silence"
+assert [c for q in quiet[:10] for c in g.push(q)] == []
+print("wake gate ok")

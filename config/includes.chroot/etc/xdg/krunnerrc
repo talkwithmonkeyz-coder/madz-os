@@ -1,0 +1,4 @@
+[Plugins]
+# Baloo file indexing is off in Madz OS (Madz Spotlight has its own private index),
+# so its KRunner plugin would only start an idle 40 MB helper on every search.
+baloosearchEnabled=false

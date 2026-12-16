@@ -322,8 +322,13 @@ def main():
     target = int(m0["MemTotal"] * 0.9)   # push the box hard: ~3.6 GB on top of everything open
     t0 = time.monotonic()
     hog = subprocess.Popen([sys.executable, "-c", HOG, str(target)], stdout=subprocess.PIPE, text=True)
-    peak_swap, min_avail = 0, 10 ** 9
+    peak_swap, min_avail, hog_peak = 0, 10 ** 9, 0
     while hog.poll() is None and time.monotonic() - t0 < 120:
+        try:
+            st = dict(ln.split(":", 1) for ln in open(f"/proc/{hog.pid}/status"))
+            hog_peak = max(hog_peak, (int(st["VmRSS"].split()[0]) + int(st.get("VmSwap", "0 kB").split()[0])) // 1024)
+        except (OSError, KeyError, ValueError):
+            pass
         mm = meminfo()
         peak_swap = max(peak_swap, mm["SwapTotal"] - mm["SwapFree"])
         min_avail = min(min_avail, mm["MemAvailable"])
@@ -343,7 +348,7 @@ def main():
             return None
     R["pressure"] = {
         "hog_target_mb": target, "hog_output": out.strip(), "hog_exit": hog.returncode,
-        "duration_s": round(dur, 1), "peak_swap_mb": peak_swap, "min_available_mb": min_avail,
+        "duration_s": round(dur, 1), "hog_peak_mb": hog_peak, "peak_swap_mb": peak_swap, "min_available_mb": min_avail,
         "mem_stall_some_s": stall(psi0, psi1, "some"), "mem_stall_full_s": stall(psi0, psi1, "full"),
         "processes_gone": killed, "responsiveness": probe.report(),
         "desktop_alive": {"kwin_wayland": "kwin_wayland" in after, "plasmashell": "plasmashell" in after},
