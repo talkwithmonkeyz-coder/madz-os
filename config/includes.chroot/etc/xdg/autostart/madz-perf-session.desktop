@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Smart Performance
+Comment=Match desktop effects to this PC's graphics (madz-perf status)
+Exec=/usr/local/bin/madz-perf session
+NoDisplay=true
+X-KDE-autostart-phase=0
+X-GNOME-Autostart-enabled=true

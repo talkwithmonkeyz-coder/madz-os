@@ -1,0 +1,13 @@
+#!/bin/sh
+# Madz OS boot speed: things that only need doing once are done here, at build time.
+set -e
+# The library cache is already current, so tell systemd /etc and /var are up to date with /usr.
+# Without this, ldconfig.service and friends (ConditionNeedsUpdate) rebuild caches on EVERY
+# live boot and on the first installed boot: ~12 s before anything else could start.
+ldconfig
+touch /etc/.updated /var/.updated
+# Tor: on demand only (Madz VPN "Start Tor" button, or the proxychains4 wrapper starts it).
+systemctl disable tor.service >/dev/null 2>&1 || true
+# Local mail daemon pulled in by audit tools: mail still gets delivered when a tool sends it,
+# there is just no resident SMTP listener using RAM and boot time.
+systemctl disable exim4.service >/dev/null 2>&1 || true

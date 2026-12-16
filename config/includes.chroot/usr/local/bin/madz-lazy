@@ -1,0 +1,42 @@
+#!/bin/sh
+# madz-lazy - start a login helper without slowing the desktop down.
+#
+#   madz-lazy [--bg] [--settle] DELAY COMMAND [ARGS...]
+#
+#   DELAY     seconds to wait after login before starting
+#   --settle  then also wait (up to 40 s more) until the CPU is at least half idle,
+#             so the panel, dock and wallpaper finish loading first
+#   --bg      run it in madz-background.slice at low CPU/disk priority: it still works,
+#             it just never competes with the window you are using
+set -u
+bg=0; settle=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --bg) bg=1; shift ;;
+    --settle) settle=1; shift ;;
+    *) break ;;
+  esac
+done
+delay=${1:-3}; shift
+[ $# -gt 0 ] || { echo "usage: madz-lazy [--bg] [--settle] DELAY COMMAND..." >&2; exit 2; }
+sleep "$delay"
+
+idle_pct() {
+  # percent of CPU time idle over the next second
+  a=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat)
+  sleep 1
+  b=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat)
+  echo "$a $b" | awk '{t=$3-$1; i=$4-$2; if (t<=0) print 100; else print int(100*i/t)}'
+}
+if [ "$settle" = 1 ]; then
+  n=0
+  while [ "$n" -lt 40 ] && [ "$(idle_pct)" -lt 50 ]; do n=$((n + 1)); done
+fi
+
+if [ "$bg" = 1 ]; then
+  if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "$XDG_RUNTIME_DIR/systemd/private" ] && command -v systemd-run >/dev/null; then
+    exec systemd-run --user --scope --quiet --collect --slice=madz-background.slice nice -n 10 "$@"
+  fi
+  exec nice -n 10 "$@"
+fi
+exec "$@"

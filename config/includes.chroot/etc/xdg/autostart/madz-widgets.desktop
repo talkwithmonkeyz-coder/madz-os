@@ -2,7 +2,7 @@
 Type=Application
 Name=Madz Widgets
 Comment=macOS-style desktop widgets (hide: right-click a widget, or madz-widgets --toggle)
-Exec=/usr/local/bin/madz-widgets
+Exec=/usr/local/bin/madz-lazy 2 /usr/local/bin/madz-widgets
 Icon=/usr/share/madz/icons/madz-widgets.svg
 NoDisplay=true
 X-KDE-autostart-phase=2

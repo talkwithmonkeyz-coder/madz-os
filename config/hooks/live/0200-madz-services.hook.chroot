@@ -11,10 +11,12 @@ systemctl --global enable madz-index.timer || true
 chmod 644 /usr/share/polkit-1/actions/org.madz.update.policy || true
 
 # Performance services: compressed swap, no-freeze guard, IRQ balancing
+# Madz Smart Performance: tune memory/swap/disk/AI for each PC at boot (madz-perf status)
+chmod 755 /usr/lib/systemd/system-generators/madz-perf-generator /usr/local/bin/madz-perf /usr/local/bin/madz-lazy
+systemctl enable madz-perf.service || true
 systemctl enable zramswap.service || true
 systemctl enable earlyoom.service || true
 systemctl enable irqbalance.service || true
-systemctl enable systemd-oomd.service || true
 # Faster, lazier journald (less disk churn)
 mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nStorage=volatile\nSystemMaxUse=50M\nRuntimeMaxUse=50M\n' > /etc/systemd/journald.conf.d/madz.conf

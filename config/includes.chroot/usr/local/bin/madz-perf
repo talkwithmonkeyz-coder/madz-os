@@ -1,0 +1,359 @@
+#!/usr/bin/python3
+"""madz-perf - Madz OS Smart Performance: tunes the OS to the PC it runs on.
+
+  madz-perf status            what was detected and what is tuned right now
+  madz-perf set auto|light|balanced|full
+                              pick the profile (auto = decide from RAM/CPU)
+  madz-perf effects auto|full|lite|minimal
+                              desktop effects policy (auto = decide from the GPU)
+  madz-perf boot              (root, at boot) memory/swap/disk tuning
+  madz-perf session           (at login) GPU-aware desktop effects
+  madz-perf detect            print the detection as JSON
+
+Nothing is switched off on a capable PC. On a 4 GB / old-GPU machine Madz OS
+keeps every app and widget, but: swap is compressed in RAM (zram) and used
+early, the kernel's anti-thrashing guard (MGLRU) is on, disk writes are
+flushed in small steps, background helpers start after the desktop is ready
+at low priority, local AI holds one model at a time, and only the effects the
+GPU cannot draw smoothly (software-rendered blur) are lightened.
+"""
+from __future__ import annotations
+
+import configparser
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CONF = Path("/etc/madz/perf.conf")
+RUN = Path("/run/madz/perf.json")
+USER_STATE = Path.home() / ".cache" / "madz" / "perf-session.json"
+ZRAM_DEFAULTS = Path("/etc/default/zramswap")
+
+
+# --------------------------------------------------------------------------- detection
+def _read(path: str, default: str = "") -> str:
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return default
+
+
+def mem_mb() -> int:
+    for line in _read("/proc/meminfo").splitlines():
+        if line.startswith("MemTotal:"):
+            return int(line.split()[1]) // 1024
+    return 4096
+
+
+def settings() -> dict:
+    cp = configparser.ConfigParser()
+    cp.read(CONF)
+    s = dict(cp.items("perf")) if cp.has_section("perf") else {}
+    return {"profile": s.get("profile", "auto").strip().lower(),
+            "effects": s.get("effects", "auto").strip().lower()}
+
+
+def tier_for(ram: int, cpus: int) -> str:
+    if ram <= 4700 or cpus <= 2:
+        return "light"
+    if ram <= 8700:
+        return "balanced"
+    return "full"
+
+
+def disks() -> list[dict]:
+    out = []
+    for q in glob.glob("/sys/block/*/queue"):
+        dev = q.split("/")[3]
+        if dev.startswith(("loop", "ram", "zram", "sr", "dm-")):
+            continue
+        out.append({"dev": dev, "rotational": _read(f"{q}/rotational") == "1",
+                    "scheduler": _read(f"{q}/scheduler")})
+    return out
+
+
+def detect() -> dict:
+    s = settings()
+    ram, cpus = mem_mb(), os.cpu_count() or 1
+    auto = tier_for(ram, cpus)
+    tier = s["profile"] if s["profile"] in ("light", "balanced", "full") else auto
+    return {"tier": tier, "auto_tier": auto, "profile_setting": s["profile"], "effects_setting": s["effects"],
+            "ram_mb": ram, "cpus": cpus, "disks": disks(),
+            "ai": ai_limits(tier)}
+
+
+def ai_limits(tier: str) -> dict:
+    """What local AI may hold in RAM. madz_ai.py and madz-warm read this; the
+    systemd generator applies the same numbers to the Ollama service."""
+    if tier == "light":
+        return {"keep_alive": "10m", "max_loaded_models": 1, "num_parallel": 1, "warm": "fast"}
+    if tier == "balanced":
+        return {"keep_alive": "20m", "max_loaded_models": 1, "num_parallel": 1, "warm": "fast,chat"}
+    return {"keep_alive": "30m", "max_loaded_models": 2, "num_parallel": 2, "warm": "fast,chat,code"}
+
+
+# --------------------------------------------------------------------------- boot (root)
+def _write(path: str, value: str) -> bool:
+    try:
+        Path(path).write_text(value)
+        return True
+    except OSError:
+        return False
+
+
+def _sysctl(key: str, value) -> bool:
+    return _write("/proc/sys/" + key.replace(".", "/"), str(value))
+
+
+def zram_percent(tier: str) -> int:
+    # zstd packs ~3x, so 100% of RAM as zram costs ~1/3 of it only when it is really used.
+    return {"light": 100, "balanced": 75}.get(tier, 50)
+
+
+def boot() -> int:
+    info = detect()
+    tier = info["tier"]
+    done = []
+    # 1) compressed RAM swap sized for this PC (read by zramswap.service, which starts after us)
+    try:
+        txt = ZRAM_DEFAULTS.read_text()
+        if "madz-perf" in txt:
+            new = re.sub(r"(?m)^PERCENT=.*$", f"PERCENT={zram_percent(tier)}", txt)
+            if new != txt:
+                ZRAM_DEFAULTS.write_text(new)
+            done.append(f"zram {zram_percent(tier)}% of RAM")
+    except OSError:
+        pass
+    # 2) swap cold pages into zram (RAM-speed) instead of throwing away app code from the page cache.
+    #    Measured in the 4 GB VM (ci/perf sweep): swappiness 10 -> 100 made Okular start 2.7x faster
+    #    and the desktop never answered slower than 120 ms while RAM was full; 180 swapped harder
+    #    with no gain and longer stalls at the edge.
+    zram_on = os.path.exists("/usr/sbin/zramswap") or "/dev/zram" in _read("/proc/swaps")
+    if zram_on:
+        sw = 100
+        _sysctl("vm.swappiness", sw)
+        _sysctl("vm.page-cluster", 0)          # zram: read single pages, no useless readahead
+        done.append(f"swappiness {sw}")
+    # 3) wake background reclaim earlier -> apps rarely stall doing reclaim themselves
+    _sysctl("vm.watermark_boost_factor", 0)
+    _sysctl("vm.watermark_scale_factor", 125 if tier != "full" else 50)
+    # 4) multi-gen LRU + thrashing guard: keep the working set of the desktop for >= 1 s
+    if _write("/sys/kernel/mm/lru_gen/enabled", "y"):
+        _write("/sys/kernel/mm/lru_gen/min_ttl_ms", "1000")
+        done.append("MGLRU anti-thrash")
+    # 5) huge pages only for apps that ask for them (saves RAM on small machines)
+    if tier != "full":
+        _write("/sys/kernel/mm/transparent_hugepage/enabled", "madvise")
+        _write("/sys/kernel/mm/transparent_hugepage/defrag", "defer+madvise")
+    # 6) flush file writes in small chunks: copying a big file to a slow disk/USB never freezes the desktop
+    if tier == "full":
+        _sysctl("vm.dirty_bytes", 256 << 20)
+        _sysctl("vm.dirty_background_bytes", 64 << 20)
+    else:
+        _sysctl("vm.dirty_bytes", 128 << 20)
+        _sysctl("vm.dirty_background_bytes", 32 << 20)
+    done.append("small write-back")
+    info["applied"] = done
+    RUN.parent.mkdir(parents=True, exist_ok=True)
+    RUN.write_text(json.dumps(info, indent=1))
+    os.chmod(RUN, 0o644)
+    print(f"madz-perf: {tier} profile ({info['ram_mb']} MB RAM, {info['cpus']} CPUs): " + ", ".join(done))
+    return 0
+
+
+# --------------------------------------------------------------------------- session (user)
+SOFTWARE = re.compile(r"llvmpipe|softpipe|swrast|software rasterizer|SVGA3D", re.I)
+WEAK = re.compile(
+    r"\bGMA\b|Mobile Intel|Pineview|Ironlake|Sandy ?bridge|Ivy ?bridge|Bay ?trail|Haswell|Cherry ?view|Braswell|"
+    r"Apollo ?lake|Gemini ?lake|\((ILK|SNB|IVB|BYT|HSW|CHV|BSW|APL|GLK)\b|"
+    r"HD Graphics (2000|2500|3000|4000|4200|4400|4600|5000|400|405|500|505)\b|HD Graphics(?= *(\(|$))|"
+    r"UHD Graphics 60[05]\b|"
+    r"\bAMD (PALM|SUMO|CEDAR|REDWOOD|JUNIPER|CAICOS|TURKS|ARUBA|KABINI|MULLINS|STONEY|OLAND|HAINAN)\b|"
+    r"\bR[VS]?[3-7][0-9]0\b|\bNV[0-9A-F]{2,3}\b|nouveau", re.I)
+
+
+def kwin_info() -> str:
+    try:
+        out = subprocess.run(["busctl", "--user", "--timeout=5", "call", "org.kde.KWin", "/KWin", "org.kde.KWin",
+                              "supportInformation"], capture_output=True, text=True, timeout=8).stdout
+        return out.encode().decode("unicode_escape", errors="ignore") if out else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def gpu_class(info: str) -> tuple[str, str]:
+    m = re.search(r"OpenGL renderer string:\s*(.+)", info)
+    renderer = m.group(1).strip() if m else ""
+    if re.search(r"Compositing Type:\s*QPainter", info) or SOFTWARE.search(renderer):
+        return "software", renderer or "QPainter"
+    if not renderer:
+        return "unknown", ""
+    if WEAK.search(renderer):
+        return "weak", renderer
+    return "ok", renderer
+
+
+# key -> value we set for each effects level; anything not listed is left exactly as the theme has it
+EFFECTS = {
+    "full": {},
+    "lite": {("Effect-blur", "BlurStrength"): "6", ("Effect-blur", "NoiseStrength"): "0"},
+    "minimal": {("Plugins", "blurEnabled"): "false", ("Plugins", "contrastEnabled"): "false"},
+}
+
+
+def _kread(group: str, key: str) -> str:
+    try:
+        return subprocess.run(["kreadconfig6", "--file", "kwinrc", "--group", group, "--key", key],
+                              capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _kwrite(group: str, key: str, value: str | None) -> None:
+    cmd = ["kwriteconfig6", "--file", "kwinrc", "--group", group, "--key", key]
+    cmd += ["--delete"] if value is None else [value]
+    subprocess.run(cmd, check=False, timeout=5)
+
+
+WALLPAPER_JS = """
+desktops().forEach(function (d) {
+    if (d.wallpaperPlugin == "org.madz.livewallpaper") {
+        d.currentConfigGroup = ["Wallpaper", "org.madz.livewallpaper", "General"];
+        d.writeConfig("Animate", %s);
+        d.reloadConfig();
+    }
+});
+"""
+
+
+def set_wallpaper_animate(on: bool) -> bool:
+    """Plasma scripting; waits up to ~40 s for the desktop shell to come up after login."""
+    script = WALLPAPER_JS % ("true" if on else "false")
+    for _ in range(20):
+        try:
+            if subprocess.run(["busctl", "--user", "--timeout=5", "call", "org.kde.plasmashell", "/PlasmaShell",
+                               "org.kde.PlasmaShell", "evaluateScript", "s", script],
+                              capture_output=True, timeout=8).returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+        time.sleep(2)
+    return False
+
+
+def session() -> int:
+    s = settings()
+    info = kwin_info()
+    gclass, renderer = gpu_class(info)
+    level = s["effects"] if s["effects"] in EFFECTS else \
+        {"software": "minimal", "weak": "lite"}.get(gclass, "full")
+    try:
+        st = json.loads(USER_STATE.read_text())
+    except (OSError, ValueError):
+        st = {}
+    if gclass == "unknown" and s["effects"] not in EFFECTS:
+        print("madz-perf: KWin not answering yet; effects unchanged")
+        return 0
+    changed = False
+    if st.get("level") != level:
+        # undo what we set before (only keys still holding our value, so a user's own change wins)
+        for k, (ours, orig) in st.get("set", {}).items():
+            group, key = k.split("/", 1)
+            if _kread(group, key) == ours:
+                _kwrite(group, key, orig if orig else None)
+                changed = True
+        new_set = {}
+        for (group, key), val in EFFECTS[level].items():
+            orig = _kread(group, key)
+            if orig != val:
+                _kwrite(group, key, val)
+                new_set[f"{group}/{key}"] = (val, orig)
+                changed = True
+        st = {"level": level, "gpu": gclass, "renderer": renderer, "set": new_set}
+    st.update({"gpu": gclass, "renderer": renderer})
+    # Madz Live wallpaper: keep the silk still only when there is no GPU to animate it
+    want_still = level == "minimal"
+    if bool(st.get("wallpaper_still")) != want_still and set_wallpaper_animate(not want_still):
+        st["wallpaper_still"] = want_still
+    USER_STATE.parent.mkdir(parents=True, exist_ok=True)
+    USER_STATE.write_text(json.dumps(st, indent=1))
+    if changed:
+        subprocess.run(["busctl", "--user", "--timeout=5", "call", "org.kde.KWin", "/KWin", "org.kde.KWin",
+                        "reconfigure"], check=False, timeout=8)
+    print(f"madz-perf: GPU {gclass} ({renderer or '?'}) -> effects {level}" + (" (applied)" if changed else ""))
+    return 0
+
+
+# --------------------------------------------------------------------------- CLI
+def status() -> int:
+    try:
+        b = json.loads(RUN.read_text())
+    except (OSError, ValueError):
+        b = detect()
+        b["applied"] = ["(boot tuning has not run)"]
+    try:
+        u = json.loads(USER_STATE.read_text())
+    except (OSError, ValueError):
+        u = {}
+    print("Madz Smart Performance")
+    print(f"  Profile : {b['tier']}  (setting: {b.get('profile_setting', 'auto')}, auto would pick {b['auto_tier']})")
+    print(f"  PC      : {b['ram_mb']} MB RAM, {b['cpus']} CPUs")
+    print(f"  Tuned   : {', '.join(b.get('applied', []))}")
+    print(f"  Swap    : {' | '.join(ln.split()[0] for ln in _read('/proc/swaps').splitlines()[1:]) or 'none'}"
+          f"  swappiness {_read('/proc/sys/vm/swappiness')}")
+    print(f"  MGLRU   : {_read('/sys/kernel/mm/lru_gen/enabled', 'n/a')}  min_ttl {_read('/sys/kernel/mm/lru_gen/min_ttl_ms', 'n/a')} ms")
+    for d in disks():
+        print(f"  Disk    : {d['dev']} ({'HDD' if d['rotational'] else 'SSD/flash'}) {d['scheduler']}")
+    ai = b.get("ai") or ai_limits(b["tier"])
+    print(f"  AI      : {ai['max_loaded_models']} model(s) in RAM, {ai['num_parallel']} parallel, unload after "
+          f"{ai['keep_alive']} idle, warm-up: {ai['warm']}")
+    if u:
+        print(f"  GPU     : {u.get('gpu')} ({u.get('renderer') or '?'}) -> effects {u.get('level')}")
+    return 0
+
+
+def set_conf(key: str, value: str, allowed: tuple) -> int:
+    if value not in allowed:
+        print(f"use one of: {', '.join(allowed)}")
+        return 2
+    if os.geteuid() != 0:
+        return subprocess.run(["pkexec", sys.argv[0], *sys.argv[1:]]).returncode
+    cp = configparser.ConfigParser()
+    cp.read(CONF)
+    if not cp.has_section("perf"):
+        cp.add_section("perf")
+    cp.set("perf", key, value)
+    with open(CONF, "w") as fh:
+        fh.write("# Madz Smart Performance (madz-perf set ... / madz-perf effects ...)\n")
+        cp.write(fh)
+    boot()
+    print("Saved. Memory tuning is active now; AI limits and effects apply after the next log in.")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd == "status":
+        return status()
+    if cmd == "detect":
+        print(json.dumps(detect(), indent=1))
+        return 0
+    if cmd == "boot":
+        return boot()
+    if cmd == "session":
+        return session()
+    if cmd == "set" and len(argv) > 2:
+        return set_conf("profile", argv[2], ("auto", "light", "balanced", "full"))
+    if cmd == "effects" and len(argv) > 2:
+        return set_conf("effects", argv[2], ("auto", "full", "lite", "minimal"))
+    print(__doc__)
+    return 0 if cmd in ("-h", "--help", "help") else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

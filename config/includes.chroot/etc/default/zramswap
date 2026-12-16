@@ -1,4 +1,5 @@
-# Madz OS: compressed swap in RAM (zstd). Size = half of RAM, capped at 8G.
+# Madz OS: compressed swap in RAM (zstd, ~3x). Managed by madz-perf: PERCENT is
+# set at every boot from the PC's RAM (light 100, balanced 75, full 50).
 ALGO=zstd
 PERCENT=50
 PRIORITY=100

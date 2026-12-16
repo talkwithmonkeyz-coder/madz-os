@@ -1,0 +1,6 @@
+[Unit]
+Description=Madz background helpers (low priority: the desktop and your apps always come first)
+
+[Slice]
+CPUWeight=25
+IOWeight=25

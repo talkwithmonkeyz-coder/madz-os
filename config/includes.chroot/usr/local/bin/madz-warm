@@ -1,15 +1,65 @@
-#!/bin/bash
-# Preload the local AI models into RAM shortly after login so the first Madz AI
-# reply is instant (no cold-start). Harmless if Ollama is not up yet.
-set -uo pipefail
-CONF=/etc/madz/madz.conf
-url=$(awk -F' *= *' '/^ollama_url/{print $2}' "$CONF" 2>/dev/null); url=${url:-http://127.0.0.1:11434}
-get(){ awk -F' *= *' "/^$1/{print \$2}" "$CONF" 2>/dev/null; }
-# wait briefly for the engine
-for _ in $(seq 1 20); do curl -fsS --max-time 2 "$url/api/tags" >/dev/null 2>&1 && break; sleep 3; done
-for key in fast_model chat_model code_model; do
-  m=$(get "$key"); [ -n "$m" ] || continue
-  curl -fsS --max-time 60 "$url/api/generate" \
-    -d "{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":\"30m\"}" >/dev/null 2>&1 || true
-done
-exit 0
+#!/usr/bin/python3
+"""madz-warm - preload local AI models after login so the first Madz AI reply is instant.
+
+Smart about RAM: it only warms the models this PC's profile allows (madz-perf:
+light = fast model, balanced = fast + chat, full = all) and only while enough
+memory stays free for the desktop and your apps. Harmless if Ollama is not up.
+"""
+import json
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, "/usr/lib/madz")
+import madz_ai as ai  # noqa: E402
+
+RESERVE_MB = 1600          # always leave this much RAM free for the desktop and apps
+
+
+def mem_available() -> int:
+    for line in open("/proc/meminfo"):
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) // 1024
+    return 0
+
+
+def main() -> int:
+    cfg = ai.load_config()
+    url = cfg["ollama_url"]
+    try:
+        perf = json.load(open("/run/madz/perf.json")).get("ai", {})
+    except (OSError, ValueError):
+        perf = {}
+    roles = [r.strip() for r in perf.get("warm", "fast,chat,code").split(",") if r.strip()]
+    tags = None
+    for _ in range(20):
+        try:
+            with urllib.request.urlopen(url + "/api/tags", timeout=3) as r:
+                tags = {m["name"]: m.get("size", 0) for m in json.load(r).get("models", [])}
+            break
+        except Exception:  # noqa: BLE001
+            time.sleep(3)
+    if not tags:
+        return 0
+    done = set()
+    for role in roles:
+        model = cfg.get(f"{role}_model", "")
+        name = model if model in tags else f"{model}:latest" if f"{model}:latest" in tags else ""
+        if not name or name in done:
+            continue
+        need = int(tags[name] / 1048576 * 1.3)          # weights + context cache
+        if mem_available() - need < RESERVE_MB:
+            print(f"madz-warm: skip {name} (needs ~{need} MB, keeping RAM free for apps)")
+            break
+        body = json.dumps({"model": name, "prompt": "", "keep_alive": cfg.get("keep_alive", "30m")}).encode()
+        try:
+            urllib.request.urlopen(urllib.request.Request(url + "/api/generate", data=body), timeout=90).read()
+            print(f"madz-warm: {name} ready")
+            done.add(name)
+        except Exception as e:  # noqa: BLE001
+            print(f"madz-warm: {name}: {e}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
