@@ -23,7 +23,7 @@ for s in 16 22 24 32 symbolic; do
   [ -d "ws/src/status/$s" ] && cp -R "ws/src/status/$s" "$TD/status/"
 done
 
-# de-dupe symlink overlay (shrinks the theme; symlinks preserved by cp -r)
+# de-dupe symlink overlay (shrinks the theme; symlinks preserved by cp -R)
 for d in actions apps categories devices emblems emotes mimes places preferences; do
   [ -d "ws/links/$d" ] && cp -R "ws/links/$d" "$TD/"
 done
