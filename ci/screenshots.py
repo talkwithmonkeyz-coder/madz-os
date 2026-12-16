@@ -77,7 +77,11 @@ try:
     time.sleep(12 * SLOW)
     shot("01-boot-menu")
     key("ret")
-    time.sleep(150 * SLOW)          # live boot -> SDDM autologin -> Plasma
+    time.sleep(18 * SLOW)           # kernel + initramfs up -> Plymouth boot splash
+    shot("01b-boot-splash")
+    time.sleep(14 * SLOW)
+    shot("01c-boot-splash")
+    time.sleep(118 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
     key("meta_l", 4)                # Start menu

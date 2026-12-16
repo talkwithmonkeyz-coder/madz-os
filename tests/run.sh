@@ -45,6 +45,34 @@ grep -q '__aurorae__svg__WhiteSur-dark' $R/etc/xdg/kwinrc
 grep -q '^widgetStyle=kvantum-dark' $R/etc/xdg/kdeglobals
 ! grep -rq 'Breeze-Dark\|Papirus-Dark$' $R/etc/gtk-3.0 $R/etc/gtk-4.0 $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/defaults
 echo "theme wiring ok"
+echo "== boot splash (plymouth + grub themes) complete"
+python3 - "$R" <<'PY'
+import glob, os, re, sys
+R = sys.argv[1]
+ply = R + "/usr/share/plymouth/themes/madz"
+script = open(ply + "/madz.script").read()
+for img in re.findall(r'Image\("([^"]+)"\)', script):
+    assert os.path.exists(f"{ply}/{img}"), "plymouth image missing: " + img
+assert script.count("{") == script.count("}"), "unbalanced braces in madz.script"
+for d in ("config/includes.binary/boot/grub/madz-theme", R + "/usr/share/grub/themes/madz"):
+    theme = open(d + "/theme.txt").read()
+    fonts = set()
+    for f in glob.glob(d + "/*.pf2"):
+        head = open(f, "rb").read(200)
+        m = re.search(rb"NAME....([^\x00]+)\x00", head, re.S)
+        fonts.add(m.group(1).decode())
+    for name in re.findall(r'font\s*[:=]\s*"([^"]+)"', theme):
+        assert name in fonts, f"{d}: font {name!r} not among {fonts}"
+    for img in re.findall(r'"([^"*]+\.png)"', theme):
+        assert os.path.exists(f"{d}/{img}"), f"{d}: missing {img}"
+    for part in ("nw", "n", "ne", "w", "c", "e", "sw", "s", "se"):
+        assert os.path.exists(f"{d}/select_{part}.png"), f"{d}: missing select_{part}.png"
+for line in open("config/includes.binary/boot/grub/madz-theme/load.cfg"):
+    m = re.match(r"loadfont /boot/grub/(\S+)", line)
+    if m:
+        assert os.path.exists("config/includes.binary/boot/grub/" + m.group(1)), line
+print("boot splash ok")
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say \

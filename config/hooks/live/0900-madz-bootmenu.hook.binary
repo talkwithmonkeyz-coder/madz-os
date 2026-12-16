@@ -1,7 +1,40 @@
 #!/bin/sh
-# Rename Debian in the live boot menus (BIOS isolinux + UEFI GRUB); splash images come from includes.binary
+# Live boot menus (BIOS isolinux + UEFI GRUB): Madz names + macOS-style black theme.
+# Artwork comes from includes.binary (tools/branding/make_boot_splash.py).
 set -e
 for f in isolinux/*.cfg boot/grub/*.cfg; do
   [ -f "$f" ] && sed -i 's|Debian GNU/Linux|Madz OS|g' "$f"
 done
+
+# BIOS (syslinux vesamenu): narrow centred menu, soft white highlight, hidden title.
+# stdmenu.cfg is included before the entries, so these lines override live-build's colours.
+if [ -f isolinux/stdmenu.cfg ]; then
+  cat >> isolinux/stdmenu.cfg <<'M'
+# --- Madz OS
+menu color title     * #00000000 #00000000 none
+menu color border    * #00000000 #00000000 none
+menu color unsel     * #b0ffffff #00000000 none
+menu color sel       * #ffffffff #30ffffff none
+menu color hotkey    * #ffffffff #00000000 none
+menu color hotsel    * #ffffffff #30ffffff none
+menu color disabled  * #60ffffff #00000000 none
+menu color tabmsg    * #70ffffff #00000000 none
+menu color cmdmark   * #ffffffff #00000000 none
+menu color cmdline   * #ffffffff #00000000 none
+menu color timeout_msg * #70ffffff #00000000 none
+menu color timeout   * #ffffffff #00000000 none
+menu color help      * #b0ffffff #00000000 none
+menu margin 21
+menu vshift 13
+M
+fi
+
+# UEFI (GRUB): swap live-build's theme for the Madz one.
+if [ -f boot/grub/madz-theme/load.cfg ]; then
+  if grep -qs '^[[:space:]]*set theme=' boot/grub/*.cfg; then
+    sed -i 's|^\([[:space:]]*\)set theme=.*|\1source /boot/grub/madz-theme/load.cfg|' boot/grub/*.cfg
+  elif [ -f boot/grub/grub.cfg ]; then
+    sed -i '1i source /boot/grub/madz-theme/load.cfg' boot/grub/grub.cfg
+  fi
+fi
 exit 0
