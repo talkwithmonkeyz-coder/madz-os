@@ -2,6 +2,9 @@
 kde-plasma-desktop
 sddm
 sddm-theme-breeze
+# Madz Glass login theme (Qt 6 QML: blur/round-avatar effects)
+qml6-module-qtquick
+qml6-module-qtquick-effects
 kwin-wayland
 konsole
 dolphin
@@ -28,6 +31,9 @@ qt5-style-kvantum
 fonts-jetbrains-mono
 fonts-inter
 fonts-noto-color-emoji
+fonts-lohit-taml
+accountsservice
+libglib2.0-bin
 papirus-icon-theme
 plymouth
 plymouth-themes
@@ -226,8 +232,11 @@ dnsrecon
 dnsenum
 smbmap
 nbtscan
-# Madz AI voice (TTS/STT) — arecord/aplay; espeak-ng already above, vosk/piper on first boot
+# Madz AI voice (TTS/STT) — arecord/aplay; espeak-ng already above; Vosk + model baked in by hook 0170
 alsa-utils
+# "Hey Madz" wake word: parec mic capture + wake chime
+pulseaudio-utils
+sound-theme-freedesktop
 # Gaming (8): GameMode + MangoHud overlay (Steam/Proton/Lutris via Flathub on first boot)
 gamemode
 mangohud

@@ -77,9 +77,20 @@ try:
     time.sleep(12 * SLOW)
     shot("01-boot-menu")
     key("ret")
-    time.sleep(150 * SLOW)          # live boot -> SDDM autologin -> Plasma
+    time.sleep(18 * SLOW)           # kernel + initramfs up -> Plymouth boot splash
+    shot("01b-boot-splash")
+    time.sleep(14 * SLOW)
+    shot("01c-boot-splash")
+    time.sleep(118 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
+    key("meta_l-l", 8)              # Lock screen (Madz Glass / Breeze greeter)
+    shot("14-lock-screen")
+    type_text("live")               # live user's password -> UI wakes, wallpaper blurs
+    time.sleep(2)
+    shot("15-lock-password")
+    key("ret", 8)                   # unlock must work
+    shot("16-unlocked")
     key("meta_l", 4)                # Start menu
     shot("03-start-menu")
     key("esc", 2)
@@ -101,10 +112,34 @@ try:
     run_app("Wireshark", "13-wireshark", 20)
     run_app("Madz Browser", "14-browser-gtk", 25)   # GTK app: WhiteSur-Dark GTK theme
     run_app("Disks", "15-disks-gtk", 12)
+    key("alt-spc", 3)               # "Hey Madz, open downloads folder" (simulated voice turn)
+    type_text("madz-wake --simulate open downloads folder")
+    key("ret", 10)
+    shot("14-hey-madz-voice")
+    key("ctrl-q", 3)
     key("meta_l-j", 15)             # Jarvis HUD
     shot("04-jarvis-hud")
     key("esc", 3)
     key("meta_l-ret", 12)           # madz AI terminal
     shot("05-madz-ai-terminal")
+    key("ctrl-q", 3)
+    key("alt-spc", 3)               # log out -> SDDM "Madz Glass" login screen
+    type_text("loginctl terminate-user madz")
+    time.sleep(3)
+    key("ret", 30)
+    shot("17-login-screen")
+    type_text("live")
+    time.sleep(1)
+    shot("18-login-password")
+    key("ret", 60)                  # logging back in must work
+    shot("19-logged-in")
+    # Madz Setup (first-login assistant; the live session offers it from Start)
+    key("alt-spc", 3)
+    type_text("Madz Setup")
+    time.sleep(3)
+    key("ret", 14)
+    for n, page in enumerate(("hello", "profile", "appearance", "wallpaper", "madz-ai", "privacy", "all-set")):
+        shot(f"{14 + n}-setup-{page}")
+        key("ret", 3)            # Return = Continue
 finally:
     vm.terminate()

@@ -1,0 +1,6 @@
+[Unit]
+Description=Madz OS: show the "update installed" notification
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/madz-update-center --notify-done

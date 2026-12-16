@@ -4,6 +4,9 @@ chmod 755 /usr/local/bin/madz /usr/local/bin/jarvis /usr/local/bin/madzhack /usr
 python3 -m compileall -q /usr/lib/madz
 systemctl enable madz-firstboot.service madz-update.timer
 systemctl enable unattended-upgrades.service || true
+# Madz Update: desktop notifications for available / finished updates (every user)
+systemctl --global enable madz-update-notify.timer madz-update-done.path || true
+chmod 644 /usr/share/polkit-1/actions/org.madz.update.policy || true
 
 # Performance services: compressed swap, no-freeze guard, IRQ balancing
 systemctl enable zramswap.service || true

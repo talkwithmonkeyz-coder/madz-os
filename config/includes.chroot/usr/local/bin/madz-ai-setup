@@ -1,0 +1,11 @@
+#!/bin/bash
+# madz-ai-setup - install (if missing) and start the local AI engine (Ollama).
+# Called automatically the first time you use Madz AI, via sudo/pkexec.
+set -uo pipefail
+if ! command -v ollama >/dev/null 2>&1; then
+  echo "Installing the Ollama engine (free, local)…"
+  curl -fsSL https://ollama.com/install.sh | sh || { echo "install failed (internet?)"; exit 1; }
+fi
+systemctl enable --now ollama >/dev/null 2>&1 || (nohup ollama serve >/var/log/ollama.log 2>&1 &)
+for _ in $(seq 1 30); do curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && exit 0; sleep 1; done
+exit 1

@@ -6,6 +6,6 @@ ConditionPathExists=!/run/live
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/madz-update
+ExecStart=/usr/local/bin/madz-update --auto
 Nice=10
 IOSchedulingClass=idle

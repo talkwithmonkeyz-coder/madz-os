@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -45,10 +45,83 @@ grep -q '__aurorae__svg__WhiteSur-dark' $R/etc/xdg/kwinrc
 grep -q '^widgetStyle=kvantum-dark' $R/etc/xdg/kdeglobals
 ! grep -rq 'Breeze-Dark\|Papirus-Dark$' $R/etc/gtk-3.0 $R/etc/gtk-4.0 $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/defaults
 echo "theme wiring ok"
+echo "== boot splash (plymouth + grub themes) complete"
+python3 - "$R" <<'PY'
+import glob, os, re, sys
+R = sys.argv[1]
+ply = R + "/usr/share/plymouth/themes/madz"
+script = open(ply + "/madz.script").read()
+for img in re.findall(r'Image\("([^"]+)"\)', script):
+    assert os.path.exists(f"{ply}/{img}"), "plymouth image missing: " + img
+assert script.count("{") == script.count("}"), "unbalanced braces in madz.script"
+for d in ("config/includes.binary/boot/grub/madz-theme", R + "/usr/share/grub/themes/madz"):
+    theme = open(d + "/theme.txt").read()
+    fonts = set()
+    for f in glob.glob(d + "/*.pf2"):
+        head = open(f, "rb").read(200)
+        m = re.search(rb"NAME....([^\x00]+)\x00", head, re.S)
+        fonts.add(m.group(1).decode())
+    for name in re.findall(r'font\s*[:=]\s*"([^"]+)"', theme):
+        assert name in fonts, f"{d}: font {name!r} not among {fonts}"
+    for img in re.findall(r'"([^"*]+\.png)"', theme):
+        assert os.path.exists(f"{d}/{img}"), f"{d}: missing {img}"
+    for part in ("nw", "n", "ne", "w", "c", "e", "sw", "s", "se"):
+        assert os.path.exists(f"{d}/select_{part}.png"), f"{d}: missing select_{part}.png"
+for line in open("config/includes.binary/boot/grub/madz-theme/load.cfg"):
+    m = re.match(r"loadfont /boot/grub/(\S+)", line)
+    if m:
+        assert os.path.exists("config/includes.binary/boot/grub/" + m.group(1)), line
+print("boot splash ok")
+PY
+echo "== Madz Glass login theme (SDDM) valid"
+python3 - "$R" <<'PY'
+import configparser, os, sys
+R = sys.argv[1]
+t = R + "/usr/share/sddm/themes/madz"
+m = configparser.ConfigParser(); m.read(t + "/metadata.desktop")
+g = m["SddmGreeterTheme"]
+assert g["QtVersion"] == "6" and g["Theme-Id"] == "madz", "bad sddm metadata"
+for f in (g["MainScript"], "Avatar.qml", "PowerButton.qml", "theme.conf", "background.jpg"):
+    assert os.path.exists(f"{t}/{f}"), "missing " + f
+for q in ("Main.qml", "Avatar.qml", "PowerButton.qml"):
+    src = open(f"{t}/{q}").read()
+    for a, b in (("{", "}"), ("(", ")"), ("[", "]")):
+        assert src.count(a) == src.count(b), f"unbalanced {a}{b} in {q}"
+main = open(t + "/Main.qml").read()
+for api in ("sddm.login(", "onLoginFailed", "userModel", "sessionModel"):
+    assert api in main, "Main.qml missing " + api
+hook = open("config/hooks/live/0100-madz-branding.hook.chroot").read()
+assert "Current=madz" in hook, "SDDM not pointed at the madz theme"
+assert "CompositorCommand=kwin_wayland" in hook, "Wayland greeter needs a compositor (weston is not installed)"
+assert not os.path.exists(R + "/etc/sddm.conf.d/10-madz-theme.conf"), "stale sddm conf would override the theme"
+print("sddm theme ok")
+PY
+echo "== madz setup (welcome) wiring"
+python3 - "$R" <<'PY'
+import importlib.machinery, importlib.util, datetime, os, re, sys
+R = sys.argv[1]
+ld = importlib.machinery.SourceFileLoader("ma", R + "/usr/local/bin/madz-appearance")
+spec = importlib.util.spec_from_loader("ma", ld); ma = importlib.util.module_from_spec(spec); ld.exec_module(ma)
+assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 9)) == "light"
+assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 22)) == "dark"
+assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark"}
+src = open(R + "/usr/lib/madz/welcome_gui.py").read()
+for page in ("page_hello", "page_profile", "page_look", "page_wallpaper", "page_ai", "page_privacy", "page_done"):
+    assert f"def {page}" in src, page
+for icon in re.findall(r'\("(madz-[a-z]+)", "', src):
+    assert os.path.exists(f"{R}/usr/share/madz/icons/{icon}.svg"), "tour icon missing: " + icon
+auto = open(R + "/etc/skel/.config/autostart/madz-welcome.desktop").read()
+assert "Exec=/usr/local/bin/madz-welcome" in auto
+assert "madz-welcome --force" in open(R + "/usr/share/applications/madz-setup.desktop").read()
+print("madz setup ok")
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
-  $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say \
+  $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
   $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-faceunlock $R/usr/local/bin/madz-wallpaper $R/etc/profile.d/madz.sh
 echo "== unit tests"
 python3 tests/test_madz.py
+python3 tests/test_updater.py
+echo "== polkit policy valid"
+python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy')"
 echo "ALL GOOD"
