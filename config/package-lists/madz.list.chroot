@@ -2,6 +2,9 @@
 kde-plasma-desktop
 sddm
 sddm-theme-breeze
+# Madz Glass login theme (Qt 6 QML: blur/round-avatar effects)
+qml6-module-qtquick
+qml6-module-qtquick-effects
 kwin-wayland
 konsole
 dolphin

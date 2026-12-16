@@ -73,6 +73,29 @@ for line in open("config/includes.binary/boot/grub/madz-theme/load.cfg"):
         assert os.path.exists("config/includes.binary/boot/grub/" + m.group(1)), line
 print("boot splash ok")
 PY
+echo "== Madz Glass login theme (SDDM) valid"
+python3 - "$R" <<'PY'
+import configparser, os, sys
+R = sys.argv[1]
+t = R + "/usr/share/sddm/themes/madz"
+m = configparser.ConfigParser(); m.read(t + "/metadata.desktop")
+g = m["SddmGreeterTheme"]
+assert g["QtVersion"] == "6" and g["Theme-Id"] == "madz", "bad sddm metadata"
+for f in (g["MainScript"], "Avatar.qml", "PowerButton.qml", "theme.conf", "background.jpg"):
+    assert os.path.exists(f"{t}/{f}"), "missing " + f
+for q in ("Main.qml", "Avatar.qml", "PowerButton.qml"):
+    src = open(f"{t}/{q}").read()
+    for a, b in (("{", "}"), ("(", ")"), ("[", "]")):
+        assert src.count(a) == src.count(b), f"unbalanced {a}{b} in {q}"
+main = open(t + "/Main.qml").read()
+for api in ("sddm.login(", "onLoginFailed", "userModel", "sessionModel"):
+    assert api in main, "Main.qml missing " + api
+hook = open("config/hooks/live/0100-madz-branding.hook.chroot").read()
+assert "Current=madz" in hook, "SDDM not pointed at the madz theme"
+assert "CompositorCommand=kwin_wayland" in hook, "Wayland greeter needs a compositor (weston is not installed)"
+assert not os.path.exists(R + "/etc/sddm.conf.d/10-madz-theme.conf"), "stale sddm conf would override the theme"
+print("sddm theme ok")
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say \

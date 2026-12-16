@@ -84,6 +84,13 @@ try:
     time.sleep(118 * SLOW)          # live boot -> SDDM autologin -> Plasma
     shot("02-desktop")
     key("esc", 2)                   # close the first-login welcome tour so windows are visible
+    key("meta_l-l", 8)              # Lock screen (Madz Glass / Breeze greeter)
+    shot("14-lock-screen")
+    type_text("live")               # live user's password -> UI wakes, wallpaper blurs
+    time.sleep(2)
+    shot("15-lock-password")
+    key("ret", 8)                   # unlock must work
+    shot("16-unlocked")
     key("meta_l", 4)                # Start menu
     shot("03-start-menu")
     key("esc", 2)
@@ -110,5 +117,16 @@ try:
     key("esc", 3)
     key("meta_l-ret", 12)           # madz AI terminal
     shot("05-madz-ai-terminal")
+    key("ctrl-q", 3)
+    key("alt-spc", 3)               # log out -> SDDM "Madz Glass" login screen
+    type_text("loginctl terminate-user madz")
+    time.sleep(3)
+    key("ret", 30)
+    shot("17-login-screen")
+    type_text("live")
+    time.sleep(1)
+    shot("18-login-password")
+    key("ret", 60)                  # logging back in must work
+    shot("19-logged-in")
 finally:
     vm.terminate()
