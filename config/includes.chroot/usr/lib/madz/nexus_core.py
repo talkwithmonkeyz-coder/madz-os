@@ -128,7 +128,7 @@ TOOLS = {
     "wifi": ("Wi-Fi radio", "state: on|off"),
     "bluetooth": ("Bluetooth radio", "state: on|off"),
     "media": ("control the music/video player", "action: play|pause|toggle|next|previous|stop"),
-    "theme": ("switch the desktop look", "look: dark|light|auto|knight|silk"),
+    "theme": ("switch the desktop look", "look: dark|light|auto|knight|swing|silk"),
     "web.open": ("open a website", "url"),
     "web.search": ("search the web", "query, site: google|youtube|github|wiki (optional)"),
     "timer": ("set a countdown timer with a notification", "seconds, label"),
@@ -295,6 +295,8 @@ def parse_extra(clause: str) -> Step | None:
         return Step("timer", {"seconds": int(secs), "label": label}, f"Timer {_dur(int(secs))}")
     if re.search(r"\b(knight (mode|theme|look)|noir (mode|theme)|armou?r theme)\b", t):
         return Step("theme", {"look": "knight"}, "Madz Knight theme")
+    if re.search(r"\b(swing (mode|theme|look)|spider (mode|theme)|web theme|red blue theme)\b", t):
+        return Step("theme", {"look": "swing"}, "Madz Swing theme")
     if re.search(r"\b(silk (mode|theme|look)|normal theme|default theme)\b", t):
         return Step("theme", {"look": "silk"}, "Madz Silk theme")
     if re.search(r"\b(dark mode|dark theme|night mode|go dark)\b", t):
@@ -587,7 +589,7 @@ def execute_step(step: Step, dry_run: bool = False) -> str:
         ok = _bg(["madz-appearance", look]) or _bg(["plasma-apply-lookandfeel", "-a",
                                                      "org.kde.breezedark.desktop" if look == "dark"
                                                      else "org.kde.breeze.desktop"])
-        if look in ("knight", "silk"):
+        if look in ("knight", "swing", "silk"):
             return f"Madz {look.title()} theme on." if ok else "Could not change the theme."
         return f"{look.title()} mode on." if ok else "Could not change the theme."
     if t == "web.open":

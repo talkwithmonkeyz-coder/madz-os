@@ -1,12 +1,13 @@
 #!/bin/sh
-# madz-system-theme silk|knight - switch the login screen (SDDM) and boot splash
+# madz-system-theme silk|knight|swing - switch the login screen (SDDM) and boot splash
 # (Plymouth) to match the desktop theme. Run as root (madz-appearance calls it
 # through pkexec, policy org.madz.theme).
 set -u
 case "${1:-}" in
   knight) SDDM=madz-knight; PLY=madz-knight ;;
+  swing)  SDDM=madz-swing;  PLY=madz-swing ;;
   silk)   SDDM=madz;        PLY=madz ;;
-  *) echo "usage: madz-system-theme silk|knight" >&2; exit 2 ;;
+  *) echo "usage: madz-system-theme silk|knight|swing" >&2; exit 2 ;;
 esac
 [ "$(id -u)" = 0 ] || { echo "madz-system-theme: needs root" >&2; exit 1; }
 

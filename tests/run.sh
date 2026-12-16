@@ -113,8 +113,8 @@ ld = importlib.machinery.SourceFileLoader("ma", R + "/usr/local/bin/madz-appeara
 spec = importlib.util.spec_from_loader("ma", ld); ma = importlib.util.module_from_spec(spec); ld.exec_module(ma)
 assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 9)) == "light"
 assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 22)) == "dark"
-assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark", "knight"}
-assert ma.resolve("auto", theme="knight") == "knight" and set(ma.THEMES) == {"silk", "knight"}
+assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark", "knight", "swing"}
+assert ma.resolve("auto", theme="knight") == "knight" and set(ma.THEMES) == {"silk", "knight", "swing"}
 src = open(R + "/usr/lib/madz/welcome_gui.py").read()
 for page in ("page_hello", "page_profile", "page_look", "page_wallpaper", "page_ai", "page_privacy", "page_done"):
     assert f"def {page}" in src, page
@@ -188,6 +188,7 @@ python3 tests/test_vision.py
 python3 tests/test_face.py
 python3 tests/test_controls.py
 python3 tests/test_knight.py
+python3 tests/test_swing.py
 python3 tests/test_easy.py
 echo "== Madz Easy wiring"
 grep -q '^X-KDE-Shortcuts=Meta+F1$' $R/usr/share/applications/madz-easy.desktop

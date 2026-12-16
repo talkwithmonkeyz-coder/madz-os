@@ -14,6 +14,7 @@ from __future__ import annotations
 import configparser
 import datetime
 import glob
+import math
 import os
 import shlex
 import shutil
@@ -164,12 +165,21 @@ def _icon(name: str) -> str:
         return f"{ICONS}/{name}.svg"
 
 
-def _theme_is_knight() -> bool:
+def _scroll(page: QtWidgets.QWidget) -> QtWidgets.QWidget:
     try:
         import madz_style as S
-        return S.knight()
+        return S.scrollable(page)
     except Exception:  # noqa: BLE001
-        return False
+        return page
+
+
+def _hero_theme() -> str:
+    """'knight' / 'swing' when that theme is active (Setup then opens on it), else ''."""
+    try:
+        import madz_style as S
+        return "knight" if S.knight() else "swing" if S.swing() else ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def resolve_look(mode: str) -> str:
@@ -210,8 +220,13 @@ PALETTE = {
                    sub="#a2a8b2", tile="rgba(176,186,201,0.06)", tileb="rgba(176,186,201,0.14)",
                    field="rgba(0,0,0,0.45)", veil=QtGui.QColor(4, 5, 7, 110)),
 }
+PALETTE["swing"] = dict(card="rgba(10,16,40,0.94)", border="rgba(140,170,255,0.20)", text="#f2f5ff",
+                        sub="#a9b4d6", tile="rgba(140,170,255,0.07)", tileb="rgba(140,170,255,0.16)",
+                        field="rgba(3,6,18,0.55)", veil=QtGui.QColor(4, 6, 20, 100))
 KNIGHT_WALL = "/usr/share/wallpapers/MadzKnight/contents/images/3840x2160.jpg"
 KNIGHT_AMBER = "#FFB81C"
+SWING_WALL = "/usr/share/wallpapers/MadzSwing/contents/images/3840x2160.jpg"
+SWING_RED = "#E8263A"
 
 
 def css(look: str, accent: str) -> str:
@@ -221,6 +236,8 @@ def css(look: str, accent: str) -> str:
         return _css(p, accent).replace("border-radius:28px", "border-radius:6px").replace(
             "border-radius:16px", "border-radius:4px").replace("border-radius:14px", "border-radius:3px").replace(
             "border-radius:12px", "border-radius:3px").replace("color:white; border:none", "color:#0A0B0D; border:none")
+    if look == "swing":
+        return _css(p, SWING_RED).replace("border-radius:28px", "border-radius:18px")
     return _css(p, accent)
 
 
@@ -370,22 +387,29 @@ class Tile(QtWidgets.QFrame):
 class MiniDesktop(QtWidgets.QWidget):
     """Painted thumbnail of a Madz desktop in light, dark or auto (split) style."""
 
-    def __init__(self, mode: str, day: QtGui.QPixmap, night: QtGui.QPixmap, knight: QtGui.QPixmap | None = None):
+    def __init__(self, mode: str, day: QtGui.QPixmap, night: QtGui.QPixmap, knight: QtGui.QPixmap | None = None,
+                 swing: QtGui.QPixmap | None = None, scale: float = 1.0):
         super().__init__()
-        self.mode, self.day, self.night, self.knight = mode, day, night, knight
-        self.setFixedSize(200, 126)
+        self.mode, self.day, self.night, self.knight, self.swing = mode, day, night, knight, swing
+        self.k = scale          # painted at 200x126, scaled down to fit five looks on small screens
+        self.setFixedSize(round(200 * scale), round(126 * scale))
+
+    BASE = QtCore.QRect(0, 0, 200, 126)
 
     def _paint_half(self, p, look, rect):
-        r = QtCore.QRectF(self.rect())
+        r = QtCore.QRectF(self.BASE)
         p.save()
         p.setClipRect(rect)
-        kn = look == "knight"
-        bg = self.knight if kn and self.knight is not None and not self.knight.isNull() else (
-            self.day if look == "light" else self.night)
+        kn, sw = look == "knight", look == "swing"
+        bg = self.day if look == "light" else self.night
+        if kn and self.knight is not None and not self.knight.isNull():
+            bg = self.knight
+        if sw and self.swing is not None and not self.swing.isNull():
+            bg = self.swing
         p.drawPixmap(r.toRect(), bg)
         light = look == "light"
-        if kn:
-            self._paint_knight(p)
+        if kn or sw:
+            self._paint_hero(p, look)
             p.restore()
             return
         p.setPen(QtCore.Qt.PenStyle.NoPen)
@@ -410,30 +434,40 @@ class MiniDesktop(QtWidgets.QWidget):
             p.drawRoundedRect(QtCore.QRectF(58 + i * 18, 107, 11, 11), 3, 3)
         p.restore()
 
-    def _paint_knight(self, p):
-        """Mini Madz Knight desktop: angular gunmetal window, amber edge, plate dock."""
-        r = QtCore.QRectF(self.rect())
+    def _paint_hero(self, p, look):
+        """Mini Knight (angular gunmetal, amber) or Swing (navy glass, crimson) desktop."""
+        r = QtCore.QRectF(self.BASE)
+        acc = KNIGHT_AMBER if look == "knight" else SWING_RED
         p.setPen(QtCore.Qt.PenStyle.NoPen)
-        p.setBrush(QtGui.QColor(8, 9, 11, 200))
+        p.setBrush(QtGui.QColor(8, 9, 11, 200) if look == "knight" else QtGui.QColor(6, 10, 28, 200))
         p.drawRect(QtCore.QRectF(0, 0, r.width(), 9))
-        win = QtGui.QPolygonF([QtCore.QPointF(38, 22), QtCore.QPointF(150, 22), QtCore.QPointF(150, 84),
-                               QtCore.QPointF(142, 92), QtCore.QPointF(30, 92), QtCore.QPointF(30, 30)])
-        p.setBrush(QtGui.QColor(20, 22, 26, 235))
-        p.drawPolygon(win)
-        p.setPen(QtGui.QPen(QtGui.QColor(KNIGHT_AMBER), 1.6))
+        if look == "knight":
+            win = QtGui.QPolygonF([QtCore.QPointF(38, 22), QtCore.QPointF(150, 22), QtCore.QPointF(150, 84),
+                                   QtCore.QPointF(142, 92), QtCore.QPointF(30, 92), QtCore.QPointF(30, 30)])
+            p.setBrush(QtGui.QColor(20, 22, 26, 235))
+            p.drawPolygon(win)
+        else:
+            p.setBrush(QtGui.QColor(12, 19, 48, 235))
+            p.drawRoundedRect(QtCore.QRectF(30, 22, 120, 70), 6, 6)
+            p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 40), 0.8))
+            for k in range(5):  # web strands from the window corner
+                a = math.radians(180 + k * 22.5)
+                p.drawLine(QtCore.QPointF(150, 22), QtCore.QPointF(150 + math.cos(a) * 46, 22 - math.sin(a) * 46))
+            p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setPen(QtGui.QPen(QtGui.QColor(acc), 1.6))
         p.drawPolyline(QtGui.QPolygonF([QtCore.QPointF(30, 30), QtCore.QPointF(38, 22), QtCore.QPointF(80, 22)]))
         p.setPen(QtCore.Qt.PenStyle.NoPen)
         p.setBrush(QtGui.QColor(176, 186, 201, 40))
         for i in range(3):
             p.drawRect(QtCore.QRectF(40, 40 + i * 12, 90 - i * 22, 5))
-        p.setBrush(QtGui.QColor(KNIGHT_AMBER))
+        p.setBrush(QtGui.QColor(acc))
         p.drawRect(QtCore.QRectF(40, 76, 26, 7))
         p.setBrush(QtGui.QColor(12, 13, 16, 220))
         p.drawRect(QtCore.QRectF(52, 104, 96, 16))
         for i in range(5):
             p.setBrush(QtGui.QColor(34, 37, 43))
             p.drawRect(QtCore.QRectF(58 + i * 18, 107, 11, 11))
-            p.setBrush(QtGui.QColor(KNIGHT_AMBER))
+            p.setBrush(QtGui.QColor(acc if look == "knight" or i % 2 == 0 else "#2F6BFF"))
             p.drawRect(QtCore.QRectF(61 + i * 18, 110, 5, 5))
 
     def paintEvent(self, _e):
@@ -442,7 +476,8 @@ class MiniDesktop(QtWidgets.QWidget):
         clip = QtGui.QPainterPath()
         clip.addRoundedRect(QtCore.QRectF(self.rect()), 10, 10)
         p.setClipPath(clip)
-        r = self.rect()
+        p.scale(self.k, self.k)
+        r = self.BASE
         if self.mode == "auto":
             self._paint_half(p, "light", QtCore.QRect(0, 0, r.width() // 2, r.height()))
             self._paint_half(p, "dark", QtCore.QRect(r.width() // 2, 0, r.width() - r.width() // 2, r.height()))
@@ -478,7 +513,7 @@ class Setup(QtWidgets.QWidget):
         self.name = user_full_name()
         self.photo: str | None = None
         self.preset = AVATAR_PRESETS[0]
-        self.look = "knight" if _theme_is_knight() else "dark"
+        self.look = _hero_theme() or "dark"
         self.accent_name, self.accent = ACCENTS[0]   # Madz azure (design system default)
         self.wallpaper = "dynamic"
         self.model = "auto"
@@ -494,6 +529,8 @@ class Setup(QtWidgets.QWidget):
         self.thumb_night = load_thumb(night, 200, 126)
         self.bg_knight = QtGui.QPixmap(KNIGHT_WALL) if os.path.exists(KNIGHT_WALL) else QtGui.QPixmap()
         self.thumb_knight = load_thumb(KNIGHT_WALL, 200, 126)
+        self.bg_swing = QtGui.QPixmap(SWING_WALL) if os.path.exists(SWING_WALL) else QtGui.QPixmap()
+        self.thumb_swing = load_thumb(SWING_WALL, 200, 126)
 
         self.card = QtWidgets.QFrame(self)
         self.card.setObjectName("card")
@@ -531,7 +568,7 @@ class Setup(QtWidgets.QWidget):
         self.pages = [self.page_hello(), self.page_profile(), self.page_look(), self.page_wallpaper(),
                       self.page_ai(), self.page_privacy(), self.page_done(), self.page_tour()]
         for pg in self.pages:
-            self.stack.addWidget(pg)
+            self.stack.addWidget(_scroll(pg))   # short screens (1024x600): pages scroll, never squash
         self.restyle()
         self.show_page(start_page)
 
@@ -553,6 +590,8 @@ class Setup(QtWidgets.QWidget):
         bg = self.bg_day if look == "light" else self.bg_night
         if look == "knight" and not self.bg_knight.isNull():
             bg = self.bg_knight
+        if look == "swing" and not self.bg_swing.isNull():
+            bg = self.bg_swing
         if not bg.isNull():
             s = bg.scaled(self.size(), QtCore.Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                           QtCore.Qt.TransformationMode.SmoothTransformation)
@@ -720,23 +759,32 @@ class Setup(QtWidgets.QWidget):
     def page_look(self):
         w, lay = self._page("Choose your look", "Pick an appearance. You can change it any time "
                                                 "in Settings or just ask Madz AI.")
-        row = QtWidgets.QHBoxLayout()
-        row.setSpacing(18)
-        row.addStretch(1)
+        try:   # 5 looks: wraps to two centred rows on small screens instead of clipping
+            import madz_style as S
+            row = S.flow_layout(18, center=True)
+        except Exception:  # noqa: BLE001
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(18)
         self.look_tiles = {}
+        scr = QtGui.QGuiApplication.primaryScreen()
+        avail = min(1100, scr.availableGeometry().width() if scr else 1100) - 240   # window, card padding, scrollbar
+        k = max(0.4, min(1.0, ((avail - 4 * 18) / 5 - 28) / 200))
         for mode, title, sub in (("light", "Light", "Bright and clean"), ("dark", "Dark", "Easy on the eyes"),
                                  ("auto", "Auto", "Light by day, dark at night"),
-                                 ("knight", "Knight", "Noir, amber glow")):
+                                 ("knight", "Knight", "Noir, amber glow"),
+                                 ("swing", "Swing", "Crimson, web lines")):
             t = Tile()
             tl = QtWidgets.QVBoxLayout(t)
             tl.setContentsMargins(14, 14, 14, 12)
-            tl.addWidget(MiniDesktop(mode, self.thumb_day, self.thumb_night, self.thumb_knight), 0, CENTER)
+            tl.addWidget(MiniDesktop(mode, self.thumb_day, self.thumb_night, self.thumb_knight, self.thumb_swing, k),
+                         0, CENTER)
             tl.addWidget(label(title, "tileTitle", align=CENTER))
-            tl.addWidget(label(sub, "small", align=CENTER))
+            sl = label(sub, "small", wrap=True, align=CENTER)
+            sl.setFixedWidth(round(200 * k))
+            tl.addWidget(sl)
             t.clicked.connect(lambda m=mode: self._pick_look(m))
             self.look_tiles[mode] = t
             row.addWidget(t)
-        row.addStretch(1)
         lay.addLayout(row)
         lay.addSpacing(22)
         lay.addWidget(label("Accent colour", "tileTitle", align=CENTER))
@@ -1052,8 +1100,9 @@ class Setup(QtWidgets.QWidget):
         apply_profile(name, self.preset, self.photo)
         apply_ai(self.model, self.key_edit.text().strip(), self.privacy["local_ai"], self.ram)
         apply_privacy(self.privacy)
-        set_conf("desktop", "appearance", "dark" if self.look == "knight" else self.look)
-        set_conf("desktop", "theme", "knight" if self.look == "knight" else "silk")
+        hero = self.look in ("knight", "swing")
+        set_conf("desktop", "appearance", "dark" if hero else self.look)
+        set_conf("desktop", "theme", self.look if hero else "silk")
         set_conf("desktop", "accent", self.accent_name)
         set_conf("desktop", "wallpaper", "file" if self.wallpaper.startswith("file:") else self.wallpaper)
         mark_shown()

@@ -37,6 +37,9 @@ MODES = {
 if S.knight():  # Madz Knight: Sentinel runs on amber signal light instead of blue
     MODES["sentinel"] = {"a": QColor(255, 184, 28), "b": QColor(255, 122, 26), "c": QColor(255, 236, 200),
                          "bg": QColor(8, 8, 10, 240), "dim": QColor(255, 196, 90), "name": "SENTINEL"}
+if S.swing():  # Madz Swing: Sentinel runs crimson with electric-blue rings
+    MODES["sentinel"] = {"a": QColor(232, 38, 58), "b": QColor(47, 107, 255), "c": QColor(255, 220, 226),
+                         "bg": QColor(6, 10, 26, 240), "dim": QColor(255, 90, 105), "name": "SENTINEL"}
 ENERGY = {"idle": 0.32, "listening": 0.75, "thinking": 0.92, "acting": 1.0, "confirm": 0.85, "done": 0.5,
           "error": 0.6}
 STATE_TEXT = {"idle": "STANDING BY", "listening": "LISTENING", "thinking": "ANALYSING", "acting": "EXECUTING",

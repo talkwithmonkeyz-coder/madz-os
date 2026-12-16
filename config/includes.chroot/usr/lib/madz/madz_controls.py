@@ -248,15 +248,15 @@ def set_dark_mode(on: bool) -> None:
 
 
 def theme_name() -> str:
-    """Active design language: 'silk' (default) or 'knight' (Madz Knight)."""
+    """Active design language: 'silk' (default), 'knight' (Madz Knight) or 'swing' (Madz Swing)."""
     cp = configparser.ConfigParser()
     cp.read(MADZ_CONF)
     t = cp.get("desktop", "theme", fallback="silk").lower()
-    return t if t in ("silk", "knight") else "silk"
+    return t if t in ("silk", "knight", "swing") else "silk"
 
 
 def set_theme(name: str) -> None:
-    sh("madz-appearance", "knight" if name == "knight" else "silk", timeout=60)
+    sh("madz-appearance", name if name in ("knight", "swing") else "silk", timeout=60)
 
 
 # -------------------------------------------------------------- system vitals

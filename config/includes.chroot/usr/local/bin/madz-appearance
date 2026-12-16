@@ -6,11 +6,12 @@
   madz-appearance auto       # light 07:00-19:00, dark at night (follows the clock)
   madz-appearance knight     # Madz Knight: noir armour theme (colours, icons, wallpaper,
                              #   widgets, terminal, login + boot splash)
+  madz-appearance swing      # Madz Swing: crimson + midnight blue, web-strand linework
   madz-appearance silk       # back to Madz Silk (keeps your light/dark/auto choice)
   madz-appearance apply      # re-apply the saved choice (used by the day/night timer)
   madz-appearance status
 
-Saved in ~/.config/madz/madz.conf [desktop] appearance=... theme=silk|knight
+Saved in ~/.config/madz/madz.conf [desktop] appearance=... theme=silk|knight|swing
 Madz Setup (first login), Control Center and Madz AI ("knight theme podu") call this.
 MADZ_NO_SYSTEM=1 skips the login/boot splash step (no password prompt).
 """
@@ -35,6 +36,10 @@ LOOKS = {
     "knight": {"colors": "MadzKnight", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
                "widget": "kvantum-dark", "deco": "__aurorae__svg__WhiteSur-dark",
                "gtk_scheme": "prefer-dark", "gtk_dark": "1"},
+    # Madz Swing is always dark: midnight navy glass, crimson accent
+    "swing": {"colors": "MadzSwing", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
+              "widget": "kvantum-dark", "deco": "__aurorae__svg__WhiteSur-dark",
+              "gtk_scheme": "prefer-dark", "gtk_dark": "1"},
 }
 
 # Theme = whole design language (wallpaper, icons, accent, terminal, login, boot)
@@ -43,7 +48,10 @@ THEMES = {
              "accent": "61,155,255", "system": "silk"},
     "knight": {"icons": "MadzKnight", "wallpaper": "MadzKnight", "konsole": "MadzKnight",
                "accent": "255,184,28", "system": "knight"},
+    "swing": {"icons": "MadzSwing", "wallpaper": "MadzSwing", "konsole": "MadzSwing",
+              "accent": "232,38,58", "system": "swing"},
 }
+HERO = ("knight", "swing")   # full-design themes that bring their own accent and are always dark
 WALLS = Path("/usr/share/wallpapers")
 
 
@@ -87,9 +95,9 @@ def saved_theme() -> str:
 
 
 def resolve(mode: str, now=None, theme: str = "silk") -> str:
-    """auto -> light by day (07-19), dark by night. Madz Knight is always 'knight'."""
-    if theme == "knight":
-        return "knight"
+    """auto -> light by day (07-19), dark by night. Knight / Swing always use their own look."""
+    if theme in HERO:
+        return theme
     if mode != "auto":
         return mode
     h = (now or datetime.datetime.now()).hour
@@ -156,7 +164,8 @@ def _konsole(scheme: str) -> None:
         cp.add_section("Appearance")
     cp.set("Appearance", "ColorScheme", scheme)
     if cp.has_section("Cursor Options"):
-        cp.set("Cursor Options", "CustomCursorColor", THEMES["knight" if scheme == "MadzKnight" else "silk"]["accent"])
+        name = next((k for k, v in THEMES.items() if v["konsole"] == scheme), "silk")
+        cp.set("Cursor Options", "CustomCursorColor", THEMES[name]["accent"])
     dst.parent.mkdir(parents=True, exist_ok=True)
     with open(dst, "w") as fh:
         cp.write(fh, space_around_delimiters=False)
@@ -189,14 +198,14 @@ def apply_theme(theme: str, system: bool = True) -> None:
     """Switch the whole design language (colours via apply(), plus icons, accent, art)."""
     t = THEMES[theme]
     prev = saved_theme()
-    if theme == "knight" and prev != "knight":
+    if theme in HERO and prev not in HERO:
         # remember the user's own Silk accent so 'silk' can bring it back
         acc = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "AccentColor"],
                              capture_output=True, text=True).stdout.strip() if shutil.which("kreadconfig6") else ""
         if acc:
             _conf_set("silk_accent", acc)
     _conf_set("theme", theme)
-    accent = t["accent"] if theme == "knight" else _conf_get("silk_accent", t["accent"])
+    accent = t["accent"] if theme in HERO else _conf_get("silk_accent", t["accent"])
     _kw("kdeglobals", ["General"], "AccentColor", accent)
     _kw("kdeglobals", ["General"], "AccentColorFromWallpaper", "false")
     _kw("kdeglobals", ["Icons"], "Theme", t["icons"])
@@ -226,21 +235,21 @@ def main(argv) -> int:
     if cmd == "apply":
         apply(resolve(saved_mode(), theme=saved_theme()))
         return 0
-    if cmd in ("knight", "silk"):
+    if cmd in THEMES:
         apply_theme(cmd)
-        label = "Madz Knight" if cmd == "knight" else "Madz Silk"
+        label = "Madz " + cmd.capitalize()
         _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{label} theme on")
         print(f"theme: {cmd}")
         return 0
     if cmd in ("light", "dark", "auto"):
         save_mode(cmd)
-        if saved_theme() == "knight":  # picking light/dark means leaving the Knight look
+        if saved_theme() in HERO:  # picking light/dark means leaving the Knight / Swing look
             apply_theme("silk")
         apply(resolve(cmd))
         _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{cmd.capitalize()} mode on")
         print(f"appearance: {cmd}")
         return 0
-    print("usage: madz-appearance light|dark|auto|knight|silk|apply|status")
+    print("usage: madz-appearance light|dark|auto|knight|swing|silk|apply|status")
     return 1
 
 

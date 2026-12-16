@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the Madz KDE colour schemes (Silk dark + light, Knight) from design tokens.
+"""Write the Madz KDE colour schemes (Silk dark + light, Knight, Swing) from design tokens.
 
 Keeps the KDE palette in lock-step with usr/lib/madz/madz_style.py.
   python3 tools/branding/make_colorschemes.py config/includes.chroot/usr/share/color-schemes
@@ -27,6 +27,13 @@ KNIGHT = dict(
     fg=(236, 237, 239), fg_inactive=(162, 168, 178), neg=(255, 90, 78), neu=(255, 184, 28),
     pos=(74, 222, 128), sel_fg=(10, 11, 13), name="Madz Knight",
     accent=(255, 184, 28), visited=(255, 122, 26))
+# Madz Swing: midnight navy + crimson accent, electric blue links (white text on crimson)
+SWING = dict(
+    window=(10, 15, 36), view=(7, 11, 28), view_alt=(13, 20, 46), button=(22, 32, 68),
+    header=(14, 21, 48), tooltip=(13, 20, 46), comp=(5, 8, 22),
+    fg=(242, 245, 255), fg_inactive=(169, 180, 214), neg=(255, 77, 94), neu=(251, 191, 36),
+    pos=(52, 211, 153), sel_fg=(255, 255, 255), name="Madz Swing",
+    accent=(232, 38, 58), visited=(47, 107, 255))
 
 
 def c(t):
@@ -113,7 +120,7 @@ inactiveForeground={c(p['fg_inactive'])}
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for p in (DARK, LIGHT, KNIGHT):
+    for p in (DARK, LIGHT, KNIGHT, SWING):
         fn = os.path.join(out, p["name"].replace(" ", "") + ".colors")
         open(fn, "w").write(scheme(p))
         print(fn)

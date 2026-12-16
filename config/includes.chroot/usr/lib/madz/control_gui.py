@@ -30,7 +30,7 @@ def demo_state() -> dict:
     return {"wifi_on": True, "wifi": "Madz Home 5G", "wired": None, "vpn": False, "airplane": False,
             "bt": True, "focus": False, "dark": True, "night": False, "vol": 64, "muted": False,
             "bright": 78, "media": {"playing": True, "artist": "A.R. Rahman", "title": "Jai Ho"},
-            "theme": "knight" if ui.KNIGHT else "silk"}
+            "theme": ui.THEME}
 
 
 def read_state() -> dict:
@@ -157,7 +157,7 @@ class FocusTile(Module):
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
         self.paint_bg(p)
-        circle(p, QPointF(28, 30), 15, "moon", self.on, (ui.BLUE if ui.KNIGHT else QtGui.QColor("#5e5ce6")))
+        circle(p, QPointF(28, 30), 15, "moon", self.on, (ui.BLUE if ui.KNIGHT else ui.MAGENTA if ui.SWING else QtGui.QColor("#5e5ce6")))
         p.setPen(ui.WHITE)
         p.setFont(ui.font(12.5, 600))
         p.drawText(QRectF(50, 13, 100, 16), Qt.AlignmentFlag.AlignVCenter, "Focus")
@@ -191,19 +191,21 @@ class SquareTile(Module):
 
 
 class ThemeModule(Module):
-    """Theme switch: Madz Silk (glass) <-> Madz Knight (noir armour)."""
+    """Theme switch: Madz Silk (glass) / Madz Knight (noir armour) / Madz Swing (crimson + web)."""
     picked = QtCore.pyqtSignal(str)
-    CHOICES = (("silk", "Silk", "sparkle"), ("knight", "Knight", "shield"))
+    CHOICES = (("silk", "Silk", "sparkle"), ("knight", "Knight", "shield"), ("swing", "Swing", "web"))
+    COLOURS = {"silk": ("#3D9BFF", "#FFFFFF"), "knight": ("#FFB81C", "#0A0B0D"), "swing": ("#E8263A", "#FFFFFF")}
 
     def __init__(self):
         super().__init__()
-        self.current = "knight" if ui.KNIGHT else "silk"
+        self.current = ui.THEME
         self.setFixedHeight(52)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def seg(self, i: int) -> QRectF:
-        w = (self.width() - 96 - 6) / 2
-        return QRectF(90 + i * (w + 6), 10, w, self.height() - 20)
+        n = len(self.CHOICES)
+        w = (self.width() - 78 - 6 * (n - 1) - 8) / n
+        return QRectF(78 + i * (w + 6), 10, w, self.height() - 20)
 
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
@@ -213,23 +215,24 @@ class ThemeModule(Module):
         p.drawText(QRectF(14, 9, 80, 16), Qt.AlignmentFlag.AlignVCenter, "Theme")
         p.setPen(ui.DIM)
         p.setFont(ui.font(11))
-        p.drawText(QRectF(14, 26, 80, 15), Qt.AlignmentFlag.AlignVCenter,
-                   "Knight" if self.current == "knight" else "Silk")
+        p.drawText(QRectF(14, 26, 64, 15), Qt.AlignmentFlag.AlignVCenter,
+                   dict((k, lab) for k, lab, _i in self.CHOICES).get(self.current, "Silk"))
         for i, (key, label, icon) in enumerate(self.CHOICES):
             r = self.seg(i)
             on = key == self.current
             path = ui.shape_path(r, 9)
             if on:
-                p.fillPath(path, QtGui.QColor("#FFB81C" if key == "knight" else "#3D9BFF"))
-                fg = QtGui.QColor("#0A0B0D") if key == "knight" else ui.WHITE
+                bg, fgc = self.COLOURS[key]
+                p.fillPath(path, QtGui.QColor(bg))
+                fg = QtGui.QColor(fgc)
             else:
                 p.fillPath(path, OFF)
                 fg = ui.WHITE
-            s = 14
-            ui.glyph(p, icon, QRectF(r.left() + 10, r.center().y() - s / 2, s, s), fg)
+            s = 13
+            ui.glyph(p, icon, QRectF(r.left() + 7, r.center().y() - s / 2, s, s), fg)
             p.setPen(fg)
-            p.setFont(ui.font(11.5, 700 if on else 500))
-            p.drawText(r.adjusted(30, 0, -4, 0), Qt.AlignmentFlag.AlignVCenter, label.upper() if key == "knight" else label)
+            p.setFont(ui.font(11, 700 if on else 500))
+            p.drawText(r.adjusted(24, 0, -2, 0), Qt.AlignmentFlag.AlignVCenter, label)
 
     def mousePressEvent(self, e):
         for i, (key, _l, _i) in enumerate(self.CHOICES):
@@ -267,7 +270,7 @@ class MacSlider(QtWidgets.QWidget):
             p.save()
             p.setClipPath(track)
             fill = ui.shape_path(QRectF(r.left(), r.top(), fw, h), h / 2)
-            if ui.KNIGHT:
+            if ui.KNIGHT or ui.SWING:
                 g = QtGui.QLinearGradient(r.topLeft(), QPointF(r.left() + fw, r.top()))
                 g.setColorAt(0, QtGui.QColor(ui.MAGENTA))
                 g.setColorAt(1, QtGui.QColor(ui.BLUE))
@@ -435,7 +438,7 @@ class ControlCenter(QtWidgets.QWidget):
         self.focus = FocusTile()
         self.focus.clicked.connect(lambda: self.toggle("focus"))
         g.addWidget(self.focus, 0, 1, 1, 2)
-        self.dark = SquareTile("darkmode", "Dark Mode", (ui.BLUE if ui.KNIGHT else QtGui.QColor("#5e5ce6")))
+        self.dark = SquareTile("darkmode", "Dark Mode", (ui.BLUE if ui.KNIGHT else ui.MAGENTA if ui.SWING else QtGui.QColor("#5e5ce6")))
         self.dark.clicked.connect(lambda: self.toggle("dark"))
         self.night = SquareTile("nightlight", "Night Light", ui.ORANGE)
         self.night.clicked.connect(lambda: self.toggle("night"))
@@ -520,7 +523,7 @@ class ControlCenter(QtWidgets.QWidget):
         self.dark.update()
         self.night.on = bool(s.get("night"))
         self.night.update()
-        if s.get("theme") in ("silk", "knight"):
+        if s.get("theme") in ("silk", "knight", "swing"):
             self.theme.current = s["theme"]
             self.theme.update()
         if "bright" not in self.pending:

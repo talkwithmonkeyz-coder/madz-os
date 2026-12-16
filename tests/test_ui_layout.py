@@ -22,6 +22,9 @@ SCREENS = [  # (label, width, height, dpr, text scale)
     # Madz Knight theme (sharper corners, heavier type): smallest screen + biggest text
     ("Knight netbook 1024x600", 1024, 600, 1.0, 1.0, "knight"),
     ("Knight laptop + Biggest text", 1366, 768, 1.0, 1.5, "knight"),
+    # Madz Swing theme (rounded web-line panels)
+    ("Swing netbook 1024x600", 1024, 600, 1.0, 1.0, "swing"),
+    ("Swing 4K + Bigger text", 1920, 1080, 2.0, 1.25, "swing"),
 ]
 
 

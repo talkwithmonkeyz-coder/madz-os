@@ -8,8 +8,10 @@ Two design languages ("themes") share these tokens:
   silk    - soft floating glass, azure accent, round corners (default)
   knight  - "Madz Knight": matte black + gunmetal armour plates, amber signal
             accent, sharp chamfered corners, night-city wallpapers
-Pick with `madz-appearance knight|silk` (saved in madz.conf [desktop] theme=)
-or MADZ_THEME=knight for previews.
+  swing   - "Madz Swing": midnight-blue glass, crimson accent, fine web-strand
+            linework, dusk skyline and comic-halftone wallpapers
+Pick with `madz-appearance knight|swing|silk` (saved in madz.conf [desktop] theme=)
+or MADZ_THEME=knight|swing for previews.
 
     import madz_style as S
     CSS = S.qss() + "#myThing { ... }"          # base + app specific
@@ -41,6 +43,16 @@ KNIGHT = {
     "plate_top": "#1B1E24", # armour plate gradient (top -> bottom)
     "plate_bot": "#0B0C0F",
     "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #FFB81C, stop:1 #FF7A1A)",
+}
+
+# Madz Swing: an original high-energy city-hero look (no third-party marks or characters)
+SWING = {
+    "crimson": "#E8263A",   # accent (default for the Swing theme)
+    "blue": "#2F6BFF",      # electric blue second colour
+    "navy_top": "#13204A",  # glass gradient (top -> bottom)
+    "navy_bot": "#070B1C",
+    "strand": "rgba(255,255,255,0.10)",
+    "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #E8263A, stop:1 #2F6BFF)",
 }
 
 FONT = "'Inter','Noto Sans','Lohit Tamil',sans-serif"
@@ -120,6 +132,25 @@ PALETTES["knight"] = dict(
 )
 
 
+# Madz Swing: midnight navy body, crimson accent, electric blue support
+PALETTES["swing"] = dict(
+    window="#070B1C",
+    card="rgba(12,18,42,0.95)",
+    card_solid="#0E1533",
+    border="rgba(140,170,255,0.18)",
+    hairline="rgba(140,170,255,0.09)",
+    tile="rgba(140,170,255,0.06)",
+    tile_hover="rgba(140,170,255,0.12)",
+    tile_border="rgba(140,170,255,0.12)",
+    field="rgba(3,6,18,0.55)",
+    text="#F2F5FF",
+    text2="#A9B4D6",
+    text3="#6C779C",
+    success="#34D399", warning="#FBBF24", danger="#FF4D5E",
+    shadow=(2, 4, 16, 180),
+)
+
+
 def _access() -> configparser.ConfigParser:
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     try:
@@ -148,7 +179,7 @@ _S = text_scale()
 if _S != 1.0:
     TYPE = {k: round(v * _S) for k, v in TYPE.items()}
 
-THEMES = ("silk", "knight")
+THEMES = ("silk", "knight", "swing")
 
 
 def theme() -> str:
@@ -164,9 +195,15 @@ def knight() -> bool:
     return theme() == "knight" and not high_contrast()
 
 
+def swing() -> bool:
+    return theme() == "swing" and not high_contrast()
+
+
 # Knight is angular: small radii everywhere + chamfered (cut) corners in painted UI
 if knight():
     RADIUS = dict(xs=2, sm=3, md=4, lg=6, xl=8, pill=4)
+elif swing():  # Swing: agile, tighter than Silk but still curved
+    RADIUS = dict(xs=4, sm=7, md=10, lg=14, xl=18, pill=999)
 
 
 # ---------------------------------------------------------------- user prefs
@@ -198,7 +235,11 @@ def accent() -> str:
         h = _rgb_to_hex(cp.get("General", "AccentColor"))
         if h:
             return h
-    return KNIGHT["amber"] if knight() else BRAND["azure"]
+    if knight():
+        return KNIGHT["amber"]
+    if swing():
+        return SWING["crimson"]
+    return BRAND["azure"]
 
 
 def look() -> str:
@@ -210,6 +251,8 @@ def look() -> str:
         return "hc"
     if knight():
         return "knight"
+    if swing():
+        return "swing"
     cp = _kdeglobals()
     if cp.has_option("Colors:Window", "BackgroundNormal"):
         try:
@@ -239,7 +282,8 @@ def on_colour(hex_colour: str) -> str:
     return "#0A0B0D" if lum > 0.62 else "#FFFFFF"
 
 
-ICON_DIRS = {"knight": "/usr/share/icons/MadzKnight/scalable/apps"}
+ICON_DIRS = {"knight": "/usr/share/icons/MadzKnight/scalable/apps",
+             "swing": "/usr/share/icons/MadzSwing/scalable/apps"}
 
 
 def icon_path(name: str) -> str:
@@ -349,7 +393,7 @@ QMenu::item {{ padding:7px 22px 7px 12px; border-radius:{RADIUS['xs']}px; }}
 QMenu::item:selected {{ background:{p['accent_soft']}; }}
 QMenu::separator {{ height:1px; background:{p['hairline']}; margin:5px 8px; }}
 QSplitter::handle {{ background:{p['hairline']}; }}
-""" + (_knight_qss(p) if (which or look()) == "knight" else "")
+""" + {"knight": _knight_qss, "swing": _swing_qss}.get(which or look(), lambda _p: "")(p)
 
 
 def _knight_qss(p: dict) -> str:
@@ -385,6 +429,40 @@ QScrollBar::handle {{ background:rgba(176,186,201,0.16); border-radius:1px; }}
 QScrollBar::handle:hover {{ background:{mix(a, 0.6)}; }}
 QMenu {{ background:#0F1114; border:1px solid {p['border']}; border-top:2px solid {a}; }}
 QToolTip {{ background:#0F1114; border:1px solid {mix(a, 0.5)}; }}
+"""
+
+
+def _swing_qss(p: dict) -> str:
+    """Madz Swing layer: deep navy glass, crimson signal, electric-blue support lines."""
+    a = p["accent"]
+    w = SWING
+    return f"""
+QWidget#window, QDialog {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0C1430, stop:1 #05081A); }}
+#card {{ background:qlineargradient(x1:0,y1:0,x2:0.4,y2:1, stop:0 {w['navy_top']}, stop:0.5 #0C1534, stop:1 {w['navy_bot']});
+        border:1px solid {p['border']}; border-top:2px solid {mix(a, 0.85)}; }}
+#tile {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 rgba(140,170,255,0.09), stop:1 rgba(140,170,255,0.03));
+        border:1px solid {p['tile_border']}; }}
+#tile:hover {{ border-color:{mix(w['blue'], 0.55)}; }}
+#title {{ font-weight:800; letter-spacing:0.2px; }}
+#h {{ color:{a}; letter-spacing:2px; }}
+QPushButton {{ background:rgba(140,170,255,0.08); border:1px solid rgba(140,170,255,0.18); }}
+QPushButton:hover {{ border-color:{mix(w['blue'], 0.8)}; background:rgba(47,107,255,0.16); }}
+QPushButton:pressed {{ background:{mix(a, 0.25)}; border-color:{a}; }}
+QPushButton#primary {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {a}, stop:1 {lighten(a, 0.12)});
+    color:{p['on_accent']}; border:1px solid {lighten(a, 0.3)}; font-weight:800; }}
+QPushButton#primary:hover {{ background:{lighten(a, 0.08)}; }}
+QPushButton#ghost {{ background:transparent; border:1px solid transparent; }}
+QPushButton#chip:checked {{ background:{mix(a, 0.20)}; border-color:{a}; color:#FFFFFF; }}
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QComboBox:focus {{
+    border:1px solid {w['blue']}; background:rgba(3,6,18,0.7); }}
+QProgressBar {{ background:#0A1230; }}
+QProgressBar::chunk {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {w['blue']}, stop:1 {a}); }}
+QListWidget::item:selected, QListView::item:selected, QTreeWidget::item:selected {{
+    background:{mix(a, 0.18)}; }}
+QTabBar::tab:selected {{ background:{mix(a, 0.16)}; color:#FFFFFF; border-bottom:2px solid {a}; }}
+QScrollBar::handle:hover {{ background:{mix(w['blue'], 0.6)}; }}
+QMenu {{ background:#0B1230; border:1px solid {p['border']}; border-top:2px solid {a}; }}
+QToolTip {{ background:#0B1230; border:1px solid {mix(w['blue'], 0.6)}; }}
 """
 
 

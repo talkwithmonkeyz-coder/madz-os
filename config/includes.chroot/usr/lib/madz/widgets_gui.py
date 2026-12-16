@@ -447,6 +447,11 @@ if ui.KNIGHT:  # Madz Knight: square-cut fields, amber signal instead of system 
               .replace("rgba(0,216,255,0.65)", "rgba(255,184,28,0.75)").replace("rgba(0,216,255,0.22)", "rgba(255,184,28,0.22)")
               .replace("color: #dfe8ff", "color: #E6E8EC"))
 
+if ui.SWING:  # Madz Swing: crimson send button, electric-blue focus
+    AI_CSS = (AI_CSS.replace("#0a84ff; border: none", "#E8263A; border: none")
+              .replace("selection-background-color: #0a84ff", "selection-background-color: rgba(232,38,58,0.45)")
+              .replace("rgba(0,216,255,0.65)", "rgba(47,107,255,0.85)").replace("rgba(0,216,255,0.22)", "rgba(232,38,58,0.25)"))
+
 
 class AIWidget(DeskWidget):
     wid, title = "ai", "Madz AI"
@@ -502,7 +507,7 @@ class AIWidget(DeskWidget):
     def background(self, p, r):
         ui.glass(p, r, 22, grad=("#1a1f3d", "#2b1840"))
         glow = QtGui.QRadialGradient(QPointF(r.right() - 30, r.top() + 10), r.width() * 0.6)
-        hot = (255, 150, 30) if ui.KNIGHT else (217, 70, 239)
+        hot = (255, 150, 30) if ui.KNIGHT else (232, 38, 58) if ui.SWING else (217, 70, 239)
         glow.setColorAt(0, QtGui.QColor(*hot, 46))
         glow.setColorAt(1, QtGui.QColor(*hot, 0))
         path = ui.shape_path(r, 22)
