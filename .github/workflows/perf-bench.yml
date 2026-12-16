@@ -1,0 +1,93 @@
+name: Madz OS low-end benchmark
+
+# Boots built ISOs in a 4 GB / 2 CPU VM with no 3D acceleration and measures
+# boot, idle RAM/CPU, app start times, and desktop responsiveness under memory
+# pressure. Targets (ISO build run ids) come from ci/perf/targets.json or the
+# manual inputs. Results go to the job summary and the "perf-results" branch.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'JSON list, e.g. [{"label":"before","run":123},{"label":"after","run":456}]'
+        required: false
+  push:
+    branches: ["claude/**"]
+    paths: ["ci/perf/targets.json"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ -n "$RUNS" ]; then echo "$RUNS" > /tmp/t.json; else cp ci/perf/targets.json /tmp/t.json; fi
+          echo "matrix=$(jq -c . /tmp/t.json)" >> "$GITHUB_OUTPUT"
+
+  bench:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: madz-os-iso
+          run-id: ${{ matrix.target.run }}
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+      - name: Install QEMU
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update -q
+          sudo apt-get install -y qemu-system-x86 python3-pil
+      - name: Benchmark (4 GB RAM, 2 CPUs, no GPU acceleration)
+        run: python3 ci/perf/bench.py madz-os-amd64.iso "out/${{ matrix.target.label }}" --mem 4096 --cpus 2
+      - name: Summary
+        if: always()
+        run: |
+          echo "run=${{ matrix.target.run }}" > "out/${{ matrix.target.label }}/source.txt"
+          python3 ci/perf/compare.py "${{ matrix.target.label }}=out/${{ matrix.target.label }}/result.json" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-${{ matrix.target.label }}
+          path: out/
+
+  report:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: perf-*
+          path: res
+          merge-multiple: true
+      - name: Compare and publish
+        run: |
+          args=""
+          for d in res/*/; do l=$(basename "$d"); args="$args $l=$d/result.json"; done
+          python3 ci/perf/compare.py $args | tee res/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          cd res
+          git init -q -b r
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Benchmark ${{ github.run_id }}"
+          B="perf-results-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:$B"
