@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Madz Swing
+Description=Madz Swing boot splash: crimson web emblem and red-to-blue bar on midnight blue
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/madz-swing
+ScriptFile=/usr/share/plymouth/themes/madz-swing/madz-swing.script

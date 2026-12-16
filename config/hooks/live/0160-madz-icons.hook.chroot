@@ -34,4 +34,9 @@ done
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$TD" 2>/dev/null || true
 echo "Madz icons: WhiteSur-dark assembled ($(find "$TD" -type f -o -type l | wc -l) entries)"
 cd /; rm -rf "$T"
+
+# Madz Knight icon theme (shipped in includes.chroot) + Silk app icons linked into hicolor
+for d in /usr/share/icons/MadzKnight /usr/share/icons/MadzSwing /usr/share/icons/hicolor; do
+  [ -d "$d" ] && command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$d" 2>/dev/null || true
+done
 exit 0

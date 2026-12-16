@@ -72,7 +72,7 @@ class Box(QtWidgets.QWidget):
         self.setObjectName("window")
         self.setWindowTitle("Madz Box")
         self.setStyleSheet(CSS)
-        self.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-box.svg"))
+        self.setWindowIcon(QtGui.QIcon(S.icon_path("madz-box")))
 
         root = QtWidgets.QVBoxLayout(self)
         root.setContentsMargins(24, 22, 24, 24)
@@ -206,7 +206,7 @@ def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Box")
     app.setDesktopFileName("madz-box")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-box.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-box")))
     S.polish(app)
     w = Box(); w.show(); w.activateWindow(); w.raise_()
     return app.exec()

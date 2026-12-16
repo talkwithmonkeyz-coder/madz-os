@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=Madz Knight
+Comment=Madz OS noir armour icons (amber on gunmetal); falls back to WhiteSur-dark
+Inherits=WhiteSur-dark,Papirus-Dark,breeze-dark,hicolor
+Example=madz-ai
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/places]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places

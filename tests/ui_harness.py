@@ -146,7 +146,8 @@ def b_control():
 
 def b_widgets():
     import widgets_gui as m
-    m.WeatherFetch.run = lambda self: None
+    # no network in tests; previews (MADZ_WIDGETS_DEMO=1) get the sample forecast
+    m.WeatherFetch.run = (lambda self: self.got.emit(m.DEMO_WEATHER)) if m.DEMO else (lambda self: None)
     mgr = m.Manager(QtWidgets.QApplication.instance())
     mgr.visible = True
     mgr.build()
@@ -253,6 +254,9 @@ def problems(top: QtWidgets.QWidget, tol: int = 2) -> list[str]:
 def snap(name, out_dir, bg=None):
     ws = build(name)
     os.makedirs(out_dir, exist_ok=True)
+    loop = QtCore.QEventLoop()                 # let background loaders (demo weather etc.) land first
+    QtCore.QTimer.singleShot(600, loop.quit)
+    loop.exec()
     for i, w in enumerate(ws[:6]):
         pm = w.grab()
         if bg:

@@ -15,10 +15,20 @@ QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
 Qt = QtCore.Qt
 
 BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
+KNIGHT = False
+SWING = False
 try:  # Madz Silk tokens: follow the user's accent (madz-theme) everywhere
     import madz_style as _S
     CYAN = QtGui.QColor(_S.accent())             # Madz accent (azure by default)
     MAGENTA = QtGui.QColor(_S.BRAND["violet"])   # Silk second colour (was neon magenta)
+    KNIGHT = _S.knight()
+    SWING = _S.swing()
+    if KNIGHT:  # Madz Knight: amber signal light replaces system blue, ember replaces violet
+        BLUE = QtGui.QColor(_S.accent())
+        MAGENTA = QtGui.QColor(_S.KNIGHT["ember"])
+    elif SWING:  # Madz Swing: crimson accent, electric blue support
+        BLUE = QtGui.QColor(_S.accent())
+        MAGENTA = QtGui.QColor(_S.SWING["blue"])
 except Exception:  # noqa: BLE001  standalone preview without madz_style
     CYAN = QtGui.QColor("#3d9bff")
     MAGENTA = QtGui.QColor("#8b5cf6")
@@ -30,6 +40,134 @@ WHITE = QtGui.QColor("#ffffff")
 DIM = QtGui.QColor(235, 240, 255, 150)
 GLASS = QtGui.QColor(30, 32, 42, 214)
 GLASS_EDGE = QtGui.QColor(255, 255, 255, 34)
+TODAY = RED                          # calendar "today" + month name
+STEEL = QtGui.QColor("#c8d0dc")
+if KNIGHT:
+    TODAY = QtGui.QColor(BLUE)
+THEME = "knight" if KNIGHT else "swing" if SWING else "silk"
+if KNIGHT:
+    GLASS = QtGui.QColor(12, 13, 16, 236)
+    GLASS_EDGE = QtGui.QColor(176, 186, 201, 46)
+elif SWING:
+    GLASS = QtGui.QColor(10, 16, 40, 238)
+    GLASS_EDGE = QtGui.QColor(140, 170, 255, 52)
+    ORANGE = QtGui.QColor(BLUE)      # clock second hand / night light follow the crimson accent
+
+
+def plate_path(r: QRectF, cut: float) -> QtGui.QPainterPath:
+    """Armour plate: a rectangle with chamfered top-left / bottom-right corners."""
+    c = max(2.0, min(cut, r.width() / 4, r.height() / 4))
+    path = QtGui.QPainterPath()
+    path.moveTo(r.left() + c, r.top())
+    path.lineTo(r.right(), r.top())
+    path.lineTo(r.right(), r.bottom() - c)
+    path.lineTo(r.right() - c, r.bottom())
+    path.lineTo(r.left(), r.bottom())
+    path.lineTo(r.left(), r.top() + c)
+    path.closeSubpath()
+    return path
+
+
+def shape_path(r: QRectF, radius: float) -> QtGui.QPainterPath:
+    """Rounded rect (Silk) or chamfered plate (Knight) for any painted surface."""
+    if KNIGHT:
+        return plate_path(r, radius * 0.6)
+    if SWING:
+        radius = max(4.0, radius * 0.65)
+    path = QtGui.QPainterPath()
+    path.addRoundedRect(r, radius, radius)
+    return path
+
+
+def web_strands(p: QtGui.QPainter, r: QRectF, origin: QPointF, reach: float, alpha: int = 22) -> None:
+    """Fine web-strand linework (radial threads + connecting arcs) spreading from a corner."""
+    p.save()
+    p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, alpha), 1))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    n = 7
+    angles = [math.radians(180 + 90 * i / (n - 1)) for i in range(n)]   # fan towards bottom-left
+    for a in angles:
+        p.drawLine(origin, QPointF(origin.x() + math.cos(a) * reach, origin.y() - math.sin(a) * reach))
+    for k in range(1, 5):
+        rad = reach * k / 4.6
+        pts = [QPointF(origin.x() + math.cos(a) * rad, origin.y() - math.sin(a) * rad) for a in angles]
+        path = QtGui.QPainterPath(pts[0])
+        for a0, b0 in zip(pts, pts[1:]):   # threads sag slightly towards the centre
+            mid = QPointF((a0.x() + b0.x()) / 2, (a0.y() + b0.y()) / 2)
+            ctrl = QPointF(mid.x() + (origin.x() - mid.x()) * 0.12, mid.y() + (origin.y() - mid.y()) * 0.12)
+            path.quadTo(ctrl, b0)
+        p.drawPath(path)
+    p.restore()
+
+
+def _swing_panel(p: QtGui.QPainter, r: QRectF, radius: float, grad) -> None:
+    rad = max(6.0, radius * 0.65)
+    path = QtGui.QPainterPath()
+    path.addRoundedRect(r, rad, rad)
+    g = QtGui.QLinearGradient(r.topLeft(), QPointF(r.left() + r.width() * 0.4, r.bottom()))
+    g.setColorAt(0, QtGui.QColor(22, 34, 76, 244))
+    g.setColorAt(0.5, QtGui.QColor(12, 19, 48, 244))
+    g.setColorAt(1, QtGui.QColor(6, 10, 28, 248))
+    p.fillPath(path, g)
+    if grad:
+        t = QtGui.QLinearGradient(r.topLeft(), r.bottomRight())
+        c0 = QtGui.QColor(grad[0])
+        c0.setAlpha(40)
+        t.setColorAt(0, c0)
+        t.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
+        p.fillPath(path, t)
+    glow = QtGui.QRadialGradient(QPointF(r.right(), r.top()), r.width() * 0.7)
+    glow.setColorAt(0, QtGui.QColor(232, 38, 58, 40))
+    glow.setColorAt(1, QtGui.QColor(232, 38, 58, 0))
+    p.fillPath(path, glow)
+    p.save()
+    p.setClipPath(path)
+    web_strands(p, r, QPointF(r.right(), r.top()), min(r.width(), r.height()) * 0.9, 20)
+    p.restore()
+    p.setPen(QtGui.QPen(GLASS_EDGE, 1))
+    p.drawPath(path)
+    red = QtGui.QColor(BLUE)
+    red.setAlpha(230)
+    p.setPen(QtGui.QPen(red, 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    p.drawLine(QPointF(r.left() + rad, r.top() + 1), QPointF(r.left() + min(r.width() * 0.3, 110), r.top() + 1))
+    blue = QtGui.QColor(47, 107, 255, 150)
+    p.setPen(QtGui.QPen(blue, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    p.drawLine(QPointF(r.right() - min(r.width() * 0.22, 80), r.bottom() - 1), QPointF(r.right() - rad, r.bottom() - 1))
+
+
+def _knight_plate(p: QtGui.QPainter, r: QRectF, radius: float, grad) -> None:
+    path = plate_path(r, radius * 0.7)
+    g = QtGui.QLinearGradient(r.topLeft(), r.bottomLeft())
+    g.setColorAt(0, QtGui.QColor(28, 31, 37, 244))
+    g.setColorAt(0.45, QtGui.QColor(17, 19, 23, 244))
+    g.setColorAt(1, QtGui.QColor(9, 10, 12, 248))
+    p.fillPath(path, g)
+    if grad:  # keep a whisper of the widget's own mood colour (weather, AI)
+        t = QtGui.QLinearGradient(r.topLeft(), r.bottomRight())
+        c0 = QtGui.QColor(grad[0])
+        c0.setAlpha(46)
+        t.setColorAt(0, c0)
+        t.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
+        p.fillPath(path, t)
+    # brushed-metal micro lines
+    p.save()
+    p.setClipPath(path)
+    pen = QtGui.QPen(QtGui.QColor(255, 255, 255, 7), 1)
+    p.setPen(pen)
+    y = r.top() + 3
+    while y < r.bottom():
+        p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
+        y += 3
+    p.restore()
+    p.setPen(QtGui.QPen(GLASS_EDGE, 1))
+    p.drawPath(path)
+    # amber signal edge along the top + chamfer
+    c = max(2.0, min(radius * 0.7, r.width() / 4, r.height() / 4))
+    amber = QtGui.QColor(BLUE)
+    amber.setAlpha(210)
+    p.setPen(QtGui.QPen(amber, 2))
+    p.drawLine(QPointF(r.left(), r.top() + c), QPointF(r.left() + c, r.top()))
+    p.drawLine(QPointF(r.left() + c, r.top()), QPointF(r.left() + min(r.width() * 0.32, 120), r.top()))
 
 
 def font(px: float, weight: int = 400) -> QtGui.QFont:
@@ -42,9 +180,18 @@ def font(px: float, weight: int = 400) -> QtGui.QFont:
 
 def glass(p: QtGui.QPainter, r: QRectF, radius: float = 22, color: QtGui.QColor | None = None,
           grad: tuple[str, str] | None = None) -> None:
-    """Rounded macOS material: fill + hairline edge + soft top highlight."""
+    """Rounded macOS material: fill + hairline edge + soft top highlight.
+    Under Madz Knight it becomes a chamfered gunmetal armour plate with an amber edge."""
     p.save()
     p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    if KNIGHT:
+        _knight_plate(p, r, radius, grad)
+        p.restore()
+        return
+    if SWING:
+        _swing_panel(p, r, radius, grad)
+        p.restore()
+        return
     path = QtGui.QPainterPath()
     path.addRoundedRect(r, radius, radius)
     if grad:
@@ -239,6 +386,17 @@ def glyph(p: QtGui.QPainter, name: str, r: QRectF, color: QtGui.QColor = WHITE) 
     elif name == "power":
         p.drawArc(QRectF(cx - w * 0.32, cy - h * 0.28, w * 0.64, h * 0.64), 125 * 16, 290 * 16)
         p.drawLine(QPointF(cx, r.top() + h * 0.1), QPointF(cx, cy))
+    elif name == "web":   # Madz Swing: web strands
+        for k in range(6):
+            a = math.radians(k * 30)
+            p.drawLine(QPointF(cx - math.cos(a) * w * 0.42, cy - math.sin(a) * h * 0.42),
+                       QPointF(cx + math.cos(a) * w * 0.42, cy + math.sin(a) * h * 0.42))
+        p.setPen(QtGui.QPen(color, max(1.0, w * 0.06)))
+        for rr in (0.18, 0.32):
+            p.drawPolygon(QtGui.QPolygonF([QPointF(cx + math.cos(math.radians(k * 30)) * w * rr,
+                                                   cy + math.sin(math.radians(k * 30)) * h * rr) for k in range(12)]))
+    elif name == "shield":   # Madz Knight: angular armour crest
+        fill(_pts(r, [(0.5, 0.06), (0.9, 0.2), (0.84, 0.62), (0.5, 0.94), (0.16, 0.62), (0.1, 0.2)]))
     elif name == "send":
         p.drawLine(QPointF(cx, r.bottom() - h * 0.18), QPointF(cx, r.top() + h * 0.2))
         p.drawLine(QPointF(cx - w * 0.24, r.top() + h * 0.44), QPointF(cx, r.top() + h * 0.2))

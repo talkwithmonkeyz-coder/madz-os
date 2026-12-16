@@ -12,6 +12,8 @@ Rectangle {
 
     readonly property string fontFamily: (config.font && config.font.length) ? config.font : "Inter"
     readonly property color accent: (config.accent && config.accent.length) ? config.accent : "#3D9BFF"
+    // Madz Knight sets corner=sharp: chamfer-like small radii instead of pills
+    readonly property bool sharp: config.corner === "sharp"
     readonly property real s: Math.max(0.6, Math.min(width / 1920, height / 1080) * 1.25)   // UI scale
 
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
@@ -158,7 +160,7 @@ Rectangle {
 
             Rectangle {
                 anchors.fill: parent
-                radius: height / 2
+                radius: root.sharp ? 3 : height / 2
                 color: password.activeFocus ? "#40FFFFFF" : "#2EFFFFFF"
                 border.width: 1
                 border.color: password.activeFocus ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.7) : "#40FFFFFF"
@@ -201,7 +203,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 5 * root.s
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28 * root.s; height: width; radius: width / 2
+                width: 28 * root.s; height: width; radius: root.sharp ? 2 : width / 2
                 color: goMouse.containsMouse ? "#66FFFFFF" : "#40FFFFFF"
                 opacity: password.text.length > 0 || root.busy ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -253,7 +255,7 @@ Rectangle {
         visible: sessionList.count > 1
         height: 30 * root.s
         width: sessionText.implicitWidth + 28 * root.s
-        radius: height / 2
+        radius: root.sharp ? 3 : height / 2
         color: sessMouse.containsMouse ? "#40FFFFFF" : "#26FFFFFF"
         Text {
             id: sessionText

@@ -21,7 +21,7 @@ sys.path.insert(0, "/usr/lib/madz")
 import phone_link as pl  # noqa: E402
 import madz_style as S  # noqa: E402  Madz Design System
 
-ICON = "/usr/share/madz/icons/madz-phone.svg"
+ICON = S.icon_path("madz-phone")
 DRY = os.environ.get("MADZ_PHONE_DEMO") == "1"   # screenshots/tests: fake devices, no KDE Connect
 
 def _css() -> str:

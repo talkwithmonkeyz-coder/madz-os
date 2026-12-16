@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="pk" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#2A2E35"/><stop offset="0.5" stop-color="#16181C"/><stop offset="1" stop-color="#0A0B0D"/>
+</linearGradient>
+<linearGradient id="bk" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0" stop-color="#C8D0DC" stop-opacity="0.55"/><stop offset="0.45" stop-color="#C8D0DC" stop-opacity="0.06"/>
+ <stop offset="1" stop-color="#000" stop-opacity="0.4"/>
+</linearGradient>
+<linearGradient id="ak" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0" stop-color="#FFD36B"/><stop offset="0.6" stop-color="#FFB81C"/><stop offset="1" stop-color="#FF7A1A"/>
+</linearGradient>
+<filter id="gk" x="-30%" y="-30%" width="160%" height="160%">
+ <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<filter id="sk" x="-20%" y="-20%" width="140%" height="150%">
+ <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.55"/>
+</filter>
+</defs>
+<path d="M30 10H118V94L94 118H10V30Z" fill="url(#pk)" filter="url(#sk)"/>
+<path d="M30 10H118V94L94 118H10V30Z" fill="none" stroke="url(#bk)" stroke-width="2"/>
+<path d="M32.5 14H114V92.5L92.5 114H14V32.5Z" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="1.2"/>
+<path d="M10 30L30 10H62" fill="none" stroke="#FFB81C" stroke-width="3" stroke-linecap="square"/>
+<path d="M118 94L94 118" fill="none" stroke="#FFB81C" stroke-opacity="0.45" stroke-width="2"/>
+<g stroke="#000" stroke-opacity="0.35" stroke-width="1"><path d="M20 106h2M106 20h2"/></g>
+<g transform="translate(34 34) scale(2.5)" fill="none" stroke="url(#ak)" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" filter="url(#gk)"><path d="M12 4L5 9v7l7 4 7-4V9z"/><path d="M12 4v16M5 9l14 7M19 9L5 16"/></g>
+</svg>

@@ -23,7 +23,11 @@ import updater  # noqa: E402
 
 CACHE = Path.home() / ".cache/madz"
 SEEN = CACHE / "update-notified.json"
-ICON = "/usr/share/madz/icons/madz-update.svg"
+try:  # themed icon (Madz Knight plates / Silk squircles); notifier must work even without Qt
+    import madz_style as _S
+    ICON = _S.icon_path("madz-update")
+except Exception:  # noqa: BLE001
+    ICON = "/usr/share/madz/icons/madz-update.svg"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 

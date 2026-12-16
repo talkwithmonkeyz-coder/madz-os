@@ -4,6 +4,6 @@ Name=Gaming Mode (toggle)
 Comment=Flip Madz Gaming Mode on or off in one click (Meta+G)
 Exec=/usr/local/bin/madz-game toggle
 X-KDE-Shortcuts=Meta+G
-Icon=/usr/share/madz/icons/madz-gaming.svg
+Icon=madz-gaming
 Categories=Game;
 Keywords=game mode;gaming mode;toggle;

@@ -262,7 +262,7 @@ def run_panel() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Clipboard")
     app.setDesktopFileName("madz-clip")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-clip.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-clip")))
     S.polish(app)
     w = Panel(); w.show(); w.activateWindow(); w.raise_()
     return app.exec()

@@ -513,7 +513,7 @@ def run(argv: list[str] | None = None) -> int:
     app = QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("Madz Easy")
     app.setDesktopFileName("madz-easy")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-easy.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-easy")))
     S.polish(app)
     w = Easy(start, query)
     w.show(); w.activateWindow(); w.raise_()

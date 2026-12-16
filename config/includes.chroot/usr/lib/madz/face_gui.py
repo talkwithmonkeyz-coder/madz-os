@@ -23,7 +23,7 @@ sys.path.insert(0, "/usr/lib/madz")
 import face  # noqa: E402
 import madz_style as S  # noqa: E402  Madz Design System
 
-ICON = "/usr/share/madz/icons/madz-faceunlock.svg"
+ICON = S.icon_path("madz-faceunlock")
 ADMIN = "/usr/libexec/madz-face-admin"
 SAMPLES = 8
 PROMPTS = ["Look straight at the camera", "Now turn your head a little left",
