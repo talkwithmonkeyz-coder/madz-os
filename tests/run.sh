@@ -136,6 +136,12 @@ tray, icon, clock = (js.index(s) for s in ('"org.kde.plasma.systemtray"', '"org.
 assert tray < icon < clock, "Control Center icon must sit between the tray and the clock"
 assert "file:///usr/share/applications/madz-control.desktop" in js
 assert re.search(r"\[services\]\[madz-control\.desktop\]\n_launch=Meta\+A", open(f"{R}/etc/xdg/kglobalshortcutsrc").read())
+rules = configparser.ConfigParser(interpolation=None); rules.read(f"{R}/etc/xdg/kwinrulesrc")
+names = rules["General"]["rules"].split(",")
+assert int(rules["General"]["count"]) == len(names) and all(n in rules for n in names), "kwinrulesrc General out of sync"
+assert rules["madz-widgets"]["skiptaskbar"] == "true" and rules["madz-widgets"]["below"] == "true"
+assert 'setWindowTitle(f"Madz Widget - ' in open(f"{R}/usr/lib/madz/widgets_gui.py").read(), "kwin rule title match"
+assert 'setWindowTitle("Madz Control Center")' in open(f"{R}/usr/lib/madz/control_gui.py").read(), "kwin rule title match"
 pk = open("config/package-lists/madz.list.chroot").read().split()
 for pkg in ("playerctl", "x11-utils", "brightnessctl", "wireplumber", "bluez", "python3-pyqt6"):
     assert pkg in pk, "missing package " + pkg

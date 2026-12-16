@@ -351,12 +351,15 @@ class ControlCenter(QtWidgets.QWidget):
     WIDTH = 344
 
     def __init__(self):
-        super().__init__(None, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint
-                         | Qt.WindowType.NoDropShadowWindowHint)
+        # A normal frameless tool window (not Qt.Popup): popup grabs are unreliable for
+        # XWayland clients on Plasma Wayland. It hides itself when it loses focus.
+        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.NoDropShadowWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Madz Control Center")
         self.state: dict = {}
         self.hidden_at = 0.0
+        self.shown_at = 0.0
         self.worker = None
 
         g = QtWidgets.QGridLayout(self)
@@ -532,6 +535,7 @@ class ControlCenter(QtWidgets.QWidget):
         self.move(geo.right() - self.width() - 8, geo.top() + 6)
 
     def open(self):
+        self.shown_at = time.monotonic()
         self.adjustSize()
         self.place()
         self.show()
@@ -544,8 +548,19 @@ class ControlCenter(QtWidgets.QWidget):
     def toggle_visible(self):
         if self.isVisible():
             self.hide()
-        elif time.monotonic() - self.hidden_at > 0.35:   # the click that closed us was on the bar icon
+        elif time.monotonic() - self.hidden_at > 1.2:   # the click that closed us was on the bar icon
             self.open()
+
+    def changeEvent(self, e):
+        # click outside (focus moves elsewhere) closes it, like a macOS menu-bar panel
+        if (e.type() == QtCore.QEvent.Type.ActivationChange and self.isVisible()
+                and not self.isActiveWindow() and time.monotonic() - self.shown_at > 0.4):
+            QtCore.QTimer.singleShot(120, self._hide_if_inactive)
+        super().changeEvent(e)
+
+    def _hide_if_inactive(self):
+        if self.isVisible() and not self.isActiveWindow() and not QtWidgets.QApplication.activePopupWidget():
+            self.hide()
 
     def hideEvent(self, e):
         self.hidden_at = time.monotonic()
