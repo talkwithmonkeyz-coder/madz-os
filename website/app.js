@@ -112,3 +112,29 @@ addEventListener('keydown', e => {
 const lb = document.getElementById('lightbox');
 document.querySelector('.frame').onclick = () => { lb.querySelector('img').src = main.src; lb.hidden = false; };
 lb.onclick = () => lb.hidden = true;
+
+// Mobile menu
+{
+  const bt = document.querySelector('.burger'), mn = document.getElementById('mnav');
+  const set = open => { mn.hidden = !open; bt.setAttribute('aria-expanded', open); bt.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
+  bt.onclick = e => { e.stopPropagation(); set(mn.hidden); };
+  mn.querySelectorAll('a').forEach(a => a.addEventListener('click', () => set(false)));
+  document.addEventListener('click', e => { if (!mn.hidden && !mn.contains(e.target)) set(false); });
+  addEventListener('resize', () => { if (innerWidth > 860) set(false); });
+}
+
+// Swipe the screenshot viewer on touch screens
+{
+  const fr = document.querySelector('.frame');
+  let sx = 0, sy = 0, moved = false;
+  fr.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, {passive: true});
+  fr.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; show(idx + (dx < 0 ? 1 : -1)); }
+  });
+  fr.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);
+}
+// keep the active tab and thumb in view
+const _show = show;
+const centerIn = (box, el) => box.scrollTo({left: el.offsetLeft - box.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth'});
+show = i => { _show(i); centerIn(tabs, tabs.children[idx]); centerIn(thumbs, thumbs.children[idx]); };
