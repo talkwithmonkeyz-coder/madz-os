@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Madz Knight
+Description=Madz Knight boot splash: amber armour emblem and signal bar on matte black
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/madz-knight
+ScriptFile=/usr/share/plymouth/themes/madz-knight/madz-knight.script

@@ -199,7 +199,7 @@ def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Hub")
     app.setDesktopFileName("madz-hub")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-hub.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-hub")))
     S.polish(app)
     w = Hub(); w.show(); w.activateWindow(); w.raise_()
     return app.exec()

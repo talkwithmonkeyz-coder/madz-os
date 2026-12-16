@@ -183,7 +183,7 @@ def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz VPN")
     app.setDesktopFileName("madz-vpn")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-vpn.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-vpn")))
     w = VpnPanel()
     w.show()
     return app.exec()

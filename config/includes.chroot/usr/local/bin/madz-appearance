@@ -1,18 +1,23 @@
 #!/usr/bin/python3
-"""madz-appearance - switch Madz OS between Light, Dark and Auto (macOS-style).
+"""madz-appearance - switch Madz OS look: Light, Dark, Auto, or the Madz Knight theme.
 
-  madz-appearance light      # WhiteSur light everywhere
-  madz-appearance dark       # WhiteSur dark (default Madz look)
+  madz-appearance light      # Madz Silk light everywhere
+  madz-appearance dark       # Madz Silk dark (default Madz look)
   madz-appearance auto       # light 07:00-19:00, dark at night (follows the clock)
+  madz-appearance knight     # Madz Knight: noir armour theme (colours, icons, wallpaper,
+                             #   widgets, terminal, login + boot splash)
+  madz-appearance silk       # back to Madz Silk (keeps your light/dark/auto choice)
   madz-appearance apply      # re-apply the saved choice (used by the day/night timer)
   madz-appearance status
 
-The choice is saved in ~/.config/madz/madz.conf [desktop] appearance=...
-Madz Setup (first login) and Madz AI ("light mode-ku maathu") both call this.
+Saved in ~/.config/madz/madz.conf [desktop] appearance=... theme=silk|knight
+Madz Setup (first login), Control Center and Madz AI ("knight theme podu") call this.
+MADZ_NO_SYSTEM=1 skips the login/boot splash step (no password prompt).
 """
 import configparser
 import datetime
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +31,20 @@ LOOKS = {
     "light": {"colors": "MadzSilkLight", "plasma": "WhiteSur", "kvantum": "WhiteSur",
               "widget": "kvantum", "deco": "__aurorae__svg__WhiteSur",
               "gtk_scheme": "default", "gtk_dark": "0"},
+    # Madz Knight is always dark: matte black + gunmetal, amber signal accent
+    "knight": {"colors": "MadzKnight", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
+               "widget": "kvantum-dark", "deco": "__aurorae__svg__WhiteSur-dark",
+               "gtk_scheme": "prefer-dark", "gtk_dark": "1"},
 }
+
+# Theme = whole design language (wallpaper, icons, accent, terminal, login, boot)
+THEMES = {
+    "silk": {"icons": "WhiteSur-dark", "wallpaper": "MadzOS", "konsole": "MadzSilk",
+             "accent": "61,155,255", "system": "silk"},
+    "knight": {"icons": "MadzKnight", "wallpaper": "MadzKnight", "konsole": "MadzKnight",
+               "accent": "255,184,28", "system": "knight"},
+}
+WALLS = Path("/usr/share/wallpapers")
 
 
 def _run(*cmd):
@@ -42,19 +60,36 @@ def saved_mode() -> str:
     return cp.get("desktop", "appearance", fallback="dark")
 
 
-def save_mode(mode: str) -> None:
+def _conf_set(key: str, value: str) -> None:
     cp = configparser.ConfigParser()
     cp.read(CONF)
     if not cp.has_section("desktop"):
         cp.add_section("desktop")
-    cp.set("desktop", "appearance", mode)
+    cp.set("desktop", key, value)
     CONF.parent.mkdir(parents=True, exist_ok=True)
     with open(CONF, "w") as fh:
         cp.write(fh)
 
 
-def resolve(mode: str, now=None) -> str:
-    """auto -> light by day (07-19), dark by night."""
+def _conf_get(key: str, default: str) -> str:
+    cp = configparser.ConfigParser()
+    cp.read(CONF)
+    return cp.get("desktop", key, fallback=default)
+
+
+def save_mode(mode: str) -> None:
+    _conf_set("appearance", mode)
+
+
+def saved_theme() -> str:
+    t = _conf_get("theme", "silk").lower()
+    return t if t in THEMES else "silk"
+
+
+def resolve(mode: str, now=None, theme: str = "silk") -> str:
+    """auto -> light by day (07-19), dark by night. Madz Knight is always 'knight'."""
+    if theme == "knight":
+        return "knight"
     if mode != "auto":
         return mode
     h = (now or datetime.datetime.now()).hour
@@ -93,25 +128,119 @@ def apply(kind: str) -> None:
          "org.kde.KGlobalSettings.notifyChange", "int32:2", "int32:0")
 
 
+def _kw(file: str, group: list, key: str, value: str) -> None:
+    cmd = ["kwriteconfig6", "--file", file]
+    for g in group:
+        cmd += ["--group", g]
+    _run(*cmd, "--key", key, value)
+
+
+def _wallpaper(name: str) -> None:
+    pkg = WALLS / name
+    img = pkg / "contents" / "images" / "3840x2160.jpg"
+    if not pkg.is_dir():
+        return
+    _run("plasma-apply-wallpaperimage", str(pkg))
+    if img.exists():  # lock screen follows the desktop
+        _kw("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"], "Image", f"file://{img}")
+
+
+def _konsole(scheme: str) -> None:
+    """Point the Madz terminal profile at the theme's colours (user copy of the profile)."""
+    src = Path("/usr/share/konsole/Madz.profile")
+    dst = Path.home() / ".local" / "share" / "konsole" / "Madz.profile"
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.optionxform = str
+    cp.read([str(src), str(dst)])
+    if not cp.has_section("Appearance"):
+        cp.add_section("Appearance")
+    cp.set("Appearance", "ColorScheme", scheme)
+    if cp.has_section("Cursor Options"):
+        cp.set("Cursor Options", "CustomCursorColor", THEMES["knight" if scheme == "MadzKnight" else "silk"]["accent"])
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with open(dst, "w") as fh:
+        cp.write(fh, space_around_delimiters=False)
+
+
+def _restart_shell_apps() -> None:
+    """Widgets and Control Center paint with the theme: restart them so they repaint."""
+    for app, args in (("/usr/local/bin/madz-widgets", []), ("/usr/local/bin/madz-control", ["--daemon"])):
+        if os.path.exists(app):
+            _run(app, "--quit")
+            try:
+                subprocess.Popen([app, *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=True)
+            except OSError:
+                pass
+
+
+def _system(theme: str) -> None:
+    """Login screen + boot splash need root: one polkit prompt, runs in the background."""
+    if os.environ.get("MADZ_NO_SYSTEM") or not shutil.which("pkexec"):
+        return
+    try:
+        subprocess.Popen(["pkexec", "/usr/local/sbin/madz-system-theme", THEMES[theme]["system"]],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+def apply_theme(theme: str, system: bool = True) -> None:
+    """Switch the whole design language (colours via apply(), plus icons, accent, art)."""
+    t = THEMES[theme]
+    prev = saved_theme()
+    if theme == "knight" and prev != "knight":
+        # remember the user's own Silk accent so 'silk' can bring it back
+        acc = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "AccentColor"],
+                             capture_output=True, text=True).stdout.strip() if shutil.which("kreadconfig6") else ""
+        if acc:
+            _conf_set("silk_accent", acc)
+    _conf_set("theme", theme)
+    accent = t["accent"] if theme == "knight" else _conf_get("silk_accent", t["accent"])
+    _kw("kdeglobals", ["General"], "AccentColor", accent)
+    _kw("kdeglobals", ["General"], "AccentColorFromWallpaper", "false")
+    _kw("kdeglobals", ["Icons"], "Theme", t["icons"])
+    apply(resolve(saved_mode(), theme=theme))
+    for tool in ("/usr/lib/x86_64-linux-gnu/libexec/plasma-changeicons", "/usr/libexec/plasma-changeicons",
+                 "/usr/lib/aarch64-linux-gnu/libexec/plasma-changeicons"):
+        if os.path.exists(tool):  # live-reload icons in running apps
+            _run(tool, t["icons"])
+            break
+    _wallpaper(t["wallpaper"])
+    _konsole(t["konsole"])
+    _run("dbus-send", "--session", "--type=signal", "/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0")
+    _restart_shell_apps()
+    if system:
+        _system(theme)
+
+
 def main(argv) -> int:
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
     cmd = argv[0].lower()
     if cmd == "status":
-        m = saved_mode()
-        print(f"{m} (now {resolve(m)})")
+        m, t = saved_mode(), saved_theme()
+        print(f"{m} (now {resolve(m, theme=t)}), theme {t}")
         return 0
     if cmd == "apply":
-        apply(resolve(saved_mode()))
+        apply(resolve(saved_mode(), theme=saved_theme()))
+        return 0
+    if cmd in ("knight", "silk"):
+        apply_theme(cmd)
+        label = "Madz Knight" if cmd == "knight" else "Madz Silk"
+        _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{label} theme on")
+        print(f"theme: {cmd}")
         return 0
     if cmd in ("light", "dark", "auto"):
         save_mode(cmd)
+        if saved_theme() == "knight":  # picking light/dark means leaving the Knight look
+            apply_theme("silk")
         apply(resolve(cmd))
         _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{cmd.capitalize()} mode on")
         print(f"appearance: {cmd}")
         return 0
-    print("usage: madz-appearance light|dark|auto|apply|status")
+    print("usage: madz-appearance light|dark|auto|knight|silk|apply|status")
     return 1
 
 

@@ -4,6 +4,13 @@ Every Madz PyQt6 app builds its stylesheet from here, so colours, type, radii,
 spacing and controls match the shell, and a change of accent (madz-theme) or
 Light/Dark (madz-appearance) restyles all of them at once.
 
+Two design languages ("themes") share these tokens:
+  silk    - soft floating glass, azure accent, round corners (default)
+  knight  - "Madz Knight": matte black + gunmetal armour plates, amber signal
+            accent, sharp chamfered corners, night-city wallpapers
+Pick with `madz-appearance knight|silk` (saved in madz.conf [desktop] theme=)
+or MADZ_THEME=knight for previews.
+
     import madz_style as S
     CSS = S.qss() + "#myThing { ... }"          # base + app specific
     S.polish(app)                                # fonts, palette, tooltips
@@ -24,6 +31,16 @@ BRAND = {
     "orchid": "#D946EF",
     "cyan": "#22D3EE",    # legacy Madz Neon heritage, used for AI glow
     "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #3D9BFF, stop:0.55 #8B5CF6, stop:1 #D946EF)",
+}
+
+# Madz Knight: an original noir-city look (no third-party marks or characters)
+KNIGHT = {
+    "amber": "#FFB81C",     # signal amber accent (default for the Knight theme)
+    "ember": "#FF7A1A",     # hot second colour (alerts, gradients)
+    "steel": "#8A94A3",     # brushed gunmetal highlight
+    "plate_top": "#1B1E24", # armour plate gradient (top -> bottom)
+    "plate_bot": "#0B0C0F",
+    "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #FFB81C, stop:1 #FF7A1A)",
 }
 
 FONT = "'Inter','Noto Sans','Lohit Tamil',sans-serif"
@@ -84,6 +101,25 @@ PALETTES["hc"] = dict(
 )
 
 
+# Madz Knight: matte black body, gunmetal plates, amber signal light
+PALETTES["knight"] = dict(
+    window="#08090B",
+    card="rgba(13,14,17,0.96)",
+    card_solid="#111317",
+    border="rgba(176,186,201,0.16)",
+    hairline="rgba(176,186,201,0.08)",
+    tile="rgba(176,186,201,0.05)",
+    tile_hover="rgba(176,186,201,0.10)",
+    tile_border="rgba(176,186,201,0.10)",
+    field="rgba(0,0,0,0.45)",
+    text="#ECEDEF",
+    text2="#A2A8B2",
+    text3="#666D78",
+    success="#4ADE80", warning="#FFB81C", danger="#FF5A4E",
+    shadow=(0, 0, 0, 190),
+)
+
+
 def _access() -> configparser.ConfigParser:
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     try:
@@ -111,6 +147,26 @@ def text_scale() -> float:
 _S = text_scale()
 if _S != 1.0:
     TYPE = {k: round(v * _S) for k, v in TYPE.items()}
+
+THEMES = ("silk", "knight")
+
+
+def theme() -> str:
+    """Design language: MADZ_THEME env > madz.conf [desktop] theme > 'silk'."""
+    env = (os.environ.get("MADZ_THEME") or "").lower()
+    if env in THEMES:
+        return env
+    t = _access().get("desktop", "theme", fallback="silk").lower()
+    return t if t in THEMES else "silk"
+
+
+def knight() -> bool:
+    return theme() == "knight" and not high_contrast()
+
+
+# Knight is angular: small radii everywhere + chamfered (cut) corners in painted UI
+if knight():
+    RADIUS = dict(xs=2, sm=3, md=4, lg=6, xl=8, pill=4)
 
 
 # ---------------------------------------------------------------- user prefs
@@ -142,16 +198,18 @@ def accent() -> str:
         h = _rgb_to_hex(cp.get("General", "AccentColor"))
         if h:
             return h
-    return BRAND["azure"]
+    return KNIGHT["amber"] if knight() else BRAND["azure"]
 
 
 def look() -> str:
-    """'dark' or 'light': MADZ_LOOK env > window colour of the KDE scheme."""
+    """'dark', 'light', 'hc' or 'knight': MADZ_LOOK env > theme > window colour of the KDE scheme."""
     env = os.environ.get("MADZ_LOOK")
     if env in PALETTES:
         return env
     if high_contrast():
         return "hc"
+    if knight():
+        return "knight"
     cp = _kdeglobals()
     if cp.has_option("Colors:Window", "BackgroundNormal"):
         try:
@@ -169,7 +227,29 @@ def palette(which: str | None = None) -> dict:
     p["accent_soft"] = mix(p["accent"], 0.14)
     p["accent_hover"] = mix(p["accent"], 0.24)
     p["accent_line"] = mix(p["accent"], 0.45)
+    p["on_accent"] = on_colour(p["accent"])
     return p
+
+
+def on_colour(hex_colour: str) -> str:
+    """Readable text colour on top of a solid accent (black on amber, white on azure)."""
+    h = hex_colour.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return "#0A0B0D" if lum > 0.62 else "#FFFFFF"
+
+
+ICON_DIRS = {"knight": "/usr/share/icons/MadzKnight/scalable/apps"}
+
+
+def icon_path(name: str) -> str:
+    """Path of a Madz app icon in the active theme (Knight plates or Silk squircles)."""
+    d = ICON_DIRS.get(theme())
+    if d:
+        cand = os.path.join(d, name + ".svg")
+        if os.path.exists(cand):
+            return cand
+    return f"/usr/share/madz/icons/{name}.svg"
 
 
 def mix(hex_colour: str, alpha: float) -> str:
@@ -217,7 +297,7 @@ QPushButton:hover {{ background:{p['tile_hover']}; border-color:{p['border']}; }
 QPushButton:pressed {{ background:{p['accent_soft']}; }}
 QPushButton:focus {{ border-color:{p['accent_line']}; }}
 QPushButton:disabled {{ color:{p['text3']}; background:{p['tile']}; }}
-QPushButton#primary {{ background:{a}; color:#FFFFFF; border:1px solid {a}; padding:9px 20px; }}
+QPushButton#primary {{ background:{a}; color:{p['on_accent']}; border:1px solid {a}; padding:9px 20px; }}
 QPushButton#primary:hover {{ background:{p['accent_line']}; border-color:{a}; }}
 QPushButton#primary:disabled {{ background:{p['tile']}; color:{p['text3']}; border-color:{p['tile_border']}; }}
 QPushButton#danger {{ background:{mix_hex(p['danger'], 0.14)}; color:{p['danger']}; border:1px solid {mix_hex(p['danger'], 0.35)}; }}
@@ -269,7 +349,50 @@ QMenu::item {{ padding:7px 22px 7px 12px; border-radius:{RADIUS['xs']}px; }}
 QMenu::item:selected {{ background:{p['accent_soft']}; }}
 QMenu::separator {{ height:1px; background:{p['hairline']}; margin:5px 8px; }}
 QSplitter::handle {{ background:{p['hairline']}; }}
+""" + (_knight_qss(p) if (which or look()) == "knight" else "")
+
+
+def _knight_qss(p: dict) -> str:
+    """Madz Knight layer: armour-plate cards, amber signal edge, sharp tracking."""
+    a = p["accent"]
+    k = KNIGHT
+    return f"""
+QWidget#window, QDialog {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #0E1013, stop:1 #060708); }}
+#card {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {k['plate_top']}, stop:0.35 #121418, stop:1 {k['plate_bot']});
+        border:1px solid {p['border']}; border-top:2px solid {mix(a, 0.70)}; }}
+#tile {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 rgba(176,186,201,0.07), stop:1 rgba(176,186,201,0.025));
+        border:1px solid {p['tile_border']}; border-left:2px solid {mix(a, 0.35)}; }}
+#tile:hover {{ border-color:{p['border']}; border-left:2px solid {a}; }}
+#title {{ letter-spacing:0.8px; font-weight:800; }}
+#h {{ color:{a}; letter-spacing:2.4px; }}
+QPushButton {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #22262D, stop:1 #15171B);
+    border:1px solid rgba(176,186,201,0.18); letter-spacing:0.6px; }}
+QPushButton:hover {{ border-color:{mix(a, 0.60)}; color:#FFFFFF; }}
+QPushButton:pressed {{ background:#0B0C0F; border-color:{a}; }}
+QPushButton#primary {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {lighten(a, 0.25)}, stop:1 {a});
+    color:{p['on_accent']}; border:1px solid {lighten(a, 0.4)}; font-weight:800; }}
+QPushButton#primary:hover {{ background:{a}; border-color:{lighten(a, 0.6)}; }}
+QPushButton#ghost {{ background:transparent; border:1px solid transparent; }}
+QPushButton#chip:checked {{ background:{mix(a, 0.16)}; border-color:{a}; color:{a}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QComboBox:focus {{
+    border:1px solid {a}; background:rgba(0,0,0,0.6); }}
+QProgressBar {{ background:#1A1D22; border-radius:1px; }}
+QProgressBar::chunk {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {k['ember']}, stop:1 {a}); border-radius:1px; }}
+QListWidget::item:selected, QListView::item:selected, QTreeWidget::item:selected {{
+    background:{mix(a, 0.14)}; border-left:2px solid {a}; }}
+QTabBar::tab:selected {{ background:transparent; color:{a}; border-bottom:2px solid {a}; }}
+QScrollBar::handle {{ background:rgba(176,186,201,0.16); border-radius:1px; }}
+QScrollBar::handle:hover {{ background:{mix(a, 0.6)}; }}
+QMenu {{ background:#0F1114; border:1px solid {p['border']}; border-top:2px solid {a}; }}
+QToolTip {{ background:#0F1114; border:1px solid {mix(a, 0.5)}; }}
 """
+
+
+def lighten(hex_colour: str, t: float) -> str:
+    """Blend a '#RRGGBB' colour towards white by t (0..1)."""
+    h = hex_colour.lstrip("#")
+    rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(c + (255 - c) * t):02X}" for c in rgb)
 
 
 def mix_hex(hex_colour: str, alpha: float) -> str:
@@ -294,7 +417,7 @@ def polish(app) -> None:
     pal.setColor(R.ButtonText, QtGui.QColor(p["text"]))
     pal.setColor(R.PlaceholderText, QtGui.QColor(p["text3"]))
     pal.setColor(R.Highlight, QtGui.QColor(p["accent"]))
-    pal.setColor(R.HighlightedText, QtGui.QColor("#FFFFFF"))
+    pal.setColor(R.HighlightedText, QtGui.QColor(p["on_accent"]))
     pal.setColor(R.Link, QtGui.QColor(p["accent"]))
     app.setPalette(pal)
 

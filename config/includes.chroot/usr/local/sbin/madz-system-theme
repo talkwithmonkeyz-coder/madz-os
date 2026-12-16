@@ -1,0 +1,28 @@
+#!/bin/sh
+# madz-system-theme silk|knight - switch the login screen (SDDM) and boot splash
+# (Plymouth) to match the desktop theme. Run as root (madz-appearance calls it
+# through pkexec, policy org.madz.theme).
+set -u
+case "${1:-}" in
+  knight) SDDM=madz-knight; PLY=madz-knight ;;
+  silk)   SDDM=madz;        PLY=madz ;;
+  *) echo "usage: madz-system-theme silk|knight" >&2; exit 2 ;;
+esac
+[ "$(id -u)" = 0 ] || { echo "madz-system-theme: needs root" >&2; exit 1; }
+
+mkdir -p /etc/sddm.conf.d
+if [ -d "/usr/share/sddm/themes/$SDDM" ]; then
+  printf '[Theme]\nCurrent=%s\n' "$SDDM" > /etc/sddm.conf.d/20-madz-theme.conf
+fi
+
+if [ -f "/usr/share/plymouth/themes/$PLY/$PLY.plymouth" ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  cur=$(plymouth-set-default-theme 2>/dev/null || true)
+  if [ "$cur" != "$PLY" ]; then
+    plymouth-set-default-theme "$PLY"
+    # the live session boots from a read-only squashfs: only rebuild the initramfs when installed
+    if [ ! -d /run/live/medium ] && command -v update-initramfs >/dev/null 2>&1; then
+      update-initramfs -u >/dev/null 2>&1 || true
+    fi
+  fi
+fi
+echo "system theme: $1 (login $SDDM, boot $PLY)"

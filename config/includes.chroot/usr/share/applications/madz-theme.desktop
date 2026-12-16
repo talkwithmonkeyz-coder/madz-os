@@ -4,6 +4,6 @@ Name=Madz Theme
 GenericName=AI theme switcher
 Comment=Switch accent colours and looks with Madz AI
 Exec=/usr/local/bin/madz-theme
-Icon=/usr/share/madz/icons/madz-theme.svg
+Icon=madz-theme
 Categories=Settings;Utility;
 Keywords=theme;accent;colour;color;appearance;ai;

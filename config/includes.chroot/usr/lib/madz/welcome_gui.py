@@ -155,8 +155,25 @@ def remote_enabled() -> bool:
     return (HOME / ".config/systemd/user/default.target.wants/madz-remote.service").exists()
 
 
+def _icon(name: str) -> str:
+    """Themed Madz icon (Knight plates when the Knight theme is on)."""
+    try:
+        import madz_style as S
+        return S.icon_path(name)
+    except Exception:  # noqa: BLE001
+        return f"{ICONS}/{name}.svg"
+
+
+def _theme_is_knight() -> bool:
+    try:
+        import madz_style as S
+        return S.knight()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def resolve_look(mode: str) -> str:
-    if mode != "auto":
+    if mode != "auto":  # light | dark | knight
         return mode
     return "light" if 7 <= datetime.datetime.now().hour < 19 else "dark"
 
@@ -188,11 +205,26 @@ PALETTE = {
     "light": dict(card="rgba(250,250,252,0.92)", border="rgba(0,0,0,0.10)", text="#1d1d1f",
                   sub="#6e6e73", tile="rgba(0,0,0,0.035)", tileb="rgba(0,0,0,0.08)",
                   field="rgba(0,0,0,0.05)", veil=QtGui.QColor(240, 242, 248, 120)),
+    # Madz Knight: matte black armour, amber signal
+    "knight": dict(card="rgba(12,13,16,0.94)", border="rgba(176,186,201,0.18)", text="#eceDef",
+                   sub="#a2a8b2", tile="rgba(176,186,201,0.06)", tileb="rgba(176,186,201,0.14)",
+                   field="rgba(0,0,0,0.45)", veil=QtGui.QColor(4, 5, 7, 110)),
 }
+KNIGHT_WALL = "/usr/share/wallpapers/MadzKnight/contents/images/3840x2160.jpg"
+KNIGHT_AMBER = "#FFB81C"
 
 
 def css(look: str, accent: str) -> str:
     p = PALETTE[look]
+    if look == "knight":  # sharp armour corners, black text on amber
+        accent = KNIGHT_AMBER
+        return _css(p, accent).replace("border-radius:28px", "border-radius:6px").replace(
+            "border-radius:16px", "border-radius:4px").replace("border-radius:14px", "border-radius:3px").replace(
+            "border-radius:12px", "border-radius:3px").replace("color:white; border:none", "color:#0A0B0D; border:none")
+    return _css(p, accent)
+
+
+def _css(p: dict, accent: str) -> str:
     return f"""
     * {{ font-family:'Inter','Noto Sans','Lohit Tamil',sans-serif; color:{p['text']}; }}
     #card {{ background:{p['card']}; border:1px solid {p['border']}; border-radius:28px; }}
@@ -338,17 +370,24 @@ class Tile(QtWidgets.QFrame):
 class MiniDesktop(QtWidgets.QWidget):
     """Painted thumbnail of a Madz desktop in light, dark or auto (split) style."""
 
-    def __init__(self, mode: str, day: QtGui.QPixmap, night: QtGui.QPixmap):
+    def __init__(self, mode: str, day: QtGui.QPixmap, night: QtGui.QPixmap, knight: QtGui.QPixmap | None = None):
         super().__init__()
-        self.mode, self.day, self.night = mode, day, night
+        self.mode, self.day, self.night, self.knight = mode, day, night, knight
         self.setFixedSize(200, 126)
 
     def _paint_half(self, p, look, rect):
         r = QtCore.QRectF(self.rect())
         p.save()
         p.setClipRect(rect)
-        p.drawPixmap(r.toRect(), self.day if look == "light" else self.night)
+        kn = look == "knight"
+        bg = self.knight if kn and self.knight is not None and not self.knight.isNull() else (
+            self.day if look == "light" else self.night)
+        p.drawPixmap(r.toRect(), bg)
         light = look == "light"
+        if kn:
+            self._paint_knight(p)
+            p.restore()
+            return
         p.setPen(QtCore.Qt.PenStyle.NoPen)
         p.setBrush(QtGui.QColor(255, 255, 255, 190) if light else QtGui.QColor(20, 22, 28, 170))
         p.drawRect(QtCore.QRectF(0, 0, r.width(), 9))                       # top bar
@@ -370,6 +409,32 @@ class MiniDesktop(QtWidgets.QWidget):
             p.setBrush(QtGui.QColor(col))
             p.drawRoundedRect(QtCore.QRectF(58 + i * 18, 107, 11, 11), 3, 3)
         p.restore()
+
+    def _paint_knight(self, p):
+        """Mini Madz Knight desktop: angular gunmetal window, amber edge, plate dock."""
+        r = QtCore.QRectF(self.rect())
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(QtGui.QColor(8, 9, 11, 200))
+        p.drawRect(QtCore.QRectF(0, 0, r.width(), 9))
+        win = QtGui.QPolygonF([QtCore.QPointF(38, 22), QtCore.QPointF(150, 22), QtCore.QPointF(150, 84),
+                               QtCore.QPointF(142, 92), QtCore.QPointF(30, 92), QtCore.QPointF(30, 30)])
+        p.setBrush(QtGui.QColor(20, 22, 26, 235))
+        p.drawPolygon(win)
+        p.setPen(QtGui.QPen(QtGui.QColor(KNIGHT_AMBER), 1.6))
+        p.drawPolyline(QtGui.QPolygonF([QtCore.QPointF(30, 30), QtCore.QPointF(38, 22), QtCore.QPointF(80, 22)]))
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(QtGui.QColor(176, 186, 201, 40))
+        for i in range(3):
+            p.drawRect(QtCore.QRectF(40, 40 + i * 12, 90 - i * 22, 5))
+        p.setBrush(QtGui.QColor(KNIGHT_AMBER))
+        p.drawRect(QtCore.QRectF(40, 76, 26, 7))
+        p.setBrush(QtGui.QColor(12, 13, 16, 220))
+        p.drawRect(QtCore.QRectF(52, 104, 96, 16))
+        for i in range(5):
+            p.setBrush(QtGui.QColor(34, 37, 43))
+            p.drawRect(QtCore.QRectF(58 + i * 18, 107, 11, 11))
+            p.setBrush(QtGui.QColor(KNIGHT_AMBER))
+            p.drawRect(QtCore.QRectF(61 + i * 18, 110, 5, 5))
 
     def paintEvent(self, _e):
         p = QtGui.QPainter(self)
@@ -413,7 +478,7 @@ class Setup(QtWidgets.QWidget):
         self.name = user_full_name()
         self.photo: str | None = None
         self.preset = AVATAR_PRESETS[0]
-        self.look = "dark"
+        self.look = "knight" if _theme_is_knight() else "dark"
         self.accent_name, self.accent = ACCENTS[0]   # Madz azure (design system default)
         self.wallpaper = "dynamic"
         self.model = "auto"
@@ -427,6 +492,8 @@ class Setup(QtWidgets.QWidget):
         self.bg_night = QtGui.QPixmap(night) if os.path.exists(night) else QtGui.QPixmap()
         self.thumb_day = load_thumb(day, 200, 126)
         self.thumb_night = load_thumb(night, 200, 126)
+        self.bg_knight = QtGui.QPixmap(KNIGHT_WALL) if os.path.exists(KNIGHT_WALL) else QtGui.QPixmap()
+        self.thumb_knight = load_thumb(KNIGHT_WALL, 200, 126)
 
         self.card = QtWidgets.QFrame(self)
         self.card.setObjectName("card")
@@ -484,6 +551,8 @@ class Setup(QtWidgets.QWidget):
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
         look = resolve_look(self.look)
         bg = self.bg_day if look == "light" else self.bg_night
+        if look == "knight" and not self.bg_knight.isNull():
+            bg = self.bg_knight
         if not bg.isNull():
             s = bg.scaled(self.size(), QtCore.Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                           QtCore.Qt.TransformationMode.SmoothTransformation)
@@ -656,11 +725,12 @@ class Setup(QtWidgets.QWidget):
         row.addStretch(1)
         self.look_tiles = {}
         for mode, title, sub in (("light", "Light", "Bright and clean"), ("dark", "Dark", "Easy on the eyes"),
-                                 ("auto", "Auto", "Light by day, dark at night")):
+                                 ("auto", "Auto", "Light by day, dark at night"),
+                                 ("knight", "Knight", "Noir, amber glow")):
             t = Tile()
             tl = QtWidgets.QVBoxLayout(t)
             tl.setContentsMargins(14, 14, 14, 12)
-            tl.addWidget(MiniDesktop(mode, self.thumb_day, self.thumb_night), 0, CENTER)
+            tl.addWidget(MiniDesktop(mode, self.thumb_day, self.thumb_night, self.thumb_knight), 0, CENTER)
             tl.addWidget(label(title, "tileTitle", align=CENTER))
             tl.addWidget(label(sub, "small", align=CENTER))
             t.clicked.connect(lambda m=mode: self._pick_look(m))
@@ -733,7 +803,7 @@ class Setup(QtWidgets.QWidget):
         self.look = mode
         self._mark_look()
         self.restyle()
-        spawn(["madz-appearance", mode])
+        spawn(["madz-appearance", mode])  # knight | light | dark | auto (leaving Knight returns to Silk)
 
     def _pick_accent(self, name, col):
         self.accent_name, self.accent = name, col
@@ -957,7 +1027,7 @@ class Setup(QtWidgets.QWidget):
             h = QtWidgets.QHBoxLayout(t)
             h.setContentsMargins(12, 8, 12, 8)
             ic = QtWidgets.QLabel()
-            ic.setPixmap(QtGui.QIcon(f"{ICONS}/{icon}.svg").pixmap(38, 38))
+            ic.setPixmap(QtGui.QIcon(_icon(icon)).pixmap(38, 38))
             h.addWidget(ic)
             col = QtWidgets.QVBoxLayout()
             col.setSpacing(0)
@@ -982,7 +1052,8 @@ class Setup(QtWidgets.QWidget):
         apply_profile(name, self.preset, self.photo)
         apply_ai(self.model, self.key_edit.text().strip(), self.privacy["local_ai"], self.ram)
         apply_privacy(self.privacy)
-        set_conf("desktop", "appearance", self.look)
+        set_conf("desktop", "appearance", "dark" if self.look == "knight" else self.look)
+        set_conf("desktop", "theme", "knight" if self.look == "knight" else "silk")
         set_conf("desktop", "accent", self.accent_name)
         set_conf("desktop", "wallpaper", "file" if self.wallpaper.startswith("file:") else self.wallpaper)
         mark_shown()

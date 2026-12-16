@@ -369,7 +369,7 @@ def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Spotlight")
     app.setDesktopFileName("madz-spotlight")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-spotlight.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-spotlight")))
     w = Spotlight()
     w.show()
     w.activateWindow()

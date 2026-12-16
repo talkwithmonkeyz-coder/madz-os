@@ -247,6 +247,18 @@ def set_dark_mode(on: bool) -> None:
     sh("madz-appearance", "dark" if on else "light", timeout=40)
 
 
+def theme_name() -> str:
+    """Active design language: 'silk' (default) or 'knight' (Madz Knight)."""
+    cp = configparser.ConfigParser()
+    cp.read(MADZ_CONF)
+    t = cp.get("desktop", "theme", fallback="silk").lower()
+    return t if t in ("silk", "knight") else "silk"
+
+
+def set_theme(name: str) -> None:
+    sh("madz-appearance", "knight" if name == "knight" else "silk", timeout=60)
+
+
 # -------------------------------------------------------------- system vitals
 _last_cpu: list[int] = []
 

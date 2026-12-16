@@ -28,9 +28,11 @@ import madz_style as S  # Madz Design System
 P = S.palette()
 ACCENT, VIOLET = P["accent"], S.BRAND["violet"]
 CYAN, MAGENTA = ACCENT, VIOLET          # kept for older callers
-DARK = S.look() == "dark"
+DARK = S.look() in ("dark", "knight")  # Madz Knight is a dark look too
 ONLINE = f"<span style='color:{P['success']}'>●</span>&nbsp; Online · on-device"
 BG = (16, 18, 26, 236) if DARK else (252, 253, 255, 240)
+if S.knight():
+    BG = (11, 12, 15, 242)
 
 STYLE = S.qss() + f"""
 QTextBrowser {{ background: transparent; border: none; font-size: 14px; }}

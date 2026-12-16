@@ -4,6 +4,6 @@ Name=Madz Update
 GenericName=Software Update
 Comment=Update Madz OS, apps and AI models; auto-update settings and undo
 Exec=/usr/local/bin/madz-update-center
-Icon=/usr/share/madz/icons/madz-update.svg
+Icon=madz-update
 Categories=System;Settings;
 Keywords=update;upgrade;software;release;rollback;patch;

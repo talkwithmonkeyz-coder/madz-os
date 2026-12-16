@@ -184,7 +184,7 @@ class CalendarWidget(DeskWidget):
     def draw(self, p, r):
         today = self.today if DEMO else datetime.date.today()
         x, y = r.left() + 14, r.top() + 12
-        p.setPen(ui.RED)
+        p.setPen(ui.TODAY)
         p.setFont(ui.font(11.5, 700))
         p.drawText(QRectF(x, y, 90, 15), Qt.AlignmentFlag.AlignVCenter, today.strftime("%B").upper())
         p.setPen(ui.DIM)
@@ -207,9 +207,14 @@ class CalendarWidget(DeskWidget):
                 cell = QRectF(r.left() + 12 + di * cw, gy + 16 + wi * rh, cw, rh)
                 if day == today.day:
                     p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(ui.RED)
-                    p.drawEllipse(cell.center(), rh * 0.52, rh * 0.52)
-                    p.setPen(ui.WHITE)
+                    p.setBrush(ui.TODAY)
+                    if ui.KNIGHT:  # square-cut "today" plate, black on amber
+                        p.drawPath(ui.plate_path(QRectF(cell.center().x() - rh * 0.55, cell.center().y() - rh * 0.5,
+                                                        rh * 1.1, rh), rh * 0.4))
+                        p.setPen(QtGui.QColor("#0A0B0D"))
+                    else:
+                        p.drawEllipse(cell.center(), rh * 0.52, rh * 0.52)
+                        p.setPen(ui.WHITE)
                     p.setFont(ui.font(10.5, 700))
                 else:
                     p.setPen(QtGui.QColor(255, 255, 255, 140 if di in (0, 6) else 225))
@@ -381,7 +386,7 @@ class StatsWidget(DeskWidget):
         rad = 27
         self.ring(p, QPointF(x + cols * 0.5, cy), rad, v["cpu"], ui.CYAN, "CPU", f"{v['cpu']}%")
         self.ring(p, QPointF(x + cols * 1.5, cy), rad, v["mem"], ui.MAGENTA, "Memory", f"{v['mem']}%")
-        self.ring(p, QPointF(x + cols * 2.5, cy), rad, v["disk"], ui.GREEN, "Disk", f"{v['disk']}%")
+        self.ring(p, QPointF(x + cols * 2.5, cy), rad, v["disk"], ui.STEEL if ui.KNIGHT else ui.GREEN, "Disk", f"{v['disk']}%")
         ex = v["extra"]
         if self.extra_kind == "battery" and ex:
             self.ring(p, QPointF(x + cols * 3.5, cy), rad, ex[0], ui.YELLOW if ex[0] > 20 else ui.RED,
@@ -433,6 +438,14 @@ QPushButton#run { background: #0a84ff; border: none; border-radius: 11px; paddin
                   font-family: Inter; font-size: 11px; font-weight: 700; }
 QLabel#answer { color: rgba(240,245,255,0.92); font-family: Inter; font-size: 12px; }
 """
+
+
+if ui.KNIGHT:  # Madz Knight: square-cut fields, amber signal instead of system blue
+    AI_CSS = (AI_CSS.replace("border-radius: 15px", "border-radius: 3px").replace("border-radius: 11px", "border-radius: 2px")
+              .replace("#0a84ff; border: none", "#FFB81C; border: none").replace("color: white;", "color: #0A0B0D;")
+              .replace("selection-background-color: #0a84ff", "selection-background-color: rgba(255,184,28,0.45)")
+              .replace("rgba(0,216,255,0.65)", "rgba(255,184,28,0.75)").replace("rgba(0,216,255,0.22)", "rgba(255,184,28,0.22)")
+              .replace("color: #dfe8ff", "color: #E6E8EC"))
 
 
 class AIWidget(DeskWidget):
@@ -489,13 +502,13 @@ class AIWidget(DeskWidget):
     def background(self, p, r):
         ui.glass(p, r, 22, grad=("#1a1f3d", "#2b1840"))
         glow = QtGui.QRadialGradient(QPointF(r.right() - 30, r.top() + 10), r.width() * 0.6)
-        glow.setColorAt(0, QtGui.QColor(217, 70, 239, 46))
-        glow.setColorAt(1, QtGui.QColor(217, 70, 239, 0))
-        path = QtGui.QPainterPath()
-        path.addRoundedRect(r, 22, 22)
+        hot = (255, 150, 30) if ui.KNIGHT else (217, 70, 239)
+        glow.setColorAt(0, QtGui.QColor(*hot, 46))
+        glow.setColorAt(1, QtGui.QColor(*hot, 0))
+        path = ui.shape_path(r, 22)
         p.fillPath(path, glow)
         glow2 = QtGui.QRadialGradient(QPointF(r.left() + 20, r.bottom()), r.width() * 0.5)
-        glow2.setColorAt(0, QtGui.QColor(61, 155, 255, 40))
+        glow2.setColorAt(0, QtGui.QColor(255, 184, 28, 30) if ui.KNIGHT else QtGui.QColor(61, 155, 255, 40))
         glow2.setColorAt(1, QtGui.QColor(61, 155, 255, 0))
         p.fillPath(path, glow2)
 

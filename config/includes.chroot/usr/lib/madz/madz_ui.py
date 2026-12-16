@@ -15,10 +15,15 @@ QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
 Qt = QtCore.Qt
 
 BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
+KNIGHT = False
 try:  # Madz Silk tokens: follow the user's accent (madz-theme) everywhere
     import madz_style as _S
     CYAN = QtGui.QColor(_S.accent())             # Madz accent (azure by default)
     MAGENTA = QtGui.QColor(_S.BRAND["violet"])   # Silk second colour (was neon magenta)
+    KNIGHT = _S.knight()
+    if KNIGHT:  # Madz Knight: amber signal light replaces system blue, ember replaces violet
+        BLUE = QtGui.QColor(_S.accent())
+        MAGENTA = QtGui.QColor(_S.KNIGHT["ember"])
 except Exception:  # noqa: BLE001  standalone preview without madz_style
     CYAN = QtGui.QColor("#3d9bff")
     MAGENTA = QtGui.QColor("#8b5cf6")
@@ -30,6 +35,70 @@ WHITE = QtGui.QColor("#ffffff")
 DIM = QtGui.QColor(235, 240, 255, 150)
 GLASS = QtGui.QColor(30, 32, 42, 214)
 GLASS_EDGE = QtGui.QColor(255, 255, 255, 34)
+TODAY = RED                          # calendar "today" + month name
+STEEL = QtGui.QColor("#c8d0dc")
+if KNIGHT:
+    TODAY = QtGui.QColor(BLUE)
+    GLASS = QtGui.QColor(12, 13, 16, 236)
+    GLASS_EDGE = QtGui.QColor(176, 186, 201, 46)
+
+
+def plate_path(r: QRectF, cut: float) -> QtGui.QPainterPath:
+    """Armour plate: a rectangle with chamfered top-left / bottom-right corners."""
+    c = max(2.0, min(cut, r.width() / 4, r.height() / 4))
+    path = QtGui.QPainterPath()
+    path.moveTo(r.left() + c, r.top())
+    path.lineTo(r.right(), r.top())
+    path.lineTo(r.right(), r.bottom() - c)
+    path.lineTo(r.right() - c, r.bottom())
+    path.lineTo(r.left(), r.bottom())
+    path.lineTo(r.left(), r.top() + c)
+    path.closeSubpath()
+    return path
+
+
+def shape_path(r: QRectF, radius: float) -> QtGui.QPainterPath:
+    """Rounded rect (Silk) or chamfered plate (Knight) for any painted surface."""
+    if KNIGHT:
+        return plate_path(r, radius * 0.6)
+    path = QtGui.QPainterPath()
+    path.addRoundedRect(r, radius, radius)
+    return path
+
+
+def _knight_plate(p: QtGui.QPainter, r: QRectF, radius: float, grad) -> None:
+    path = plate_path(r, radius * 0.7)
+    g = QtGui.QLinearGradient(r.topLeft(), r.bottomLeft())
+    g.setColorAt(0, QtGui.QColor(28, 31, 37, 244))
+    g.setColorAt(0.45, QtGui.QColor(17, 19, 23, 244))
+    g.setColorAt(1, QtGui.QColor(9, 10, 12, 248))
+    p.fillPath(path, g)
+    if grad:  # keep a whisper of the widget's own mood colour (weather, AI)
+        t = QtGui.QLinearGradient(r.topLeft(), r.bottomRight())
+        c0 = QtGui.QColor(grad[0])
+        c0.setAlpha(46)
+        t.setColorAt(0, c0)
+        t.setColorAt(1, QtGui.QColor(0, 0, 0, 0))
+        p.fillPath(path, t)
+    # brushed-metal micro lines
+    p.save()
+    p.setClipPath(path)
+    pen = QtGui.QPen(QtGui.QColor(255, 255, 255, 7), 1)
+    p.setPen(pen)
+    y = r.top() + 3
+    while y < r.bottom():
+        p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
+        y += 3
+    p.restore()
+    p.setPen(QtGui.QPen(GLASS_EDGE, 1))
+    p.drawPath(path)
+    # amber signal edge along the top + chamfer
+    c = max(2.0, min(radius * 0.7, r.width() / 4, r.height() / 4))
+    amber = QtGui.QColor(BLUE)
+    amber.setAlpha(210)
+    p.setPen(QtGui.QPen(amber, 2))
+    p.drawLine(QPointF(r.left(), r.top() + c), QPointF(r.left() + c, r.top()))
+    p.drawLine(QPointF(r.left() + c, r.top()), QPointF(r.left() + min(r.width() * 0.32, 120), r.top()))
 
 
 def font(px: float, weight: int = 400) -> QtGui.QFont:
@@ -42,9 +111,14 @@ def font(px: float, weight: int = 400) -> QtGui.QFont:
 
 def glass(p: QtGui.QPainter, r: QRectF, radius: float = 22, color: QtGui.QColor | None = None,
           grad: tuple[str, str] | None = None) -> None:
-    """Rounded macOS material: fill + hairline edge + soft top highlight."""
+    """Rounded macOS material: fill + hairline edge + soft top highlight.
+    Under Madz Knight it becomes a chamfered gunmetal armour plate with an amber edge."""
     p.save()
     p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    if KNIGHT:
+        _knight_plate(p, r, radius, grad)
+        p.restore()
+        return
     path = QtGui.QPainterPath()
     path.addRoundedRect(r, radius, radius)
     if grad:
@@ -239,6 +313,8 @@ def glyph(p: QtGui.QPainter, name: str, r: QRectF, color: QtGui.QColor = WHITE) 
     elif name == "power":
         p.drawArc(QRectF(cx - w * 0.32, cy - h * 0.28, w * 0.64, h * 0.64), 125 * 16, 290 * 16)
         p.drawLine(QPointF(cx, r.top() + h * 0.1), QPointF(cx, cy))
+    elif name == "shield":   # Madz Knight: angular armour crest
+        fill(_pts(r, [(0.5, 0.06), (0.9, 0.2), (0.84, 0.62), (0.5, 0.94), (0.16, 0.62), (0.1, 0.2)]))
     elif name == "send":
         p.drawLine(QPointF(cx, r.bottom() - h * 0.18), QPointF(cx, r.top() + h * 0.2))
         p.drawLine(QPointF(cx - w * 0.24, r.top() + h * 0.44), QPointF(cx, r.top() + h * 0.2))

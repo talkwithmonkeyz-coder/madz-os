@@ -54,7 +54,7 @@ class GameCenter(QtWidgets.QWidget):
         v = QtWidgets.QVBoxLayout(card); v.setContentsMargins(24, 22, 24, 22); v.setSpacing(14)
 
         head = QtWidgets.QHBoxLayout()
-        ic = QtWidgets.QLabel(); ic.setPixmap(QtGui.QIcon("/usr/share/madz/icons/madz-gaming.svg").pixmap(46, 46))
+        ic = QtWidgets.QLabel(); ic.setPixmap(QtGui.QIcon(S.icon_path("madz-gaming")).pixmap(46, 46))
         head.addWidget(ic)
         tl = QtWidgets.QVBoxLayout(); tl.setSpacing(0)
         t = QtWidgets.QLabel("Madz Gaming Mode"); t.setObjectName("title")
@@ -168,6 +168,6 @@ def run() -> int:
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Gaming")
     app.setDesktopFileName("madz-gaming")
-    app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-gaming.svg"))
+    app.setWindowIcon(QtGui.QIcon(S.icon_path("madz-gaming")))
     w = GameCenter(); w.show(); w.activateWindow(); w.raise_()
     return app.exec()

@@ -1,0 +1,1 @@
+../madz/PowerButton.qml

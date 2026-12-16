@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the Madz Silk KDE colour schemes (dark + light) from design tokens.
+"""Write the Madz KDE colour schemes (Silk dark + light, Knight) from design tokens.
 
 Keeps the KDE palette in lock-step with usr/lib/madz/madz_style.py.
   python3 tools/branding/make_colorschemes.py config/includes.chroot/usr/share/color-schemes
@@ -20,6 +20,13 @@ LIGHT = dict(
     header=(236, 239, 246), tooltip=(255, 255, 255), comp=(30, 33, 44),
     fg=(15, 23, 42), fg_inactive=(75, 85, 104), neg=(220, 38, 38), neu=(217, 119, 6),
     pos=(5, 150, 105), sel_fg=(255, 255, 255), name="Madz Silk Light")
+# Madz Knight: matte black + gunmetal, amber signal accent (black text on amber)
+KNIGHT = dict(
+    window=(14, 15, 18), view=(9, 10, 12), view_alt=(17, 19, 23), button=(30, 33, 39),
+    header=(20, 22, 26), tooltip=(17, 19, 23), comp=(8, 9, 11),
+    fg=(236, 237, 239), fg_inactive=(162, 168, 178), neg=(255, 90, 78), neu=(255, 184, 28),
+    pos=(74, 222, 128), sel_fg=(10, 11, 13), name="Madz Knight",
+    accent=(255, 184, 28), visited=(255, 122, 26))
 
 
 def c(t):
@@ -28,18 +35,19 @@ def c(t):
 
 def group(bg, bg_alt, p, fg=None):
     fg = fg or p["fg"]
+    acc = p.get("accent", ACCENT)
     return f"""BackgroundAlternate={c(bg_alt)}
 BackgroundNormal={c(bg)}
-DecorationFocus={c(ACCENT)}
-DecorationHover={c(ACCENT)}
-ForegroundActive={c(ACCENT)}
+DecorationFocus={c(acc)}
+DecorationHover={c(acc)}
+ForegroundActive={c(acc)}
 ForegroundInactive={c(p['fg_inactive'])}
-ForegroundLink={c(ACCENT)}
+ForegroundLink={c(acc)}
 ForegroundNegative={c(p['neg'])}
 ForegroundNeutral={c(p['neu'])}
 ForegroundNormal={c(fg)}
 ForegroundPositive={c(p['pos'])}
-ForegroundVisited={c(VIOLET)}
+ForegroundVisited={c(p.get('visited', VIOLET))}
 """
 
 
@@ -74,7 +82,7 @@ IntensityEffect=0
 [Colors:Header][Inactive]
 {group(p['header'], p['window'], p)}
 [Colors:Selection]
-{group(ACCENT, ACCENT, p, p['sel_fg'])}
+{group(p.get('accent', ACCENT), p.get('accent', ACCENT), p, p['sel_fg'])}
 [Colors:Tooltip]
 {group(p['tooltip'], p['header'], p)}
 [Colors:View]
@@ -105,7 +113,7 @@ inactiveForeground={c(p['fg_inactive'])}
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for p in (DARK, LIGHT):
+    for p in (DARK, LIGHT, KNIGHT):
         fn = os.path.join(out, p["name"].replace(" ", "") + ".colors")
         open(fn, "w").write(scheme(p))
         print(fn)

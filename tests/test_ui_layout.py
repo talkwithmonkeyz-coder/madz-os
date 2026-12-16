@@ -19,12 +19,15 @@ SCREENS = [  # (label, width, height, dpr, text scale)
     ("full HD 1920x1080", 1920, 1080, 1.0, 1.0),
     ("4K at 200%", 3840 // 2, 2160 // 2, 2.0, 1.0),
     ("laptop + Biggest text", 1366, 768, 1.0, 1.5),
+    # Madz Knight theme (sharper corners, heavier type): smallest screen + biggest text
+    ("Knight netbook 1024x600", 1024, 600, 1.0, 1.0, "knight"),
+    ("Knight laptop + Biggest text", 1366, 768, 1.0, 1.5, "knight"),
 ]
 
 
 def run(apps):
     failed = {}
-    for label, w, h, dpr, ts in SCREENS:
+    for label, w, h, dpr, ts, *theme in SCREENS:
         cfg = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
         json.dump({"synchronousWindowSystemEvents": False, "windowFrameMargins": False,
                    "screens": [{"name": "madz", "x": 0, "y": 0, "width": w, "height": h,
@@ -34,7 +37,8 @@ def run(apps):
         import site
         env = dict(os.environ, PYTHONUSERBASE=os.environ.get("PYTHONUSERBASE", site.getuserbase()),
                    QT_QPA_PLATFORM=f"offscreen:configfile={cfg.name}",
-                   MADZ_TEXT_SCALE=str(ts), HOME=tempfile.mkdtemp(), QT_LOGGING_RULES="*.warning=false")
+                   MADZ_TEXT_SCALE=str(ts), HOME=tempfile.mkdtemp(), QT_LOGGING_RULES="*.warning=false",
+                   MADZ_THEME=(theme[0] if theme else "silk"))
         p = subprocess.run([sys.executable, str(HERE / "ui_harness.py"), "--check", *apps],
                            env=env, capture_output=True, text=True, timeout=900)
         line = next((ln for ln in p.stdout.splitlines() if ln.startswith("MADZ-UI-JSON ")), None)

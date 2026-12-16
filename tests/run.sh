@@ -35,10 +35,13 @@ R = sys.argv[1]
 for svg in glob.glob(f"{R}/usr/share/madz/icons/*.svg"):
     X.parse(svg)  # raises on malformed svg
 missing = []
-for dsk in glob.glob(f"{R}/usr/share/applications/madz-*.desktop"):
+for dsk in glob.glob(f"{R}/usr/share/applications/madz-*.desktop") + glob.glob(f"{R}/etc/xdg/autostart/madz-*.desktop"):
     m = re.search(r"^Icon=(/.*)$", open(dsk).read(), re.M)
     if m and not os.path.exists(R + m.group(1)):
         missing.append(f"{os.path.basename(dsk)} -> {m.group(1)}")
+    m = re.search(r"^Icon=(madz-[a-z-]+)$", open(dsk).read(), re.M)   # themed name: hicolor (Silk) fallback must exist
+    if m and not os.path.exists(f"{R}/usr/share/icons/hicolor/scalable/apps/{m.group(1)}.svg"):
+        missing.append(f"{os.path.basename(dsk)} -> hicolor/{m.group(1)}")
 assert not missing, "missing icon files: " + str(missing)
 print(len(glob.glob(f"{R}/usr/share/madz/icons/*.svg")), "icons ok")
 PY
@@ -110,7 +113,8 @@ ld = importlib.machinery.SourceFileLoader("ma", R + "/usr/local/bin/madz-appeara
 spec = importlib.util.spec_from_loader("ma", ld); ma = importlib.util.module_from_spec(spec); ld.exec_module(ma)
 assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 9)) == "light"
 assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 22)) == "dark"
-assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark"}
+assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark", "knight"}
+assert ma.resolve("auto", theme="knight") == "knight" and set(ma.THEMES) == {"silk", "knight"}
 src = open(R + "/usr/lib/madz/welcome_gui.py").read()
 for page in ("page_hello", "page_profile", "page_look", "page_wallpaper", "page_ai", "page_privacy", "page_done"):
     assert f"def {page}" in src, page
@@ -183,6 +187,7 @@ echo "captions wiring ok"
 python3 tests/test_vision.py
 python3 tests/test_face.py
 python3 tests/test_controls.py
+python3 tests/test_knight.py
 python3 tests/test_easy.py
 echo "== Madz Easy wiring"
 grep -q '^X-KDE-Shortcuts=Meta+F1$' $R/usr/share/applications/madz-easy.desktop
