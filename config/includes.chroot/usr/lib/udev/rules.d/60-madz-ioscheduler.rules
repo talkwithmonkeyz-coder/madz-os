@@ -1,0 +1,13 @@
+# Madz OS: the right I/O scheduler per disk so the desktop stays responsive during heavy disk use.
+#   NVMe              -> none        (the drive schedules itself; lowest overhead)
+#   SATA/eMMC SSD     -> mq-deadline (low latency)
+#   HDD, USB sticks, SD cards -> bfq (fair: a big copy no longer freezes app start-up)
+ACTION!="add|change", GOTO="madz_io_end"
+SUBSYSTEM!="block", GOTO="madz_io_end"
+KERNEL=="loop*|ram*|zram*|sr*|dm-*|md*", GOTO="madz_io_end"
+KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none", GOTO="madz_io_end"
+ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq", GOTO="madz_io_end"
+ENV{ID_BUS}=="usb", ATTR{queue/scheduler}="bfq", GOTO="madz_io_end"
+KERNEL=="mmcblk[0-9]*", ENV{DEVTYPE}=="disk", ATTR{queue/scheduler}="bfq", GOTO="madz_io_end"
+KERNEL=="sd[a-z]*|vd[a-z]*|mmcblk[0-9]*", ENV{DEVTYPE}=="disk", ATTR{queue/scheduler}="mq-deadline"
+LABEL="madz_io_end"

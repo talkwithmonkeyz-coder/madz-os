@@ -144,6 +144,54 @@ class Listener:
             self.finish(json.loads(self.cmd.FinalResult()).get("text", ""))
 
 
+class WakeGate:
+    """Cheap voice-activity gate in front of Vosk while we wait for "Hey Madz".
+
+    Measuring loudness costs ~nothing; running the recogniser on every 1/8 s of
+    silence kept a CPU core of a low-end PC busy all day. Audio reaches Vosk only
+    from just before someone starts talking (0.5 s pre-roll) until 1.5 s after
+    they stop, so the wake word is heard exactly as before."""
+
+    PREROLL = 4        # chunks (0.5 s) kept from before the voice started
+    HANGOVER = 12      # chunks (1.5 s) kept open after the last loud chunk
+    MIN_LEVEL = 180.0  # RMS of 16-bit audio; quiet room ~30-100, speech ~500-3000
+
+    def __init__(self):
+        self.floor = 80.0
+        self.pre: list[bytes] = []
+        self.open_left = 0
+
+    @staticmethod
+    def level(data: bytes) -> float:
+        try:
+            import numpy as np
+            a = np.frombuffer(data[: len(data) // 2 * 2], dtype=np.int16).astype(np.float32)
+            return float(np.sqrt(np.mean(a * a))) if a.size else 0.0
+        except ImportError:  # pragma: no cover - numpy ships in every Madz build
+            import array
+            a = array.array("h", data[: len(data) // 2 * 2])
+            return (sum(x * x for x in a) / max(1, len(a))) ** 0.5
+
+    def push(self, data: bytes) -> list[bytes]:
+        """Return the chunks that should go to the recogniser for this input chunk."""
+        lvl = self.level(data)
+        loud = lvl > max(self.MIN_LEVEL, self.floor * 2.5)
+        if not loud and self.open_left == 0:
+            self.floor = 0.98 * self.floor + 0.02 * min(lvl, 2000.0)   # follow the room's background noise
+        if loud:
+            out = self.pre + [data] if self.open_left == 0 else [data]
+            self.pre = []
+            self.open_left = self.HANGOVER
+            return out
+        if self.open_left > 0:
+            self.open_left -= 1
+            if self.open_left == 0:
+                return [data, b"\0" * len(data) * 3]     # a little silence ends the utterance cleanly
+            return [data]
+        self.pre = (self.pre + [data])[-self.PREROLL:]
+        return []
+
+
 def run_daemon() -> int:
     if not enabled():
         return 0
@@ -161,7 +209,9 @@ def run_daemon() -> int:
     except Exception as e:  # vosk missing
         log(f"speech engine unavailable: {e}")
         return 0
-    log("listening for 'Hey Madz'")
+    import madz_ai as ai
+    gate = WakeGate() if ai.load_config().get("wake_gate", "on").lower() not in ("off", "no", "0", "false") else None
+    log("listening for 'Hey Madz'" + (" (voice-activity gate on)" if gate else ""))
     while enabled():
         src = mic()
         if src is None:
@@ -172,7 +222,11 @@ def run_daemon() -> int:
                 data = src.stdout.read(CHUNK)
                 if not data:
                     break
-                lst.feed(data)
+                if gate is None or lst.cmd is not None:
+                    lst.feed(data)          # a command is being spoken: hear every bit of it
+                    continue
+                for piece in gate.push(data):
+                    lst.feed(piece)
         finally:
             src.kill()
         time.sleep(2)

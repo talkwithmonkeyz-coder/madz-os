@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
 python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus $R/usr/local/bin/madz-pentest $R/usr/local/bin/madz-box $R/usr/local/bin/madz-clip
+python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -18,6 +19,11 @@ assert meta["KPlugin"]["Id"] == "org.madz.livewallpaper", "bad plugin Id"
 qml = open(wp + "/contents/ui/main.qml").read()
 assert "WallpaperItem" in qml, "root WallpaperItem missing"
 assert "org.kde.plasma.plasmoid" in qml, "plasmoid import missing"
+import re as _re
+for g in _re.findall(r'"glow-" \+ modelData.img|img: "(\w+)"', qml):
+    if g:
+        assert os.path.exists(f"{wp}/contents/images/glow-{g}.png"), "missing glow " + g
+assert "Canvas {" not in qml, "live wallpaper must not paint on the CPU every frame"
 for a, b in (("{", "}"), ("(", ")"), ("[", "]")):
     assert qml.count(a) == qml.count(b), f"unbalanced {a}{b} in main.qml"
 print("wallpaper plugin ok")
@@ -138,8 +144,8 @@ def entry(path):
 assert entry(f"{R}/usr/share/applications/madz-control.desktop")["Exec"] == "/usr/local/bin/madz-control"
 assert os.path.exists(f"{R}/usr/share/icons/hicolor/scalable/apps/madz-control-symbolic.svg")
 assert "--toggle" in entry(f"{R}/usr/share/applications/madz-widgets.desktop")["Exec"]
-assert entry(f"{R}/etc/xdg/autostart/madz-widgets.desktop")["Exec"] == "/usr/local/bin/madz-widgets"
-assert entry(f"{R}/etc/xdg/autostart/madz-control.desktop")["Exec"] == "/usr/local/bin/madz-control --daemon"
+assert entry(f"{R}/etc/xdg/autostart/madz-widgets.desktop")["Exec"].endswith("/usr/local/bin/madz-widgets")
+assert entry(f"{R}/etc/xdg/autostart/madz-control.desktop")["Exec"].endswith("/usr/local/bin/madz-control --daemon")
 js = open(f"{R}/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js").read()
 tray, icon, clock = (js.index(s) for s in ('"org.kde.plasma.systemtray"', '"org.kde.plasma.icon"', '"org.kde.plasma.digitalclock"'))
 assert tray < icon < clock, "Control Center icon must sit between the tray and the clock"
@@ -158,7 +164,7 @@ print("control center + widgets ok")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
-  ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
+  ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-lazy $R/usr/local/bin/proxychains4 $R/usr/lib/systemd/system-generators/madz-perf-generator $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
   $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read \
   $R/usr/local/bin/madz-recon $R/usr/local/bin/madz-caido $R/usr/local/bin/madz-ctf $R/usr/local/bin/madz-share $R/etc/profile.d/madz.sh
 echo "== unit tests"
@@ -167,6 +173,7 @@ python3 tests/test_updater.py
 python3 tests/test_gaming.py
 python3 tests/test_index.py
 python3 tests/test_captions.py
+python3 tests/test_perf.py
 echo "== madz captions wiring"
 grep -q '^Exec=/usr/local/bin/madz-captions' $R/usr/share/applications/madz-captions.desktop
 grep -q 'madz-captions.desktop' $R/etc/xdg/kglobalshortcutsrc

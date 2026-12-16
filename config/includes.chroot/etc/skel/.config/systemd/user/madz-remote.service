@@ -4,6 +4,8 @@ After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
+Nice=10
+Slice=madz-background.slice
 ExecStart=/usr/bin/python3 /usr/lib/madz/remote_server.py
 Restart=on-failure
 

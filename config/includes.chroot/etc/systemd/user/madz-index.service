@@ -3,6 +3,7 @@ Description=Madz Smart Index (Spotlight file + photo search, local AI)
 ConditionPathExists=/usr/lib/madz/madz_index.py
 
 [Service]
+Slice=madz-background.slice
 Type=oneshot
 ExecStart=/usr/local/bin/madz-index run
 # Stay out of the way: lowest CPU + idle-only disk, capped CPU and RAM
