@@ -12,10 +12,10 @@ if [ -d "$B/debian" ]; then
     -e 's/^componentName:.*/componentName:  madz/' \
     -e 's/^\( *productName:\).*/\1         "Madz OS"/' \
     -e 's/^\( *shortProductName:\).*/\1    "Madz OS"/' \
-    -e 's/^\( *version:\).*/\1             "1.0"/' \
-    -e 's/^\( *shortVersion:\).*/\1        "1.0"/' \
-    -e 's/^\( *versionedName:\).*/\1       "Madz OS 1.0 Nova"/' \
-    -e 's/^\( *shortVersionedName:\).*/\1  "Madz OS 1.0"/' \
+    -e 's/^\( *version:\).*/\1             "1.1"/' \
+    -e 's/^\( *shortVersion:\).*/\1        "1.1"/' \
+    -e 's/^\( *versionedName:\).*/\1       "Madz OS 1.1 Nova"/' \
+    -e 's/^\( *shortVersionedName:\).*/\1  "Madz OS 1.1"/' \
     -e 's/^\( *bootloaderEntryName:\).*/\1 "Madz OS"/' \
     -e 's/^\( *productLogo:\).*/\1         "madz-logo.png"/' \
     -e 's/^\( *productIcon:\).*/\1         "madz-logo.png"/' \

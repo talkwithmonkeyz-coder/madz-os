@@ -2,6 +2,25 @@
 
 AI-native Linux for x86_64 PCs and laptops: Debian 13 (trixie), KDE Plasma 6 on Wayland, Madz Glass look, Jarvis HUD, Madz AI terminal, local AI with Ollama, daily self-updates.
 
+## What is new in v1.1
+
+- **Madz Silk 2.1 UI**: refreshed design system across every Madz app (azure accent, glass panels, new 4K wallpapers, cleaner icons).
+- **Two new hero themes**: **Madz Knight** (noir armour look) and **Madz Swing** (crimson + midnight web lines). Switch any time from Control Center or Madz Setup.
+- **Madz NEXUS** (`Meta+X`): animated AI control core. Say or type a multi-step task in English or Tanglish, see each step with a risk badge, approve, done. Overdrive and Sentinel moods.
+- **Madz Vision** (`Meta+Shift+V`): ask about anything on your screen ("idhu enna error?"). Local vision model + Tamil/English OCR, one-click fix.
+- **Live Captions** (`Meta+Alt+C`): offline subtitles for videos and calls, Tamil and English.
+- **Spotlight 2.0** (`Meta+Space`): find apps, files, photos and answers, with local AI search over your own files.
+- **Phone Link**: notifications, files, clipboard and SMS between your phone and PC (KDE Connect).
+- **Face unlock**: log in, unlock and approve `sudo` with your webcam.
+- **Desktop widgets + Control Center**: macOS-style widgets and a one-click Control Center for Wi-Fi, sound, themes and more.
+- **Gaming Mode** (`Meta+G`): one click for max performance, Steam, Proton and MangoHud.
+- **Madz Easy** (`Meta+F1`): help and accessibility in English or Tamil, with "Do it for me" fixes.
+- **Low-end PC tuning**: `madz-perf` makes Madz OS smooth on 4 GB RAM machines.
+- **8 modern tools**: Madz Recon, Madz Caido, Madz Pentest AI, Madz CTF Lab, AI-terminal blocks, Madz Share, Madz Box and Madz Clipboard (`Meta+V`).
+- **Signed auto-updates**: Madz Update only installs updates signed with the Madz key, so installed PCs update safely to v1.1 and later.
+
+Already on v1.0? Open **Madz Update** and click **Update now** (or wait for the daily auto-update). A fresh ISO gives you every new package too.
+
 ## Download
 
 The ISO is about @SIZE@, and GitHub allows at most 2 GB per file, so it comes in @PARTS@ parts. Download **every** `.part-*` file plus `SHA256SUMS` and the join script for your system, all into the same folder.
@@ -52,6 +71,6 @@ Tips: NVIDIA GPU drivers are installed automatically by `madz-update`. If the sc
 
 ## What is inside
 
-Jarvis HUD (`Meta+J`), Madz AI terminal (`Meta+Enter`, `madz`), plain-English shell, local + NVIDIA NIM cloud AI, Madz Security console and 40+ security tools, daily `madz-update` with btrfs snapshots, macOS + Windows 11 style "Madz Glass" desktop, 40+ everyday apps plus Flathub apps on first boot.
+Madz AI HUD (`Meta+J`), Madz NEXUS (`Meta+X`), Madz AI terminal (`Meta+Enter`, `madz`), plain-English shell, local + NVIDIA NIM cloud AI, Madz Security console and 40+ security tools, daily `madz-update` with btrfs snapshots, macOS + Windows 11 style "Madz Glass" desktop, 40+ everyday apps plus Flathub apps on first boot.
 
 Built from commit @COMMIT@ by GitHub Actions.

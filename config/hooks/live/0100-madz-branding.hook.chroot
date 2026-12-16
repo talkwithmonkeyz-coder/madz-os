@@ -2,20 +2,20 @@
 # Brand the system as Madz OS (keeps ID_LIKE=debian so all Debian tools keep working)
 set -e
 cat > /etc/madz-release <<'R'
-PRETTY_NAME="Madz OS 1.0 (Nova)"
+PRETTY_NAME="Madz OS 1.1 (Nova)"
 NAME="Madz OS"
-VERSION_ID="1.0"
-VERSION="1.0 (Nova)"
+VERSION_ID="1.1"
+VERSION="1.1 (Nova)"
 VERSION_CODENAME=trixie
 ID=madz
 ID_LIKE=debian
-HOME_URL="https://github.com/DevkodzDevs/madz-os"
+HOME_URL="https://github.com/talkwithmonkeyz-coder/madz-os"
 LOGO=madz-logo
 R
 dpkg-divert --local --rename --add /usr/lib/os-release || true
 cp /etc/madz-release /usr/lib/os-release
 ln -sf ../usr/lib/os-release /etc/os-release
-echo "Madz OS 1.0 \\n \\l" > /etc/issue
+echo "Madz OS 1.1 \\n \\l" > /etc/issue
 install -Dm644 /usr/share/madz/madz-logo.svg /usr/share/icons/hicolor/scalable/apps/madz-logo.svg
 install -Dm644 /usr/share/madz/madz-logo.png /usr/share/pixmaps/madz-logo.png
 gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
