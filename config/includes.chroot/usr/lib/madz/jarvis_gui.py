@@ -138,6 +138,9 @@ class Hud(QWidget):
         col.addWidget(title)
         col.addWidget(self.status)
         col.addStretch(1)
+        nexus = QPushButton("⚡ NEXUS")
+        nexus.setToolTip("Hand this over to Madz NEXUS: it plans and carries out the whole task (Meta+X)")
+        nexus.clicked.connect(self.to_nexus)
         close = QPushButton("✕")
         close.setObjectName("flat")
         close.clicked.connect(self.close)
@@ -147,6 +150,7 @@ class Hud(QWidget):
         eye.clicked.connect(lambda: self.look(self.input.text().strip()))
         top.addWidget(self.orb)
         top.addLayout(col, 1)
+        top.addWidget(nexus)
         top.addWidget(eye)
         top.addWidget(close)
 
@@ -299,6 +303,11 @@ class Hud(QWidget):
         self.transcript[-1] = self.bubble("assistant", f"<span style='color:{P['danger']}'>{html.escape(err)}</span>"
                                           .replace("\n", "<br>"))
         self.render()
+
+    def to_nexus(self):
+        q = self.input.text().strip()
+        subprocess.Popen(["madz-nexus"] + ([q] if q else []), start_new_session=True)
+        self.close()
 
     def run_cmd(self):
         if not self.pending_cmd:

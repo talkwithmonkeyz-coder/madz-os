@@ -7,6 +7,9 @@ _launch=Meta+Shift+Space
 [services][madz-jarvis.desktop]
 _launch=Meta+J
 
+[services][madz-nexus.desktop]
+_launch=Meta+X
+
 [services][madz-hub.desktop]
 _launch=Meta+H
 
