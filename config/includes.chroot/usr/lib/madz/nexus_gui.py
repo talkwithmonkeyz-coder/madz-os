@@ -25,6 +25,7 @@ from PyQt6.QtGui import (QColor, QConicalGradient, QFont, QFontMetrics, QLinearG
                          QPen, QPolygonF, QRadialGradient)
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+import madz_style as S  # Madz Design System (responsive sizing)
 import nexus_core as core
 
 MODES = {
@@ -474,7 +475,7 @@ class Hud(QWidget):
         self.setWindowTitle("Madz NEXUS")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(1180, 680)
+        S.fit(self, 1180, 680, center=False)  # responsive: never bigger than the screen
 
         self.core = Core(self)
         self.steps = Steps(self)

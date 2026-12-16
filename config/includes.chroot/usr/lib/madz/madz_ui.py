@@ -15,8 +15,13 @@ QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
 Qt = QtCore.Qt
 
 BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
-CYAN = QtGui.QColor("#00d8ff")      # Madz accent
-MAGENTA = QtGui.QColor("#ff2bd6")
+try:  # Madz Silk tokens: follow the user's accent (madz-theme) everywhere
+    import madz_style as _S
+    CYAN = QtGui.QColor(_S.accent())             # Madz accent (azure by default)
+    MAGENTA = QtGui.QColor(_S.BRAND["violet"])   # Silk second colour (was neon magenta)
+except Exception:  # noqa: BLE001  standalone preview without madz_style
+    CYAN = QtGui.QColor("#3d9bff")
+    MAGENTA = QtGui.QColor("#8b5cf6")
 RED = QtGui.QColor("#ff453a")
 ORANGE = QtGui.QColor("#ff9f0a")
 GREEN = QtGui.QColor("#30d158")

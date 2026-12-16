@@ -322,7 +322,10 @@ class ActionButton(QtWidgets.QWidget):
         self.icon = icon
         self.hover = False
         self.setToolTip(tip)
-        self.setFixedSize(56, 44)
+        # share the row evenly: 6 buttons always fit the 320px module width
+        self.setMinimumSize(40, 44)
+        self.setMaximumSize(56, 44)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def enterEvent(self, _):

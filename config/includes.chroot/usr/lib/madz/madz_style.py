@@ -312,3 +312,158 @@ def shadow(widget, blur: int = 40, dy: int = 10) -> None:
 def frameless_margin() -> int:
     """Room around a frameless #card so its shadow is not clipped."""
     return 36
+
+
+# ---------------------------------------------------------------- layout system (2.1)
+# 8-point spacing grid: every margin/gap in Madz apps is one of these.
+GRID = 8
+GAP = dict(tight=8, base=12, loose=16, section=24, page=32)
+# Content padding for a window/card, by available width (responsive breakpoints).
+BREAKPOINTS = ((720, 16), (1100, 24), (10 ** 6, 32))
+
+
+def pad_for(width: int) -> int:
+    """Outer padding that scales with the window: 16px phone-ish, 24 laptop, 32 big screens."""
+    for limit, pad in BREAKPOINTS:
+        if width <= limit:
+            return pad
+    return 32
+
+
+def screen_rect(widget=None):
+    """Available geometry of the screen the widget (or the cursor) is on."""
+    from PyQt6 import QtGui
+    scr = None
+    try:
+        if widget is not None and widget.screen() is not None:
+            scr = widget.screen()
+    except Exception:
+        scr = None
+    if scr is None:
+        scr = QtGui.QGuiApplication.screenAt(QtGui.QCursor.pos()) or QtGui.QGuiApplication.primaryScreen()
+    return scr.availableGeometry()
+
+
+def fit(widget, w: int, h: int, *, margin: float = 0.06, center: bool = True, anchor: str = "center") -> None:
+    """Responsive window sizing: ask for (w, h) but never exceed the screen.
+
+    Clamps to the available screen minus a margin (so it never covers the panel
+    or spills off a 1366x768 / 1024x600 laptop, or a 150% scaled 4K), keeps the
+    layout's minimum, then places it. anchor: center | top | top-right.
+    """
+    r = screen_rect(widget)
+    mw, mh = int(r.width() * (1 - margin)), int(r.height() * (1 - margin))
+    w, h = min(w, mw), min(h, mh)
+    hint = widget.minimumSizeHint()
+    if hint.isValid():
+        w, h = max(w, min(hint.width(), mw)), max(h, min(hint.height(), mh))
+    widget.resize(w, h)
+    if not center:
+        return
+    if anchor == "top":
+        widget.move(r.center().x() - w // 2, r.top() + int(r.height() * 0.18))
+    elif anchor == "top-right":
+        widget.move(r.right() - w - GAP["loose"], r.top() + GAP["loose"])
+    else:
+        widget.move(r.center().x() - w // 2, r.center().y() - h // 2)
+
+
+def scrollable(inner, *, horizontal: bool = False):
+    """Wrap a page in a frameless, transparent scroll area so tall content
+    (big text scale, small screens) scrolls instead of being squashed or clipped."""
+    from PyQt6 import QtCore, QtWidgets
+    sa = QtWidgets.QScrollArea()
+    sa.setWidgetResizable(True)
+    sa.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+    sa.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded if horizontal
+                                    else QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    sa.setWidget(inner)
+    sa.viewport().setAutoFillBackground(False)
+    inner.setAutoFillBackground(False)
+    return sa
+
+
+def label(text: str = "", role: str | None = None, wrap: bool = True):
+    """QLabel with a design-system role (title, subtitle, h, muted, hint, mono) that wraps by default,
+    so long Tamil/English strings reflow instead of pushing the window wider."""
+    from PyQt6 import QtWidgets
+    lab = QtWidgets.QLabel(text)
+    if role:
+        lab.setObjectName(role)
+    lab.setWordWrap(wrap)
+    return lab
+
+
+def button(text: str, role: str | None = None, cb=None):
+    from PyQt6 import QtCore, QtWidgets
+    b = QtWidgets.QPushButton(text)
+    if role:
+        b.setObjectName(role)
+    b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+    if cb is not None:
+        b.clicked.connect(cb)
+    return b
+
+
+def flow_layout(spacing: int = 8):
+    """A wrapping row (chips, quick actions) that moves items to the next line
+    on narrow windows instead of overflowing. Returns a QLayout."""
+    from PyQt6 import QtCore, QtWidgets
+
+    class _Flow(QtWidgets.QLayout):
+        def __init__(self):
+            super().__init__()
+            self._items = []
+            self.setSpacing(spacing)
+            self.setContentsMargins(0, 0, 0, 0)
+
+        def addItem(self, item):
+            self._items.append(item)
+
+        def count(self):
+            return len(self._items)
+
+        def itemAt(self, i):
+            return self._items[i] if 0 <= i < len(self._items) else None
+
+        def takeAt(self, i):
+            return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+        def expandingDirections(self):
+            return QtCore.Qt.Orientation(0)
+
+        def hasHeightForWidth(self):
+            return True
+
+        def heightForWidth(self, w):
+            return self._do(QtCore.QRect(0, 0, w, 0), True)
+
+        def setGeometry(self, rect):
+            super().setGeometry(rect)
+            self._do(rect, False)
+
+        def sizeHint(self):
+            return self.minimumSize()
+
+        def minimumSize(self):
+            s = QtCore.QSize()
+            for it in self._items:
+                s = s.expandedTo(it.minimumSize())
+            m = self.contentsMargins()
+            return s + QtCore.QSize(m.left() + m.right(), m.top() + m.bottom())
+
+        def _do(self, rect, test):
+            x, y, line = rect.x(), rect.y(), 0
+            sp = self.spacing()
+            for it in self._items:
+                hint = it.sizeHint()
+                nx = x + hint.width() + sp
+                if nx - sp > rect.right() + 1 and line > 0:
+                    x, y = rect.x(), y + line + sp
+                    nx, line = x + hint.width() + sp, 0
+                if not test:
+                    it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), hint))
+                x, line = nx, max(line, hint.height())
+            return y + line - rect.y()
+
+    return _Flow()

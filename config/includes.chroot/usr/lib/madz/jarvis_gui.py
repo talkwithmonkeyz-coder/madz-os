@@ -123,7 +123,7 @@ class Hud(QWidget):
         self.setWindowTitle(self.cfg["assistant_name"])
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(560, 720)
+        S.fit(self, 560, 720, center=False)  # responsive: never bigger than the screen
         self.setStyleSheet(STYLE)
 
         top = QHBoxLayout()

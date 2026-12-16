@@ -154,7 +154,6 @@ class Easy(QtWidgets.QWidget):
         self.setObjectName("window")
         self.setStyleSheet(CSS)
         self.setWindowTitle("Madz Easy")
-        self.resize(1080, 720)
         self.lang = default_lang()
         try:
             self.data = easy.load_help()
@@ -169,7 +168,7 @@ class Easy(QtWidgets.QWidget):
         root.setSpacing(0)
 
         # ---- sidebar
-        side = QtWidgets.QFrame(); side.setObjectName("side"); side.setFixedWidth(230)
+        side = QtWidgets.QFrame(); side.setObjectName("side"); side.setMaximumWidth(int(230 * S.text_scale()))
         sl = QtWidgets.QVBoxLayout(side); sl.setContentsMargins(14, 20, 14, 16); sl.setSpacing(6)
         brand = QtWidgets.QLabel("Madz Easy"); brand.setObjectName("title"); sl.addWidget(brand)
         sl.addSpacing(12)
@@ -193,6 +192,7 @@ class Easy(QtWidgets.QWidget):
         if query:
             self.search.setText(query)
         (self.show_comfort if start == "comfort" else self.show_help)()
+        S.fit(self, 1080, 720)
 
     # ------------------------------------------------------------ helpers
     def _nav(self, icon, slot):
@@ -220,12 +220,12 @@ class Easy(QtWidgets.QWidget):
         self.search.returnPressed.connect(self._enter)
         v.addWidget(self.search)
 
-        self.chips = QtWidgets.QHBoxLayout(); self.chips.setSpacing(8)
+        self.chips = S.flow_layout(8)   # wraps to a 2nd line on narrow windows instead of overflowing
         self.chip_group = QtWidgets.QButtonGroup(self); self.chip_group.setExclusive(True)
         v.addLayout(self.chips)
 
         body = QtWidgets.QHBoxLayout(); body.setSpacing(16)
-        self.tasks = QtWidgets.QListWidget(); self.tasks.setObjectName("tasks"); self.tasks.setFixedWidth(340)
+        self.tasks = QtWidgets.QListWidget(); self.tasks.setObjectName("tasks"); self.tasks.setMinimumWidth(220); self.tasks.setMaximumWidth(340)
         self.tasks.currentItemChanged.connect(lambda cur, _p: self.open_task(cur.data(256) if cur else None))
         body.addWidget(self.tasks)
 
@@ -233,8 +233,11 @@ class Easy(QtWidgets.QWidget):
         dl = QtWidgets.QVBoxLayout(detail); dl.setContentsMargins(26, 22, 26, 22); dl.setSpacing(14)
         self.d_title = QtWidgets.QLabel(); self.d_title.setObjectName("taskTitle"); self.d_title.setWordWrap(True)
         dl.addWidget(self.d_title)
-        self.steps_box = QtWidgets.QVBoxLayout(); self.steps_box.setSpacing(12); dl.addLayout(self.steps_box)
-        dl.addStretch(1)
+        steps_w = QtWidgets.QWidget()
+        sv = QtWidgets.QVBoxLayout(steps_w); sv.setContentsMargins(0, 0, 0, 0); sv.setSpacing(0)
+        self.steps_box = QtWidgets.QVBoxLayout(); self.steps_box.setSpacing(12); sv.addLayout(self.steps_box)
+        sv.addStretch(1)
+        dl.addWidget(S.scrollable(steps_w), 1)   # long steps / Biggest text scroll, never overlap
         self.ai_box = QtWidgets.QLabel(); self.ai_box.setObjectName("aiBox"); self.ai_box.setWordWrap(True)
         self.ai_box.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         self.ai_box.hide(); dl.addWidget(self.ai_box)
@@ -259,7 +262,9 @@ class Easy(QtWidgets.QWidget):
         while self.chips.count():
             it = self.chips.takeAt(0)
             if it.widget():
-                self.chip_group.removeButton(it.widget()); it.widget().deleteLater()
+                cw = it.widget()
+                self.chip_group.removeButton(cw)
+                cw.hide(); cw.setParent(None); cw.deleteLater()
         for cid, label in [(None, self.t("all"))] + [(c["id"], f"{c.get('icon', '')} {self.L(c, 'title')}".replace("&", "&&"))
                                                      for c in self.data["categories"]]:
             b = QtWidgets.QPushButton(label); b.setObjectName("chip"); b.setCheckable(True)
@@ -267,7 +272,6 @@ class Easy(QtWidgets.QWidget):
             b.setChecked(cid == self.cat)
             b.clicked.connect(lambda _c, c=cid: self.set_cat(c))
             self.chip_group.addButton(b); self.chips.addWidget(b)
-        self.chips.addStretch(1)
 
     def set_cat(self, cid):
         self.cat = cid
@@ -305,10 +309,12 @@ class Easy(QtWidgets.QWidget):
             if lay:
                 while lay.count():
                     x = lay.takeAt(0)
-                    if x.widget():
-                        x.widget().deleteLater()
+                    xw = x.widget()
+                    if xw:   # detach now: a deleteLater()'d label stays painted until the next loop
+                        xw.hide(); xw.setParent(None); xw.deleteLater()
+                lay.setParent(None)
             elif it.widget():
-                it.widget().deleteLater()
+                iw = it.widget(); iw.hide(); iw.setParent(None); iw.deleteLater()
 
     def open_task(self, task, no_match: str = ""):
         self.current = task

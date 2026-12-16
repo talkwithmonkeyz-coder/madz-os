@@ -156,6 +156,9 @@ QProgressBar::chunk {{ background:{S.BRAND['gradient'].replace('x2:1,y2:1', 'x2:
 """
 
 
+LAST_WINDOW: list = []   # set when MADZ_UI_BUILD=1 (tests/previews)
+
+
 def run_gui(argv: list[str]) -> int:
     from PyQt6 import QtCore, QtGui, QtWidgets
 
@@ -175,7 +178,8 @@ def run_gui(argv: list[str]) -> int:
             self.setObjectName("root")
             self.setWindowTitle("Madz Update")
             self.setWindowIcon(QtGui.QIcon(ICON))
-            self.resize(720, 680)
+            import madz_style as S
+            S.fit(self, 720, 680, center=False)  # responsive: never bigger than the screen
             self.setStyleSheet(_css())
             self.res: dict = {}
             self.proc: QtCore.QProcess | None = None
@@ -404,11 +408,14 @@ def run_gui(argv: list[str]) -> int:
             if key == "channel":
                 self.check()
 
-    app = QtWidgets.QApplication(argv)
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(argv)
     app.setApplicationName("Madz Update")
     app.setDesktopFileName("madz-update")
     w = Win()
     w.show()
+    if os.environ.get("MADZ_UI_BUILD") == "1":   # layout tests / previews: build, don't run
+        LAST_WINDOW[:] = [w]
+        return 0
     return app.exec()
 
 

@@ -175,8 +175,26 @@ jobs:
           path: /tmp/madz-face-unlock.png
           if-no-files-found: ignore
 
+  ui:
+    # Madz Silk 2.1 layout guard: opens all 16 Madz apps/widgets offscreen on a
+    # 1024x600 netbook, 1366x768 laptop, Full HD, 4K at 200% and "Biggest text",
+    # and fails on any window bigger than the screen, cut-off text, squashed
+    # button or overlapping parts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PyQt6 + fonts
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 fonts-inter
+          pip install PyQt6 opencv-python-headless numpy
+      - name: Every app at every screen size
+        run: |
+          # apps read their data (Hackpad dictionary, help, icons) from /usr/share/madz
+          sudo mkdir -p /usr/share/madz && sudo cp -r config/includes.chroot/usr/share/madz/. /usr/share/madz/
+          python3 tests/test_ui_layout.py
+
   iso:
-    needs: [check, voice, captions, face, update-bundle]
+    needs: [check, voice, captions, face, ui, update-bundle]
     # update-bundle is skipped on scheduled rebuilds; a failed signing blocks the release.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.voice.result == 'success' && needs.captions.result == 'success' && needs.face.result == 'success' && needs.update-bundle.result != 'failure' }}
     runs-on: ubuntu-latest

@@ -153,7 +153,7 @@ class VisionPanel(QWidget):
         self.setWindowTitle("Madz Vision")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(500, 760)
+        S.fit(self, 500, 760, center=False)  # responsive: never bigger than the screen
         self.setStyleSheet(STYLE + EXTRA_STYLE)
 
         top = QHBoxLayout()

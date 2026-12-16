@@ -7,6 +7,7 @@ import time
 
 sys.path.insert(0, "/usr/lib/madz")
 import gaming  # noqa: E402
+import madz_style as S  # noqa: E402  Madz Design System
 
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
@@ -46,7 +47,7 @@ class GameCenter(QtWidgets.QWidget):
         self.setWindowFlags(QtCore.Qt.WindowType.FramelessWindowHint | QtCore.Qt.WindowType.Dialog)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet(CSS)
-        self.resize(560, 600)
+        S.fit(self, 560, 600, center=False)  # responsive: never bigger than the screen
 
         card = QtWidgets.QFrame(); card.setObjectName("card")
         outer = QtWidgets.QVBoxLayout(self); outer.setContentsMargins(0, 0, 0, 0); outer.addWidget(card)
