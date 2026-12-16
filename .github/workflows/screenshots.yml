@@ -33,6 +33,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
       - name: Install QEMU
         run: |
+          # Runner images ship a packages.microsoft.com source that now returns 403; we don't need it
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
           sudo apt-get update -q
           sudo apt-get install -y qemu-system-x86 python3-pil
       - name: Boot ISO and capture screens
