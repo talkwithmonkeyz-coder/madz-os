@@ -47,10 +47,10 @@ if [ ! -d "$VDIR/vosk-model" ]; then
   rm -rf "$tmp"
 fi
 # Madz Live Captions: offline whisper engine + base model (if the ISO build had no network)
-command -v pip3 >/dev/null && ! python3 -c "import faster_whisper" 2>/dev/null && \
-  { pip3 install --break-system-packages -q faster-whisper 2>/dev/null || true; }
+command -v pip3 >/dev/null && ! PYTHONPATH="$VDIR/pylib" python3 -c "import faster_whisper" 2>/dev/null && \
+  { pip3 install --break-system-packages -q --target "$VDIR/pylib" faster-whisper 2>/dev/null || true; }
 if [ ! -f "$VDIR/whisper/base/model.bin" ]; then
-  python3 -c "from faster_whisper import download_model; download_model('base', output_dir='$VDIR/whisper/base')" 2>/dev/null || true
+  PYTHONPATH="$VDIR/pylib" python3 -c "from faster_whisper import download_model; download_model('base', output_dir='$VDIR/whisper/base')" 2>/dev/null || true
 fi
 if [ ! -x "$VDIR/piper/piper" ]; then
   tmp=$(mktemp -d)

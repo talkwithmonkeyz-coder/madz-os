@@ -22,6 +22,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
+import sys
+
+PYLIB = "/usr/local/lib/madz/pylib"   # faster-whisper + deps, installed apart from Debian's Python
+if os.path.isdir(PYLIB) and PYLIB not in sys.path:
+    sys.path.insert(0, PYLIB)
+
 RATE = 16000
 BYTES_PER_SEC = RATE * 2
 MODEL_DIR = Path(os.environ.get("MADZ_WHISPER_DIR", "/usr/local/lib/madz/whisper"))
@@ -305,7 +311,6 @@ class Translator:
 
     def _llm(self, text: str, lang: str) -> str:
         try:
-            import sys
             sys.path.insert(0, "/usr/lib/madz")
             import madz_ai as ai
             target = TARGETS.get(self.target, self.target)

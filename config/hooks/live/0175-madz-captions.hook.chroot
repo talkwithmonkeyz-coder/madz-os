@@ -4,7 +4,11 @@
 # languages) into the ISO, so captions work offline from the first boot.
 # Bigger models (small/medium, better Tamil) download on first use if RAM allows.
 set -u
-pip3 install --break-system-packages --no-cache-dir -q faster-whisper || echo "W: faster-whisper pip install failed"
+# Own folder (not site-packages): pip can't upgrade Debian's python3-typing-extensions
+# in place, and this keeps the speech stack from shadowing system Python packages.
+L=/usr/local/lib/madz/pylib
+pip3 install --break-system-packages --no-cache-dir -q --target "$L" faster-whisper || echo "W: faster-whisper pip install failed"
+export PYTHONPATH="$L"
 D=/usr/local/lib/madz/whisper
 mkdir -p "$D"
 if [ ! -f "$D/base/model.bin" ]; then
