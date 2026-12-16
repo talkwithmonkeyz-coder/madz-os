@@ -133,34 +133,40 @@ def ai_command(prompt: str, do_run: bool) -> dict:
 
 PAGE = r"""<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name=theme-color content="#060a18"><title>Madz Remote</title>
+<meta name=theme-color content="#0e1017"><title>Madz Remote</title>
 <style>
-:root{--cy:#00f0ff;--mg:#ff2bd6;--bg:#060a18;--card:#0d1430}
+/* Madz Design System 2.0 (Silk) tokens, mirrored from madz_style.py */
+:root{--cy:#3d9bff;--mg:#8b5cf6;--bg:#0e1017;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.08);
+--tx:#f3f5fa;--tx2:#a6aec0;--tx3:#6f778a;--ok:#34d399;--bad:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(130% 90% at 50% 0,#13204a 0,var(--bg) 60%);
-color:#d8f7ff;font-family:-apple-system,Inter,Roboto,system-ui,sans-serif;padding:18px;padding-bottom:40px}
-h1{font-size:20px;letter-spacing:4px;margin:4px 0 2px;color:var(--cy);font-weight:800}
-.sub{color:#7fb6c8;font-size:12px;margin-bottom:16px}
+body{margin:0;background:radial-gradient(120% 70% at 0 0,rgba(61,155,255,.14) 0,transparent 55%),
+radial-gradient(100% 60% at 100% 0,rgba(139,92,246,.12) 0,transparent 50%),var(--bg);
+color:var(--tx);font-family:Inter,-apple-system,Roboto,system-ui,sans-serif;padding:22px 18px 40px;
+-webkit-font-smoothing:antialiased}
+h1{font-size:28px;letter-spacing:-.5px;margin:4px 0 4px;color:var(--tx);font-weight:700}
+.sub{color:var(--tx2);font-size:13px;margin-bottom:18px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:linear-gradient(160deg,#101b3e,#0b1230);border:1px solid #1d2a55;border-radius:18px;padding:14px}
-.stat{font-size:12px;color:#8fb8cc}.stat b{display:block;font-size:19px;color:#eaffff;margin-top:3px}
-.bar{height:6px;border-radius:4px;background:#13204a;margin-top:8px;overflow:hidden}
-.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--mg))}
-button{font:inherit;color:#eaffff;background:#101b3e;border:1px solid #28407f;border-radius:14px;
-padding:14px 8px;font-weight:600;font-size:14px;transition:.1s;cursor:pointer}
-button:active{transform:scale(.96);border-color:var(--cy);background:#16245a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;backdrop-filter:blur(20px)}
+.stat{font-size:12px;color:var(--tx3);font-weight:600;letter-spacing:.3px}
+.stat b{display:block;font-size:22px;color:var(--tx);margin-top:4px;font-weight:600;letter-spacing:-.3px}
+.bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--mg))}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:16px;
+padding:15px 8px;font-weight:600;font-size:14px;transition:transform .12s,background .12s;cursor:pointer}
+button:active{transform:scale(.96);background:rgba(61,155,255,.16);border-color:rgba(61,155,255,.45)}
 .row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
 .row.three{grid-template-columns:repeat(3,1fr)}
-.sec{margin:20px 0 8px;font-size:13px;color:var(--mg);letter-spacing:2px;font-weight:700}
-.danger{border-color:#5a2140;background:#1a0f1f}.danger:active{border-color:var(--mg)}
-input{width:100%;background:#0a1230;border:1px solid #28407f;border-radius:14px;padding:13px 14px;
-color:#eaffff;font:inherit;margin-top:6px}
-#out{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;color:#8fe9ff;margin-top:10px;
+.sec{margin:26px 0 8px;font-size:11px;color:var(--tx3);letter-spacing:1.4px;font-weight:700}
+.danger{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
+.danger:active{border-color:var(--bad)}
+input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+color:var(--tx);font:inherit;margin-top:6px;outline:none}
+input:focus{border-color:var(--cy)}
+#out{white-space:pre-wrap;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:var(--tx2);margin-top:10px;
 max-height:180px;overflow:auto}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--cy);display:inline-block;margin-right:6px;
-box-shadow:0 0 8px var(--cy)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
 </style></head><body>
-<h1>MADZ REMOTE</h1><div class=sub><span class=dot></span><span id=host>connecting…</span></div>
+<h1>Madz Remote</h1><div class=sub><span class=dot></span><span id=host>connecting…</span></div>
 <div class=grid>
 <div class=card><div class=stat>CPU<b id=cpu>–</b><div class=bar><i id=cpub style=width:0></i></div></div></div>
 <div class=card><div class=stat>Memory<b id=ram>–</b><div class=bar><i id=ramb style=width:0></i></div></div></div>

@@ -26,15 +26,15 @@ from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 DANGER = re.compile(r"\brm\s+-[a-z]*r[a-z]*f?\s+(/|~|\$HOME)(\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\{|>\s*/dev/sd|\bchmod\s+-R\s+777\s+/")
 
-CSS = """
-* { font-family: 'Inter','Noto Sans',sans-serif; color:#eaf2ff; }
-#card { background: rgba(18,22,32,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:20px; }
-QLineEdit { background:transparent; border:none; font-size:26px; padding:14px 8px; color:#ffffff; }
-QListWidget { background:transparent; border:none; outline:0; }
-QListWidget::item { padding:10px 12px; border-radius:12px; color:#cfe0f5; }
-QListWidget::item:selected { background:rgba(0,200,255,0.16); color:#eaf7ff; }
-#hint { color:#7f8ca3; font-size:12px; padding:2px 10px 8px 12px; }
-#sep { background:rgba(255,255,255,0.08); max-height:1px; min-height:1px; }
+import madz_style as S  # noqa: E402  Madz Design System
+
+P = S.palette()
+CSS = S.qss() + f"""
+#card {{ border-radius:22px; }}
+QLineEdit {{ background:transparent; border:none; font-size:24px; font-weight:400; padding:14px 6px; }}
+QLineEdit:focus {{ background:transparent; border:none; }}
+QListWidget::item {{ padding:10px 12px; border-radius:10px; font-size:14px; }}
+#hint {{ padding:2px 10px 8px 12px; }}
 """
 
 # ---- safe calculator ----
@@ -112,14 +112,16 @@ class Spotlight(QtWidgets.QWidget):
                             | QtCore.Qt.WindowType.Dialog)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet(CSS)
-        self.resize(720, 92)
+        self.m = S.frameless_margin()
+        self.resize(720 + 2 * self.m, 92 + 2 * self.m)
 
-        card = QtWidgets.QFrame(); card.setObjectName("card")
-        lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.addWidget(card)
+        card = QtWidgets.QFrame(); card.setObjectName("card"); S.shadow(card, 44, 12)
+        lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(self.m, self.m, self.m, self.m); lay.addWidget(card)
         v = QtWidgets.QVBoxLayout(card); v.setContentsMargins(14, 8, 14, 10); v.setSpacing(4)
 
         self.box = QtWidgets.QLineEdit()
-        self.box.setPlaceholderText("Search apps, do math, or ask Madz AI…  (Tamil / Tanglish / English)")
+        self.box.setPlaceholderText("Spotlight Search")
+        self.box.setToolTip("Apps, maths, files or ask Madz AI (Tamil / Tanglish / English)")
         self.box.textChanged.connect(self.on_type)
         self.box.returnPressed.connect(self.activate)
         v.addWidget(self.box)
@@ -128,7 +130,7 @@ class Spotlight(QtWidgets.QWidget):
         self.results = QtWidgets.QListWidget(); self.results.hide()
         self.results.itemActivated.connect(lambda _it: self.activate())
         v.addWidget(self.results)
-        self.hint = QtWidgets.QLabel("↵ run   ·   Esc close"); self.hint.setObjectName("hint"); self.hint.hide()
+        self.hint = QtWidgets.QLabel("↵  open        esc  close"); self.hint.setObjectName("hint"); self.hint.hide()
         v.addWidget(self.hint)
 
         self.debounce = QtCore.QTimer(self); self.debounce.setSingleShot(True)
@@ -179,7 +181,7 @@ class Spotlight(QtWidgets.QWidget):
         self.results.setVisible(has); self.sep.setVisible(has); self.hint.setVisible(has)
         rows = min(self.results.count(), 8)
         self.results.setFixedHeight(rows * 46 + 6 if has else 0)
-        self.adjustSize(); self.setFixedWidth(720); self.center()
+        self.adjustSize(); self.setFixedWidth(720 + 2 * self.m); self.center()
 
     # ---- actions
     def activate(self):

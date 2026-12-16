@@ -2,7 +2,7 @@
 // with a Windows 11 style Start menu and search at the left of the dock.
 // Animated "Madz Live" wallpaper by default; static aurora image kept as fallback
 // (switch in System Settings > Wallpaper > Madz OS / Image if a GPU is weak).
-var wp = "file:///usr/share/wallpapers/MadzOS/contents/images/3840x2160.png";
+var wp = "file:///usr/share/wallpapers/MadzOS/contents/images/3840x2160.jpg";
 desktopsForActivity(currentActivity()).forEach(function (d) {
     // pre-seed the image group so switching back to "Image" shows the aurora
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
@@ -33,7 +33,7 @@ clock.writeConfig("dateFormat", "custom");
 // ---- floating glass dock (macOS) with Start + search (Windows 11)
 var dock = new Panel();
 dock.location = "bottom";
-dock.height = Math.round(gridUnit * 3.4);
+dock.height = Math.round(gridUnit * 3.6);
 dock.floating = true;
 dock.opacity = "adaptive";
 dock.lengthMode = "fit";
@@ -60,26 +60,21 @@ dock.addWidget("org.kde.milou");                               // search
 dock.addWidget("org.kde.plasma.marginsseparator");
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
+// Madz Silk 2.0: a calm dock with only the everyday essentials (macOS-style).
+// Everything else lives in Start / Spotlight, so the dock never feels crowded.
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:firefox-esr.desktop",
-    "applications:madz-hub.desktop",
-    "applications:madz-spotlight.desktop",
+    "applications:madz-jarvis.desktop",
     "applications:madz-terminal.desktop",
     "applications:madz-editor.desktop",
-    "applications:madz-jarvis.desktop",
-    "applications:madz-security-console.desktop",
-    "applications:madz-hackpad.desktop",
-    "applications:madz-vpn.desktop",
-    "applications:libreoffice-writer.desktop",
     "applications:thunderbird.desktop",
-    "applications:org.kde.haruna.desktop",
-    "applications:org.wireshark.Wireshark.desktop",
-    "applications:madz-remote.desktop",
+    "applications:libreoffice-writer.desktop",
+    "applications:org.kde.elisa.desktop",
     "applications:org.kde.discover.desktop",
     "applications:systemsettings.desktop"
 ]);
-tasks.writeConfig("iconSpacing", "2");
+tasks.writeConfig("iconSpacing", "3");
 tasks.writeConfig("maxStripes", "1");
 tasks.writeConfig("indicateAudioStreams", "true");
 dock.addWidget("org.kde.plasma.marginsseparator");

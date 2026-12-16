@@ -122,6 +122,40 @@ shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.s
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
+echo "== Madz Design System 2.0 (Silk) wiring"
+python3 - "$R" <<'PY'
+import glob, os, re, sys
+R = sys.argv[1]
+sys.path.insert(0, R + "/usr/lib/madz")
+import madz_style as S
+for look in ("dark", "light"):
+    q = S.qss(look)
+    assert q.count("{") == q.count("}"), f"unbalanced braces in {look} qss"
+    assert "QPushButton#primary" in q and "#card" in q
+for scheme in ("MadzSilkDark", "MadzSilkLight"):
+    f = f"{R}/usr/share/color-schemes/{scheme}.colors"
+    txt = open(f).read()
+    for grp in ("Colors:Window", "Colors:View", "Colors:Button", "Colors:Selection", "Colors:Header"):
+        assert f"[{grp}]" in txt, f"{scheme} missing {grp}"
+kg = open(f"{R}/etc/xdg/kdeglobals").read()
+assert "ColorScheme=MadzSilkDark" in kg and "[Colors:Window]" in kg, "kdeglobals not on Madz Silk"
+# every Madz app uses the shared stylesheet
+for app in ("hub_gui", "spotlight_gui", "jarvis_gui", "hackpad_gui", "vpn_gui", "update_gui"):
+    assert "madz_style" in open(f"{R}/usr/lib/madz/{app}.py").read(), f"{app} not on design system"
+# wallpapers referenced anywhere must exist
+refs = set()
+for f in glob.glob(f"{R}/usr/lib/madz/*.py") + glob.glob(f"{R}/usr/local/bin/*") + glob.glob(f"{R}/usr/share/plasma/**/*.js", recursive=True) + glob.glob(f"{R}/usr/share/plasma/**/*.qml", recursive=True):
+    try:
+        txt = open(f, errors="ignore").read()
+    except IsADirectoryError:
+        continue
+    refs |= set(re.findall(r"(?:/usr/share/wallpapers/MadzOS/contents/images|\{WALL\}|\$IMG)/(3840x2160[\w-]*\.\w+)", txt))
+for r in refs:
+    assert os.path.exists(f"{R}/usr/share/wallpapers/MadzOS/contents/images/{r}"), "missing wallpaper " + r
+for w in ("MadzOS", "MadzAurora", "MadzEmber", "MadzGraphite"):
+    assert glob.glob(f"{R}/usr/share/wallpapers/{w}/contents/images/*.jpg"), w
+print("design system ok:", len(refs), "wallpaper refs")
+PY
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy')"
 echo "ALL GOOD"
