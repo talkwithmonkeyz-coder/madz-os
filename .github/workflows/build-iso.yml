@@ -59,8 +59,33 @@ jobs:
           done
           exit $fail
 
+  face:
+    # Real end-to-end check of Madz Face unlock: real YuNet/SFace models, the
+    # enrolled face must unlock, a different face must not, and the app's
+    # enroll -> test flow runs offscreen against a fake webcam.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenCV + PyQt6
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          pip install opencv-python-headless numpy PyQt6
+      - name: Enroll a face, then try the same and a different face
+        run: |
+          base=https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data
+          curl -fsSL --retry 3 -o /tmp/same.jpg $base/lena.jpg
+          curl -fsSL --retry 3 -o /tmp/other.jpg $base/messi5.jpg
+          sudo mkdir -p /usr/share/madz/icons && sudo cp config/includes.chroot/usr/share/madz/icons/madz-faceunlock.svg /usr/share/madz/icons/
+          QT_QPA_PLATFORM=offscreen python3 tests/face_e2e.py /tmp/face-models /tmp/same.jpg /tmp/other.jpg /tmp/madz-face-unlock.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: madz-face-unlock
+          path: /tmp/madz-face-unlock.png
+          if-no-files-found: ignore
+
   iso:
-    needs: [check, voice]
+    needs: [check, voice, face]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     container:

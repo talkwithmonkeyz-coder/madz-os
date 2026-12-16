@@ -2,9 +2,9 @@
 Type=Application
 Name=Madz Face Unlock
 GenericName=Biometrics
-Comment=Set up fingerprint and face unlock
-Exec=konsole -e /usr/local/bin/madz-faceunlock
+Comment=Log in, unlock and approve sudo with your face (webcam)
+Exec=/usr/local/bin/madz-faceunlock
 Icon=/usr/share/madz/icons/madz-faceunlock.svg
 Terminal=false
 Categories=Settings;System;
-Keywords=face;fingerprint;unlock;biometric;howdy;login;
+Keywords=face;fingerprint;unlock;biometric;webcam;camera;login;lock;sudo;

@@ -1,0 +1,61 @@
+#!/usr/bin/python3 -I
+"""Root helper for Madz Face unlock, run through pkexec (polkit org.madz.face).
+
+  pkexec /usr/libexec/madz-face-admin enroll   < faceprints.json   (for the calling user)
+  pkexec /usr/libexec/madz-face-admin remove                          (calling user)
+  pkexec /usr/libexec/madz-face-admin set login|lock|sudo yes|no
+  pkexec /usr/libexec/madz-face-admin set threshold|timeout|camera VALUE
+  pkexec /usr/libexec/madz-face-admin fetch-models
+
+The user is always taken from PKEXEC_UID, never from the arguments, so one
+user can't enroll a face for someone else.
+"""
+import json
+import os
+import pwd
+import sys
+
+sys.path.insert(0, "/usr/lib/madz")
+import face  # noqa: E402
+
+
+def caller() -> pwd.struct_passwd:
+    uid = os.environ.get("PKEXEC_UID")
+    if os.geteuid() != 0 or uid is None:
+        sys.exit("run me through pkexec")
+    return pwd.getpwuid(int(uid))
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd, args = argv[0], argv[1:]
+    if cmd == "fetch-models":
+        caller()
+        return 0 if face.fetch_models(face.DATA / "models") else 1
+    if cmd == "enroll":
+        u = caller()
+        data = json.loads(sys.stdin.read(2_000_000) or "{}")
+        n = face.save_faceprints(u.pw_name, data.get("samples", []), u.pw_uid, u.pw_gid)
+        face.ensure_pam()
+        print(f"enrolled {n} samples for {u.pw_name}")
+        return 0
+    if cmd == "remove":
+        u = caller()
+        print("removed" if face.remove_faceprints(u.pw_name) else "nothing to remove")
+        return 0
+    if cmd == "set" and len(args) == 2:
+        caller()
+        face.write_config({args[0]: args[1]})
+        print(f"{args[0]} = {args[1]}")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (ValueError, KeyError) as e:
+        sys.exit(f"madz-face-admin: {e}")
