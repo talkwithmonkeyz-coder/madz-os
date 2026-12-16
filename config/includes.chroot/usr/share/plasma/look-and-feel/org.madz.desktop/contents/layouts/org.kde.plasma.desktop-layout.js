@@ -48,7 +48,7 @@ start.writeConfig("applicationsDisplay", "1");
 start.writeConfig("showActionButtonCaptions", "false");
 start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
-    "madz-hub.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
+    "madz-hub.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-phone.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
     "madz-vision.desktop", "madz-theme.desktop", "madz-timemachine.desktop", "madz-mesh.desktop", "madz-android.desktop", "madz-faceunlock.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
     "thunderbird.desktop", "org.kde.haruna.desktop", "org.wireshark.Wireshark.desktop", "org.kde.elisa.desktop", "gimp.desktop",
@@ -75,7 +75,7 @@ tasks.writeConfig("launchers", [
     "applications:thunderbird.desktop",
     "applications:org.kde.haruna.desktop",
     "applications:org.wireshark.Wireshark.desktop",
-    "applications:madz-remote.desktop",
+    "applications:madz-phone.desktop",
     "applications:org.kde.discover.desktop",
     "applications:systemsettings.desktop"
 ]);

@@ -64,6 +64,7 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
                                     # trash_file, volume, brightness, lock, screenshot, wifi, time, vision, ai
+                                    # trash_file, volume, brightness, lock, screenshot, phone, wifi, time, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -117,6 +118,9 @@ def parse(text: str) -> Intent:
         return Intent("screenshot")
     if _wants_screen(text) or _wants_screen(t):
         return Intent("vision", text.strip())
+    if re.search(r"\b(find|ring|where is|where'?s|call|search) (my |en )?(phone|mobile|iphone)\b|"
+                 r"\b(phone|mobile) (enga|engey|kanom|kaanom|ring pannu)\b", t):
+        return Intent("phone", "ring")
     m = re.search(r"\b(wifi|wi-fi|wi fi|internet)\b.*\b(on|off)\b|\bturn (on|off) (the )?(wifi|wi-fi|wi fi)\b", t)
     if m:
         return Intent("wifi", "on" if re.search(r"\bon\b", t) else "off")
@@ -371,6 +375,10 @@ def execute(intent: Intent, dry_run: bool = False) -> str:
         if not dry_run:
             _run(["spectacle", "-b", "-n", "-f"])
         return "Screenshot saved to Pictures."
+    if k == "phone":
+        if not dry_run:
+            _run(["/usr/local/bin/madz-phone", "ring"])
+        return "Ringing your phone."
     if k == "wifi":
         if not dry_run:
             subprocess.run(["nmcli", "radio", "wifi", a], check=False)

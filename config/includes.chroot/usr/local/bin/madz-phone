@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""madz-phone: Madz Phone Link (KDE Connect) - GUI with no args, or a quick CLI.
+
+  madz-phone                      open the Phone Link window (pairing + dashboard)
+  madz-phone status               list phones and battery
+  madz-phone ring                 find my phone (rings even on silent)
+  madz-phone ping [message]       pop a message on the phone
+  madz-phone send FILE...         send files to the phone
+  madz-phone text TEXT            send a link/text to the phone
+  madz-phone clip                 send this PC's clipboard to the phone
+  madz-phone sms NUMBER MESSAGE   send an SMS through the phone (Android)
+  madz-phone notifs               show the phone's notifications
+  madz-phone browse               open the phone's storage in Files
+"""
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/madz")
+import phone_link as pl  # noqa: E402
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        import phone_gui
+        return phone_gui.run()
+    cmd, rest = argv[0], argv[1:]
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    if not pl.available():
+        print("KDE Connect is not installed (sudo apt install kdeconnect)")
+        return 1
+    if cmd == "status":
+        devs = pl.devices()
+        if not devs:
+            print("No phones found. Open KDE Connect on your phone (same Wi-Fi) and run: madz-phone")
+        for d in devs:
+            b, ch = pl.battery(d.id) if d.paired and d.reachable else (None, False)
+            extra = f"  🔋 {b}%{' ⚡' if ch else ''}" if b is not None else ""
+            print(f"{d.name:<24} {d.status}{extra}")
+        return 0
+    dev = pl.default_device()
+    if not dev:
+        print("No paired phone yet. Run `madz-phone` to pair one.")
+        return 1
+    if cmd == "ring":
+        print(pl.ring(dev.id))
+    elif cmd == "ping":
+        print(pl.ping(dev.id, " ".join(rest) or "Hello from Madz OS 👋"))
+    elif cmd == "send" and rest:
+        print(pl.send_files(dev.id, rest))
+    elif cmd == "text" and rest:
+        print(pl.send_text(dev.id, " ".join(rest)))
+    elif cmd == "clip":
+        print(pl.send_clipboard(dev.id))
+    elif cmd == "sms" and len(rest) >= 2:
+        print(pl.send_sms(dev.id, rest[0], " ".join(rest[1:])))
+    elif cmd == "notifs":
+        print("\n".join(pl.notifications(dev.id)) or "No notifications")
+    elif cmd == "browse":
+        subprocess.Popen(["dolphin", pl.browse_url(dev.id)])
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
