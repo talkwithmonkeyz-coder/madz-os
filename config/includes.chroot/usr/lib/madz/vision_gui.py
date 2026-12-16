@@ -18,18 +18,27 @@ from PyQt6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QLi
 
 import madz_ai as ai
 import vision
-from jarvis_gui import BG, CYAN, MAGENTA, STYLE, Orb
+import madz_style as S  # Madz Design System (Silk)
+from jarvis_gui import ACCENT, BG, DARK, STYLE, Orb
+
+P = S.palette()
+CYAN = MAGENTA = ACCENT   # Silk: one accent colour
+_A = QColor(ACCENT)
+
+
+def _acc(alpha: int) -> QColor:
+    return QColor(_A.red(), _A.green(), _A.blue(), alpha)
 
 EXTRA_STYLE = f"""
-QPushButton#chip {{ background: rgba(0,240,255,22); border: 1px solid rgba(0,240,255,110);
-                   border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 500; color: #D8F7FF; }}
-QPushButton#chip:hover {{ background: rgba(0,240,255,60); border-color: {CYAN}; }}
-QPushButton#tool {{ background: transparent; border: 1px solid rgba(216,247,255,60); border-radius: 12px;
-                   padding: 4px 10px; font-size: 12px; color: #D8F7FF; font-weight: 500; }}
-QPushButton#tool:hover {{ border-color: {CYAN}; color: {CYAN}; }}
-QLabel#privacy {{ color: rgba(124,255,203,200); font-size: 10px; }}
+QPushButton#chip {{ background:{P['tile']}; border:1px solid {P['tile_border']}; border-radius: 12px;
+                   padding: 5px 10px; font-size: 12px; font-weight: 500; }}
+QPushButton#chip:hover {{ background:{P['accent_soft']}; border-color:{P['accent_line']}; }}
+QPushButton#tool {{ background: transparent; border: 1px solid {P['tile_border']}; border-radius: 12px;
+                   padding: 4px 10px; font-size: 12px; font-weight: 500; }}
+QPushButton#tool:hover {{ border-color:{P['accent_line']}; background:{P['tile_hover']}; }}
+QLabel#privacy {{ color:{P['text3']}; font-size: 11px; }}
 QScrollBar:vertical {{ background: transparent; width: 6px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: rgba(0,240,255,90); border-radius: 3px; min-height: 30px; }}
+QScrollBar::handle:vertical {{ background:{P['tile_border']}; border-radius: 3px; min-height: 30px; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical, QScrollBar::add-page:vertical,
 QScrollBar::sub-page:vertical {{ background: none; height: 0; }}
 """
@@ -97,7 +106,7 @@ class Thumb(QLabel):
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         clip = QPainterPath()
         clip.addRoundedRect(r, 16, 16)
-        p.fillPath(clip, QColor(0, 20, 40, 200))
+        p.fillPath(clip, QColor(0, 0, 0, 90) if DARK else QColor(15, 23, 42, 18))
         if self.pix and not self.pix.isNull():
             p.save()
             p.setClipPath(clip)
@@ -109,16 +118,16 @@ class Thumb(QLabel):
             if self.busy:
                 yy = r.top() + r.height() * self.scan
                 g = QLinearGradient(0, yy - 26, 0, yy)
-                g.setColorAt(0, QColor(0, 240, 255, 0))
-                g.setColorAt(1, QColor(0, 240, 255, 90))
+                g.setColorAt(0, _acc(0))
+                g.setColorAt(1, _acc(90))
                 p.fillRect(QRectF(r.left(), yy - 26, r.width(), 26), g)
                 p.setPen(QPen(QColor(CYAN), 2))
                 p.drawLine(int(r.left()), int(yy), int(r.right()), int(yy))
             p.restore()
         else:
-            p.setPen(QColor(216, 247, 255, 140))
+            p.setPen(QColor(P['text3']))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "no capture yet")
-        p.setPen(QPen(QColor(0, 240, 255, 160), 1.2))
+        p.setPen(QPen(QColor(255, 255, 255, 26) if DARK else QColor(15, 23, 42, 28), 1))
         p.drawPath(clip)
 
 
@@ -149,7 +158,7 @@ class VisionPanel(QWidget):
 
         top = QHBoxLayout()
         self.orb = Orb()
-        title = QLabel("MADZ VISION  //  SCREEN AI")
+        title = QLabel("Madz Vision")
         title.setObjectName("title")
         self.status = QLabel("ready")
         self.status.setObjectName("status")
@@ -237,13 +246,8 @@ class VisionPanel(QWidget):
         path = QPainterPath()
         path.addRoundedRect(QRectF(self.rect().adjusted(2, 2, -2, -2)), 26, 26)
         p.fillPath(path, QColor(*BG))
-        p.setPen(QPen(QColor(0, 240, 255, 150), 1.4))
+        p.setPen(QPen(QColor(255, 255, 255, 26) if DARK else QColor(15, 23, 42, 28), 1))
         p.drawPath(path)
-        p.setPen(QPen(QColor(MAGENTA), 2))
-        w, h = self.width(), self.height()
-        for x, y, dx, dy in ((14, 14, 1, 1), (w - 14, 14, -1, 1), (14, h - 14, 1, -1), (w - 14, h - 14, -1, -1)):
-            p.drawLine(x, y, x + 18 * dx, y)
-            p.drawLine(x, y, x, y + 18 * dy)
 
     def mousePressEvent(self, e):
         self.drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -310,19 +314,19 @@ class VisionPanel(QWidget):
     # ---- chat
     def bubble(self, role: str, body: str) -> str:
         if role == "user":
-            return (f"<p align='right' style='margin:8px 0'><span style='color:{MAGENTA};font-size:11px'>YOU</span>"
+            return (f"<p align='right' style='margin:8px 0'><span style='color:{P['text3']};font-size:11px'>You</span>"
                     f"<br>{body}</p>")
-        return (f"<p style='margin:8px 0'><span style='color:{CYAN};font-size:11px;letter-spacing:2px'>"
-                f"MADZ VISION</span><br>{body}</p>")
+        return (f"<p style='margin:8px 0'><span style='color:{ACCENT};font-size:11px;font-weight:600'>"
+                f"Madz Vision</span><br>{body}</p>")
 
     def fmt(self, text: str) -> str:
         import re
 
         t = html.escape(text)
         t = re.sub(r"```(\w*)\n(.*?)```",
-                   lambda m: f"<pre style='background:rgba(0,240,255,0.08);border-left:3px solid {MAGENTA};"
+                   lambda m: f"<pre style='background:{P['tile']};border-left:3px solid {ACCENT};"
                              f"padding:8px;font-family:JetBrains Mono;white-space:pre-wrap'>{m.group(2)}</pre>", t, flags=re.S)
-        t = re.sub(r"`([^`]+)`", r"<code style='color:#7CFFCB'>\1</code>", t)
+        t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
         t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
         return t.replace("\n", "<br>")
 
