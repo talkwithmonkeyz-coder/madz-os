@@ -54,7 +54,7 @@ def key(k: str, wait: float = 1) -> None:
     time.sleep(wait)
 
 
-NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "*": "shift-8"}
+NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "*": "shift-8", "!": "shift-1"}
 
 
 def type_text(text: str) -> None:
@@ -143,21 +143,23 @@ try:
     shot("25-login-password")
     key("ret", 60)                  # logging back in must work
     shot("26-logged-in")
-    # Debug aid: SDDM's own log from a text console
+    # Debug aid: SDDM's own log from a text console (tty3 autologins into the madz AI shell; "!" runs a command)
     key("ctrl-alt-f3", 6)
-    type_text("madz")
-    key("ret", 3)
-    type_text("live")
-    key("ret", 6)
-    type_text("sudo journalctl -b -u sddm -n 60 --no-pager -o cat")
+    type_text("!clear")
+    key("ret", 2)
+    type_text("!sudo journalctl -b -u sddm -n 45 --no-pager -o cat")
     key("ret", 6)
     shot("27-sddm-log")
-    type_text("sudo cat /var/log/sddm.log")
+    type_text("!clear")
+    key("ret", 2)
+    type_text("!sudo tail -n 45 /var/log/sddm.log")
     key("ret", 4)
     shot("28-sddm-log-file")
-    type_text("ls /etc/sddm.conf.d/ /etc/sddm.conf")
+    type_text("!clear")
+    key("ret", 2)
+    type_text("!loginctl list-sessions --no-pager")
     key("ret", 3)
-    type_text("sudo cat /etc/sddm.conf.d/*")
+    type_text("!sudo cat /etc/sddm.conf /etc/sddm.conf.d/10-madz.conf")
     key("ret", 3)
     shot("29-sddm-conf")
 finally:
