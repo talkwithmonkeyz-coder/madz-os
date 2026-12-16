@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Madz OS
-Description=Pulsing neon Madz logo
+Description=Madz OS — clean macOS-style logo splash with progress bar
 ModuleName=script
 
 [script]

@@ -1,0 +1,39 @@
+# Madz OS GRUB theme: macOS-style black screen, white mark, quiet rounded menu.
+# Artwork + fonts: tools/branding/make_boot_splash.py
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#000000"
+terminal-font: "Inter Regular 16"
+terminal-left: "10%"
+terminal-top: "10%"
+terminal-width: "80%"
+terminal-height: "80%"
+
++ boot_menu {
+  left = 36%
+  top = 51%
+  width = 28%
+  height = 32%
+  item_font = "Inter Regular 24"
+  selected_item_font = "Inter Medium Regular 24"
+  item_color = "#9a9a9a"
+  selected_item_color = "#ffffff"
+  item_height = 40
+  item_padding = 6
+  item_spacing = 22
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 0
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
+
++ label {
+  left = 0
+  top = 92%
+  width = 100%
+  align = "center"
+  color = "#5c5c5c"
+  font = "Inter Regular 16"
+  text = "Enter to boot  •  E to edit  •  C for console"
+}

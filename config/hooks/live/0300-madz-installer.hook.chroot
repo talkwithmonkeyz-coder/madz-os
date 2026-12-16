@@ -33,6 +33,21 @@ P=/etc/calamares/modules/partition.conf
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Madz OS"/' /etc/default/grub 2>/dev/null || true
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*splash' /etc/default/grub 2>/dev/null || \
   sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 splash"/' /etc/default/grub 2>/dev/null || true
+# Madz GRUB theme on installed systems (macOS-style black menu). grub-mkconfig sources
+# /etc/default/grub.d/*.cfg and auto-loads the theme's .pf2 fonts; the theme lives in /boot
+# so GRUB can still read it when / is on another (e.g. encrypted) volume.
+mkdir -p /boot/grub/themes /etc/default/grub.d
+cp -R /usr/share/grub/themes/madz /boot/grub/themes/madz
+cat > /etc/default/grub.d/90-madz-theme.cfg <<'G'
+GRUB_DISTRIBUTOR="Madz OS"
+GRUB_THEME="/boot/grub/themes/madz/theme.txt"
+GRUB_GFXMODE="auto"
+GRUB_TIMEOUT_STYLE="menu"
+case " $GRUB_CMDLINE_LINUX_DEFAULT " in
+  *" splash "*) ;;
+  *) GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT quiet splash" ;;
+esac
+G
 # Installer icon on the live desktop + menu entry, renamed to Madz OS (drop translated Debian names)
 for f in /usr/share/applications/install-debian.desktop /usr/share/applications/calamares.desktop; do
   [ -f "$f" ] || continue

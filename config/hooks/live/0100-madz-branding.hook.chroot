@@ -22,6 +22,8 @@ gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
 
 # Boot splash
 plymouth-set-default-theme madz 2>/dev/null || update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/madz/madz.plymouth 200
+# rebuild the initramfs so the live boot (not just installs) shows the Madz splash
+update-initramfs -u -k all >/dev/null 2>&1 || true
 
 # Login screen (SDDM Breeze with Madz wallpaper)
 mkdir -p /etc/sddm.conf.d /usr/share/sddm/themes/breeze
