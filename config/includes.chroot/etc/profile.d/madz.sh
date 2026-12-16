@@ -1,5 +1,7 @@
 # shellcheck shell=bash
 # Madz OS shell integration (bash + zsh)
+# Security tools (netdiscover, arp-scan, hping3, airmon-ng ...) live in sbin: keep them reachable for the user.
+case ":$PATH:" in *:/usr/sbin:*) ;; *) PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"; export PATH ;; esac
 alias ai='madz'
 alias '??'='madz'
 alias ls='eza --icons --group-directories-first' 2>/dev/null

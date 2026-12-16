@@ -112,7 +112,7 @@ try:
     key("ctrl-q", 3)
     run_app("LibreOffice Writer", "08-office", 25)
     run_app("KCalc", "09-calculator", 8)
-    run_app("Discover", "10-app-store", 20)
+    run_app("Madz Store", "10-app-store", 20)   # Discover is rebranded; "Discover" also matches netdiscover
     key("meta_l", 4)                # Start menu search for the security toolkit
     type_text("security")
     time.sleep(3)

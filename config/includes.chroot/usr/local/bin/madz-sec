@@ -2,6 +2,7 @@
 # madz-sec TOOL: open a terminal showing TOOL's usage, then stay in a shell.
 # Used by the "Madz Security" menu. For authorised testing only.
 tool=${1:?usage: madz-sec TOOL}
+export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"   # many tools (netdiscover, hping3...) are in sbin
 exec konsole --separate -p tabtitle="$tool" -e zsh -c "
   printf '\e[38;5;51m== %s ==\e[0m  (authorised testing only)\n\n' '$tool'
   ($tool --help 2>&1 || $tool -h 2>&1) | head -40
