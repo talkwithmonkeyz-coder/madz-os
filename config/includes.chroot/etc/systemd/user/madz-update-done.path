@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for finished Madz OS updates
+ConditionPathExists=!/run/live
+
+[Path]
+PathChanged=/var/lib/madz/last-update.json
+Unit=madz-update-done.service
+
+[Install]
+WantedBy=default.target

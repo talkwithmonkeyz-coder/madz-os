@@ -12,3 +12,4 @@ config/common
 config/source
 config/*.conf
 __pycache__/
+config/includes.chroot/usr/share/madz/build-info.json

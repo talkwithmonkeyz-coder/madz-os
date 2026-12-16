@@ -1,3 +1,5 @@
 #!/bin/sh
 set -e
+# Stamp version, commit and file hashes so madz-update can update Madz OS in place later
+python3 ci/build_info.py || true
 lb build noauto "${@}" 2>&1 | tee build.log

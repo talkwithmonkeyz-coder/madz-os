@@ -13,7 +13,8 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | **Madz AI Terminal** (`Meta+Enter`) | Code by chatting, Claude-Code style. Type `madz` in any folder: describe what you want, the AI writes files (you see a diff first) and runs commands (you approve each one), reads the output and keeps going until the job is done. `/auto` lets safe commands run without asking. |
 | **Plain-English shell** | Type a sentence at the prompt (`find all pdf files bigger than 10mb`) and Madz answers instead of "command not found". `Ctrl+Space` turns the words on your prompt into a real command. `cmd 2>&1 \| madz explain` explains any error. |
 | **Local + cloud AI** | Default engine is [Ollama](https://ollama.com) with free open models (Qwen3, Qwen2.5-Coder; any Ollama model works). Models are picked for your RAM at first boot. Optional NVIDIA NIM cloud models (Nemotron, Llama, DeepSeek, Kimi...) with a free key from [build.nvidia.com](https://build.nvidia.com): `madz key nvidia nvapi-...`. Any OpenAI-compatible endpoint works too. |
-| **Self-updating** | `madz-update` runs daily: btrfs snapshot first (rollback-safe), then Debian packages, Flatpaks, firmware, the Ollama engine, and every AI model. If an NVIDIA GPU is found, it installs the driver so AI runs on the GPU. Security patches also install on their own. |
+| **Self-updating** | `madz-update` runs daily: btrfs snapshot first (rollback-safe), then **Madz OS itself** (Madz apps, themes and configs straight from this repo's GitHub releases, or `main` on the rolling channel), Debian packages, Flatpaks, firmware, the Ollama engine, and every AI model. If an NVIDIA GPU is found, it installs the driver so AI runs on the GPU. Security patches also install on their own. |
+| **Madz Update** | Start menu app: what's new (release notes), one-click **Update now** with live progress, **Undo last Madz update**, auto-update on/off, Stable/Rolling channel. Desktop notifications when a new Madz OS release lands or an update finished (with "Restart now" when a kernel/driver needs it). Your edited `/etc` files are never overwritten; the new version is saved as `*.madz-new`. |
 | **Model channel** | Publish `models.json` in this repo and set `channel_url` in `/etc/madz/madz.conf`; every Madz OS machine adopts new recommended models on its next update, only if they fit its RAM. This is how the OS "upgrades itself before you ask". |
 | **"Hey Madz"** | Offline wake word (Vosk, baked into the ISO, no audio leaves the PC). Say "Hey Madz", hear the chime, then: "open firefox", "open downloads", "find file resume", "open file budget.xlsx", "create folder college", "delete file old notes" (asks first, goes to Trash), "volume up", "mute", "brightness down", "lock screen", "take a screenshot", "wifi off", or any question. Tanglish works too ("firefox open pannu", "spotify moodu"). Toggle: `madz-wake on/off`. Push-to-talk: `Meta+Shift+Space`. |
 | **Zero-setup AI** | First time you use Madz AI, it installs the local engine if needed and downloads a free model sized to your RAM (with progress), then keeps it updated. Turn off with `auto_download = no`. |
@@ -43,6 +44,9 @@ madz key nvidia nvapi-XXXX   # enable NVIDIA cloud models
 jarvis                       # open the HUD
 jarvis brief                 # system briefing
 sudo madz-update             # update everything now
+madz-update --check          # what's waiting (no root)
+sudo madz-update --rollback  # undo the last Madz OS update
+sudo madz-update --set channel=rolling   # or auto=no, notify=no
 ```
 
 Settings: `/etc/madz/madz.conf` (system) and `~/.config/madz/madz.conf` (yours).
@@ -68,6 +72,8 @@ config/includes.chroot/             files copied into the OS
   usr/local/bin/madz                AI terminal
   usr/local/bin/jarvis              assistant CLI + launcher
   usr/local/bin/madz-update         self-update engine (+ systemd timer)
+  usr/lib/madz/updater.py           Madz OS self-update from GitHub releases (+ rollback)
+  usr/local/bin/madz-update-center  Madz Update app + update notifications
   usr/local/bin/madz-firstboot      picks models for your hardware, first update
   usr/share/...                     theme: colours, Konsole, wallpaper, plasma layout, boot splash
 models.json                         model channel
@@ -83,4 +89,14 @@ tests/                              lint + unit tests (run: ./tests/run.sh)
 
 ## Roadmap
 
-Android companion (Termux) · remote desktop for phones · custom Plasma widgets.
+Jarvis tools for settings/apps/files · Android companion (Termux) · remote desktop for phones · custom Plasma widgets.
+
+## Shipping a Madz OS update
+
+Installed machines on the **stable** channel update to the newest GitHub release:
+
+1. Merge changes to `main`, bump `VERSION_ID` in `config/hooks/live/0100-madz-branding.hook.chroot`.
+2. Tag and push `v1.1` (or run *Build Madz OS ISO* from the Actions tab with `release_tag` = `v1.1`). The workflow builds the ISO and publishes the release with notes (the notes show up in Madz Update).
+3. Every Madz OS PC picks it up within a day (or at once via Madz Update). Machines on **rolling** get every `main` commit.
+
+Only files under `config/includes.chroot/` are updated in place, plus any packages newly added to `config/package-lists/`. Changes made in build hooks need a fresh ISO.
