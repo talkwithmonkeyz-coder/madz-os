@@ -1,0 +1,701 @@
+{
+ "version": 2,
+ "boot": {
+  "bench_started_at_uptime": 187.0,
+  "systemd_analyze": "Startup finished in 8.354s (kernel) + 10.700s (userspace) = 19.054s \ngraphical.target reached after 10.698s in userspace.",
+  "blame": [
+   "5.897s live-config.service",
+   "1.005s dev-sr0.device",
+   " 956ms udisks2.service",
+   " 830ms ufw.service",
+   " 822ms NetworkManager.service",
+   " 791ms accounts-daemon.service",
+   " 784ms madz-perf.service",
+   " 740ms polkit.service",
+   " 696ms snapperd.service",
+   " 643ms dev-loop0.device",
+   " 570ms systemd-logind.service",
+   " 516ms wpa_supplicant.service",
+   " 451ms systemd-modules-load.service",
+   " 450ms ModemManager.service",
+   " 406ms cups.service",
+   " 396ms zramswap.service",
+   " 376ms avahi-daemon.service",
+   " 362ms switcheroo-control.service",
+   " 362ms user@1000.service",
+   " 340ms systemd-udev-trigger.service"
+  ],
+  "kwin_start_s": 22.7,
+  "plasmashell_start_s": 29.7,
+  "kernel": "6.12.121+deb13-amd64",
+  "cmdline": "BOOT_IMAGE=/live/vmlinuz boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8 persistence persistence-label=persistence initrd=/live/initrd.img"
+ },
+ "env": {
+  "cpus": 2,
+  "renderer": [
+   "card0",
+   "card0-Virtual-1",
+   "renderD128",
+   "version"
+  ],
+  "zram": [
+   "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority",
+   "/dev/zram0                              partition\t4015952\t\t0\t\t100"
+  ],
+  "swappiness": "100",
+  "lru_gen": [
+   "0x0007",
+   "1000"
+  ],
+  "thp": "always [madvise] never",
+  "schedulers": [
+   "/sys/block/fd0/queue/scheduler:none mq-deadline [bfq] ",
+   "/sys/block/loop0/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop1/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop2/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop3/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop4/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop5/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop6/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/loop7/queue/scheduler:[none] mq-deadline bfq ",
+   "/sys/block/sr0/queue/scheduler:none [mq-deadline] bfq"
+  ],
+  "madz_perf": [
+   "Madz Smart Performance",
+   "  Profile : light  (setting: auto, auto would pick light)",
+   "  PC      : 3921 MB RAM, 2 CPUs",
+   "  Tuned   : zram 100% of RAM, swappiness 100, MGLRU anti-thrash, small write-back",
+   "  Swap    : /dev/zram0  swappiness 100",
+   "  MGLRU   : 0x0007  min_ttl 1000 ms",
+   "  Disk    : fd0 (HDD) none mq-deadline [bfq]",
+   "  AI      : 1 model(s) in RAM, 1 parallel, unload after 10m idle, warm-up: fast",
+   "  GPU     : software (llvmpipe (LLVM 19.1.7, 256 bits)) -> effects minimal"
+  ]
+ },
+ "idle": {
+  "cpu_busy_pct": 4.9,
+  "mem": {
+   "total": 3921,
+   "used": 2003,
+   "available": 1918,
+   "cache": 1117,
+   "swap_used": 0,
+   "swap_total": 3921
+  },
+  "psi_mem": {
+   "some": {
+    "avg10": 0.0,
+    "avg60": 0.0,
+    "avg300": 0.0,
+    "total": 1458.0
+   },
+   "full": {
+    "avg10": 0.0,
+    "avg60": 0.0,
+    "avg300": 0.0,
+    "total": 1172.0
+   }
+  },
+  "psi_cpu": {
+   "some": {
+    "avg10": 0.76,
+    "avg60": 3.69,
+    "avg300": 4.91,
+    "total": 28100239.0
+   },
+   "full": {
+    "avg10": 0.0,
+    "avg60": 0.0,
+    "avg300": 0.0,
+    "total": 0.0
+   }
+  },
+  "psi_io": {
+   "some": {
+    "avg10": 0.0,
+    "avg60": 0.14,
+    "avg300": 0.6,
+    "total": 4331789.0
+   },
+   "full": {
+    "avg10": 0.0,
+    "avg60": 0.06,
+    "avg300": 0.24,
+    "total": 1954612.0
+   }
+  },
+  "nprocs": 158,
+  "top_pss": [
+   {
+    "name": "plasmashell",
+    "cpu_s": 6.6,
+    "pss_mb": 447,
+    "count": 1
+   },
+   {
+    "name": "krunner",
+    "cpu_s": 13.3,
+    "pss_mb": 253,
+    "count": 1
+   },
+   {
+    "name": "madz-wake",
+    "cpu_s": 4.1,
+    "pss_mb": 161,
+    "count": 1
+   },
+   {
+    "name": "madz-widgets",
+    "cpu_s": 1.7,
+    "pss_mb": 69,
+    "count": 1
+   },
+   {
+    "name": "xdg-desktop-por",
+    "cpu_s": 0.9,
+    "pss_mb": 65,
+    "count": 3
+   },
+   {
+    "name": "kded6",
+    "cpu_s": 0.8,
+    "pss_mb": 53,
+    "count": 1
+   },
+   {
+    "name": "madz-control",
+    "cpu_s": 0.3,
+    "pss_mb": 52,
+    "count": 1
+   },
+   {
+    "name": "xwaylandvideobr",
+    "cpu_s": 0.3,
+    "pss_mb": 49,
+    "count": 1
+   },
+   {
+    "name": "kdeconnectd",
+    "cpu_s": 0.6,
+    "pss_mb": 45,
+    "count": 1
+   },
+   {
+    "name": "kclockd",
+    "cpu_s": 0.3,
+    "pss_mb": 42,
+    "count": 1
+   },
+   {
+    "name": "kaccess",
+    "cpu_s": 0.2,
+    "pss_mb": 34,
+    "count": 1
+   },
+   {
+    "name": "Xwayland",
+    "cpu_s": 0.4,
+    "pss_mb": 30,
+    "count": 1
+   },
+   {
+    "name": "ksmserver",
+    "cpu_s": 0.2,
+    "pss_mb": 30,
+    "count": 1
+   },
+   {
+    "name": "python3",
+    "cpu_s": 0.5,
+    "pss_mb": 27,
+    "count": 2
+   },
+   {
+    "name": "startplasma-way",
+    "cpu_s": 1.3,
+    "pss_mb": 11,
+    "count": 1
+   },
+   {
+    "name": "kioworker",
+    "cpu_s": 0.1,
+    "pss_mb": 10,
+    "count": 2
+   },
+   {
+    "name": "pipewire-pulse",
+    "cpu_s": 0.6,
+    "pss_mb": 8,
+    "count": 1
+   },
+   {
+    "name": "kactivitymanage",
+    "cpu_s": 0.1,
+    "pss_mb": 8,
+    "count": 1
+   },
+   {
+    "name": "obexd",
+    "cpu_s": 0.2,
+    "pss_mb": 7,
+    "count": 1
+   },
+   {
+    "name": "wireplumber",
+    "cpu_s": 0.3,
+    "pss_mb": 6,
+    "count": 1
+   }
+  ],
+  "top_cpu": [
+   {
+    "name": "kwin_wayland",
+    "cpu_s": 53.5,
+    "pss_mb": 0,
+    "count": 1
+   },
+   {
+    "name": "krunner",
+    "cpu_s": 13.3,
+    "pss_mb": 253,
+    "count": 1
+   },
+   {
+    "name": "plasmashell",
+    "cpu_s": 6.6,
+    "pss_mb": 447,
+    "count": 1
+   },
+   {
+    "name": "madz-wake",
+    "cpu_s": 4.1,
+    "pss_mb": 161,
+    "count": 1
+   },
+   {
+    "name": "systemd",
+    "cpu_s": 2.9,
+    "pss_mb": 0,
+    "count": 2
+   },
+   {
+    "name": "madz-widgets",
+    "cpu_s": 1.7,
+    "pss_mb": 69,
+    "count": 1
+   },
+   {
+    "name": "startplasma-way",
+    "cpu_s": 1.3,
+    "pss_mb": 11,
+    "count": 1
+   },
+   {
+    "name": "kworker/u8:1-kvfree_rcu_reclaim",
+    "cpu_s": 1.2,
+    "pss_mb": 0,
+    "count": 1
+   },
+   {
+    "name": "xdg-desktop-por",
+    "cpu_s": 0.9,
+    "pss_mb": 65,
+    "count": 3
+   },
+   {
+    "name": "dbus-daemon",
+    "cpu_s": 0.8,
+    "pss_mb": 1,
+    "count": 3
+   },
+   {
+    "name": "kworker/u8:4-loop0",
+    "cpu_s": 0.8,
+    "pss_mb": 0,
+    "count": 1
+   },
+   {
+    "name": "kded6",
+    "cpu_s": 0.8,
+    "pss_mb": 53,
+    "count": 1
+   },
+   {
+    "name": "fail2ban-server",
+    "cpu_s": 0.7,
+    "pss_mb": 0,
+    "count": 1
+   },
+   {
+    "name": "pipewire",
+    "cpu_s": 0.6,
+    "pss_mb": 5,
+    "count": 2
+   },
+   {
+    "name": "rcu_preempt",
+    "cpu_s": 0.6,
+    "pss_mb": 0,
+    "count": 1
+   }
+  ],
+  "responsiveness": {
+   "kwin": {
+    "n": 58,
+    "median": 7.9,
+    "p95": 9.0,
+    "max": 26.5,
+    "over_250ms": 0
+   },
+   "plasmashell": {
+    "n": 58,
+    "median": 6.9,
+    "p95": 8.5,
+    "max": 9.4,
+    "over_250ms": 0
+   },
+   "sched_delay": {
+    "n": 58,
+    "median": 0.1,
+    "p95": 0.2,
+    "max": 0.2,
+    "over_250ms": 0
+   },
+   "failed": {
+    "kwin": 0,
+    "plasmashell": 0
+   }
+  },
+  "loadavg": [
+   "0.35",
+   "0.55",
+   "0.27"
+  ]
+ },
+ "apps": [
+  {
+   "cmd": "dolphin",
+   "ready_s": 2.61,
+   "cpu_s": 1.26,
+   "alive": true
+  },
+  {
+   "cmd": "systemsettings",
+   "ready_s": null,
+   "cpu_s": 3.44,
+   "alive": true
+  },
+  {
+   "cmd": "kcalc",
+   "ready_s": 1.29,
+   "cpu_s": 0.31,
+   "alive": true
+  },
+  {
+   "cmd": "okular",
+   "ready_s": 3.1,
+   "cpu_s": 1.05,
+   "alive": true
+  },
+  {
+   "cmd": "firefox-esr about:blank",
+   "ready_s": 43.48,
+   "cpu_s": 36.36,
+   "alive": true
+  },
+  {
+   "cmd": "libreoffice --writer",
+   "ready_s": 13.5,
+   "cpu_s": 5.1,
+   "alive": true
+  },
+  {
+   "cmd": "/usr/local/bin/madz-hub",
+   "ready_s": 3.92,
+   "cpu_s": 1.18,
+   "alive": true
+  }
+ ],
+ "apps_open": {
+  "mem": {
+   "total": 3921,
+   "used": 2566,
+   "available": 1355,
+   "cache": 1528,
+   "swap_used": 1086,
+   "swap_total": 3921
+  },
+  "psi_mem": {
+   "some": {
+    "avg10": 7.05,
+    "avg60": 4.78,
+    "avg300": 1.37,
+    "total": 4584887.0
+   },
+   "full": {
+    "avg10": 5.93,
+    "avg60": 4.04,
+    "avg300": 1.15,
+    "total": 3945945.0
+   }
+  },
+  "psi_cpu": {
+   "some": {
+    "avg10": 27.83,
+    "avg60": 28.32,
+    "avg300": 13.05,
+    "total": 65819764.0
+   },
+   "full": {
+    "avg10": 0.0,
+    "avg60": 0.0,
+    "avg300": 0.0,
+    "total": 0.0
+   }
+  },
+  "psi_io": {
+   "some": {
+    "avg10": 2.24,
+    "avg60": 2.22,
+    "avg300": 1.06,
+    "total": 7251928.0
+   },
+   "full": {
+    "avg10": 0.86,
+    "avg60": 0.9,
+    "avg300": 0.42,
+    "total": 3282705.0
+   }
+  },
+  "responsiveness": {
+   "kwin": {
+    "n": 331,
+    "median": 8.7,
+    "p95": 158.2,
+    "max": 554.1,
+    "over_250ms": 4
+   },
+   "plasmashell": {
+    "n": 331,
+    "median": 7.8,
+    "p95": 31.2,
+    "max": 101.8,
+    "over_250ms": 0
+   },
+   "sched_delay": {
+    "n": 331,
+    "median": 0.1,
+    "p95": 2.4,
+    "max": 41.2,
+    "over_250ms": 0
+   },
+   "failed": {
+    "kwin": 0,
+    "plasmashell": 0
+   }
+  },
+  "top_pss": [
+   {
+    "name": "soffice.bin",
+    "cpu_s": 2.7,
+    "pss_mb": 426,
+    "count": 1
+   },
+   {
+    "name": "firefox-esr",
+    "cpu_s": 33.8,
+    "pss_mb": 414,
+    "count": 1
+   },
+   {
+    "name": "plasmashell",
+    "cpu_s": 9.0,
+    "pss_mb": 188,
+    "count": 1
+   },
+   {
+    "name": "systemsettings",
+    "cpu_s": 3.6,
+    "pss_mb": 159,
+    "count": 1
+   },
+   {
+    "name": "krunner",
+    "cpu_s": 13.5,
+    "pss_mb": 99,
+    "count": 1
+   },
+   {
+    "name": "madz-hub",
+    "cpu_s": 1.2,
+    "pss_mb": 79,
+    "count": 1
+   },
+   {
+    "name": "Web Content",
+    "cpu_s": 0.4,
+    "pss_mb": 65,
+    "count": 4
+   },
+   {
+    "name": "Privileged Cont",
+    "cpu_s": 0.7,
+    "pss_mb": 61,
+    "count": 1
+   },
+   {
+    "name": "okular",
+    "cpu_s": 1.1,
+    "pss_mb": 53,
+    "count": 1
+   },
+   {
+    "name": "madz-wake",
+    "cpu_s": 4.3,
+    "pss_mb": 52,
+    "count": 1
+   },
+   {
+    "name": "kcalc",
+    "cpu_s": 0.3,
+    "pss_mb": 48,
+    "count": 1
+   },
+   {
+    "name": "Isolated Web Co",
+    "cpu_s": 0.6,
+    "pss_mb": 45,
+    "count": 1
+   },
+   {
+    "name": "plasma-browser-",
+    "cpu_s": 0.3,
+    "pss_mb": 40,
+    "count": 1
+   },
+   {
+    "name": "WebExtensions",
+    "cpu_s": 0.5,
+    "pss_mb": 39,
+    "count": 1
+   },
+   {
+    "name": "xdg-desktop-por",
+    "cpu_s": 1.2,
+    "pss_mb": 28,
+    "count": 3
+   },
+   {
+    "name": "madz-widgets",
+    "cpu_s": 2.7,
+    "pss_mb": 28,
+    "count": 1
+   },
+   {
+    "name": "kded6",
+    "cpu_s": 0.8,
+    "pss_mb": 27,
+    "count": 1
+   },
+   {
+    "name": "kdeconnectd",
+    "cpu_s": 0.6,
+    "pss_mb": 20,
+    "count": 1
+   },
+   {
+    "name": "xwaylandvideobr",
+    "cpu_s": 0.3,
+    "pss_mb": 19,
+    "count": 1
+   },
+   {
+    "name": "madz-control",
+    "cpu_s": 0.3,
+    "pss_mb": 17,
+    "count": 1
+   }
+  ]
+ },
+ "pressure": {
+  "hog_target_mb": 3528,
+  "hog_output": "",
+  "hog_exit": -15,
+  "duration_s": 14.1,
+  "hog_peak_mb": 3262,
+  "peak_swap_mb": 3498,
+  "min_available_mb": 10,
+  "mem_stall_some_s": 7.92,
+  "mem_stall_full_s": 7.46,
+  "processes_gone": [],
+  "responsiveness": {
+   "kwin": {
+    "n": 22,
+    "median": 61.5,
+    "p95": 242.6,
+    "max": 395.6,
+    "over_250ms": 2
+   },
+   "plasmashell": {
+    "n": 22,
+    "median": 11.9,
+    "p95": 35.0,
+    "max": 626.9,
+    "over_250ms": 1
+   },
+   "sched_delay": {
+    "n": 22,
+    "median": 0.1,
+    "p95": 2.3,
+    "max": 3.9,
+    "over_250ms": 0
+   },
+   "failed": {
+    "kwin": 0,
+    "plasmashell": 0
+   }
+  },
+  "desktop_alive": {
+   "kwin_wayland": true,
+   "plasmashell": true
+  }
+ },
+ "recovery": {
+  "cpu_busy_pct": 23.6,
+  "mem": {
+   "total": 3921,
+   "used": 1331,
+   "available": 2590,
+   "cache": 206,
+   "swap_used": 2698,
+   "swap_total": 3921
+  },
+  "responsiveness": {
+   "kwin": {
+    "n": 19,
+    "median": 7.7,
+    "p95": 90.2,
+    "max": 100.1,
+    "over_250ms": 0
+   },
+   "plasmashell": {
+    "n": 19,
+    "median": 6.4,
+    "p95": 9.7,
+    "max": 9.9,
+    "over_250ms": 0
+   },
+   "sched_delay": {
+    "n": 19,
+    "median": 0.1,
+    "p95": 0.2,
+    "max": 0.2,
+    "over_250ms": 0
+   },
+   "failed": {
+    "kwin": 0,
+    "plasmashell": 0
+   }
+  }
+ }
+}
