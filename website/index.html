@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Madz OS · The AI-native Linux from 2040</title>
+<meta name="description" content="Madz OS 1.0 Nova: a free, futuristic Linux distro with local AI built in. Jarvis assistant, chat-style AI terminal, Spotlight, voice control, security toolkit and self-updating, on Debian 13 + KDE Plasma 6.">
+<meta property="og:title" content="Madz OS · The AI-native Linux from 2040">
+<meta property="og:description" content="Free, futuristic Linux with local AI everywhere. Talk to your computer in English or Tanglish.">
+<meta property="og:image" content="assets/shots/02-desktop.webp">
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="assets/madz-logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="grid-floor" aria-hidden="true"></div>
+
+<header class="nav">
+  <a href="#top" class="brand"><img src="assets/madz-logo.svg" alt="" width="30" height="30"><span>MADZ<b>OS</b></span></a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#ai">AI</a>
+    <a href="#screens">Screenshots</a>
+    <a href="#specs">Specs</a>
+    <a href="https://github.com/talkwithmonkeyz-coder/madz-os" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <a href="#download" class="btn btn-sm">Download</a>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="chip"><span class="dot"></span> v1.0 “Nova” · Free &amp; open source</p>
+      <h1>The OS from <span class="glitch" data-text="2040">2040</span>.<br><span class="grad">Ready today.</span></h1>
+      <p class="lead">Madz OS is a Linux distro with AI wired into everything. Talk to your computer in plain English or Tanglish. It runs commands, writes code, fixes itself and updates itself. Your AI runs <b>locally</b>, free, private.</p>
+      <div class="cta">
+        <a href="#download" class="btn btn-glow">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3v11.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>
+          Download ISO
+        </a>
+        <a href="#screens" class="btn btn-ghost">See it in action</a>
+      </div>
+      <ul class="hero-stats">
+        <li><b>100%</b><span>local AI, no cloud needed</span></li>
+        <li><b>60+</b><span>apps ready out of the box</span></li>
+        <li><b>0</b><span>accounts, ads or tracking</span></li>
+      </ul>
+    </div>
+    <div class="hero-visual">
+      <div class="monitor tilt">
+        <img src="assets/shots/02-desktop.webp" alt="Madz OS desktop with floating dock and top bar" width="1280" height="800">
+        <div class="scan"></div>
+      </div>
+      <div class="hud-tag t1">JARVIS · online</div>
+      <div class="hud-tag t2">CPU 12% · RAM 3.1 GB</div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee" aria-hidden="true"><div>
+    <span>Debian 13 base</span><span>KDE Plasma 6</span><span>Wayland</span><span>Ollama local AI</span><span>NVIDIA NIM ready</span><span>btrfs snapshots</span><span>Calamares installer</span><span>Flatpak</span><span>Tanglish voice</span>
+    <span>Debian 13 base</span><span>KDE Plasma 6</span><span>Wayland</span><span>Ollama local AI</span><span>NVIDIA NIM ready</span><span>btrfs snapshots</span><span>Calamares installer</span><span>Flatpak</span><span>Tanglish voice</span>
+  </div></div>
+
+  <!-- FEATURES -->
+  <section id="features" class="section">
+    <p class="kicker">// FEATURES</p>
+    <h2>Everything you need. <span class="grad">Nothing you don’t.</span></h2>
+    <div class="cards">
+      <article class="card big reveal">
+        <img src="assets/icons/madz-ai.svg" alt="" class="ico">
+        <h3>Jarvis assistant <kbd>Meta</kbd>+<kbd>J</kbd></h3>
+        <p>A floating neon HUD that knows your live system state: CPU, RAM, disk, battery, GPU, updates. Ask anything, get answers, run suggested commands with one click. Warns you before problems happen.</p>
+      </article>
+      <article class="card big reveal">
+        <img src="assets/icons/madz-terminal.svg" alt="" class="ico">
+        <h3>Madz AI Terminal <kbd>Meta</kbd>+<kbd>Enter</kbd></h3>
+        <p>Code by chatting. Describe what you want, the AI writes files (you see the diff), runs commands (you approve each one), reads output and keeps going until it’s done.</p>
+      </article>
+      <article class="card reveal"><img src="assets/icons/madz-spotlight.svg" alt="" class="ico"><h3>Madz Spotlight</h3><p>Launch apps, do math or ask the AI from one search bar. <kbd>Meta</kbd>+<kbd>Space</kbd></p></article>
+      <article class="card reveal"><img src="assets/icons/madz-voice.svg" alt="" class="ico"><h3>Madz Voice</h3><p>Push to talk in Tamil, Tanglish or English. It understands and acts.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-vision.svg" alt="" class="ico"><h3>Madz Vision</h3><p>The AI looks at your screen and explains what it sees, out loud.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-editor.svg" alt="" class="ico"><h3>Madz Editor</h3><p>VS Code with built-in local AI, Cursor-style. No cloud key needed.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-security.svg" alt="" class="ico"><h3>Security Console</h3><p>40+ pro security tools. Describe a target, AI picks and runs the right tool. Authorised testing only.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-hackpad.svg" alt="" class="ico"><h3>Madz Hackpad</h3><p>Pick a tool, fill the target, one-click run. AI suggests your next move.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-timemachine.svg" alt="" class="ico"><h3>Time Machine</h3><p>btrfs snapshots before every update. Something broke? Roll back.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-vpn.svg" alt="" class="ico"><h3>Madz VPN + Mesh</h3><p>WireGuard, OpenVPN and Tor in one click. Link all your devices privately.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-remote.svg" alt="" class="ico"><h3>Madz Remote</h3><p>Control your PC from your phone browser. Scan a QR, done.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-android.svg" alt="" class="ico"><h3>Android apps</h3><p>Run Android apps side by side with Linux apps via Waydroid.</p></article>
+      <article class="card reveal"><img src="assets/icons/madz-hub.svg" alt="" class="ico"><h3>Madz Hub</h3><p>Glance dashboard: clock, weather, system stats, AI tip. <kbd>Meta</kbd>+<kbd>H</kbd></p></article>
+      <article class="card reveal"><img src="assets/icons/madz-theme.svg" alt="" class="ico"><h3>Madz Theme</h3><p>Switch accent colours instantly. Or just say “theme-ah green-ah maathu”.</p></article>
+    </div>
+  </section>
+
+  <!-- AI DEMO -->
+  <section id="ai" class="section split">
+    <div class="reveal">
+      <p class="kicker">// AI EVERYWHERE</p>
+      <h2>Just say it. <span class="grad">Madz does it.</span></h2>
+      <p class="lead">No more Googling commands. Type a sentence at any prompt and Madz answers instead of “command not found”. Pipe any error into <code>madz explain</code>. Local models (Qwen3, Qwen2.5-Coder) are picked for your RAM on first boot. Want more power? Plug in free NVIDIA NIM cloud models with one command.</p>
+      <ul class="ticks">
+        <li>Runs on <b>Ollama</b>, fully offline after setup</li>
+        <li>Optional <b>NVIDIA NIM</b>: Nemotron, Llama, DeepSeek, Kimi</li>
+        <li>Any OpenAI-compatible endpoint works</li>
+        <li>New recommended models arrive with updates, automatically</li>
+      </ul>
+    </div>
+    <div class="term reveal" aria-label="Madz AI terminal demo">
+      <div class="term-bar"><i></i><i></i><i></i><span>madz — AI terminal</span></div>
+      <pre id="typer"></pre>
+    </div>
+  </section>
+
+  <!-- SCREENSHOTS -->
+  <section id="screens" class="section">
+    <p class="kicker">// SCREENSHOTS</p>
+    <h2>Real screens. <span class="grad">Real build.</span></h2>
+    <p class="sub">Captured automatically from the latest ISO booted in a VM.</p>
+    <div class="tabs" role="tablist" id="shotTabs"></div>
+    <div class="viewer">
+      <button class="nav-btn prev" aria-label="Previous">&#8249;</button>
+      <figure class="frame">
+        <img id="shotMain" src="assets/shots/02-desktop.webp" alt="" width="1280" height="800">
+        <figcaption id="shotCap"></figcaption>
+      </figure>
+      <button class="nav-btn next" aria-label="Next">&#8250;</button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <!-- SPECS -->
+  <section id="specs" class="section">
+    <p class="kicker">// UNDER THE HOOD</p>
+    <h2>Rock solid core. <span class="grad">Future-proof shell.</span></h2>
+    <div class="specs">
+      <div class="spec reveal"><span>Base</span><b>Debian 13 “trixie”</b></div>
+      <div class="spec reveal"><span>Desktop</span><b>KDE Plasma 6 · Wayland</b></div>
+      <div class="spec reveal"><span>Look</span><b>Madz Glass · macOS × Win11</b></div>
+      <div class="spec reveal"><span>File system</span><b>btrfs + snapshots</b></div>
+      <div class="spec reveal"><span>AI engine</span><b>Ollama + NVIDIA NIM</b></div>
+      <div class="spec reveal"><span>Installer</span><b>Calamares</b></div>
+      <div class="spec reveal"><span>Updates</span><b>Daily, self-healing</b></div>
+      <div class="spec reveal"><span>Speed</span><b>zram · earlyoom · low-latency KWin</b></div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download" class="section">
+    <div class="dl reveal">
+      <div class="dl-head">
+        <img src="assets/madz-logo.svg" alt="" width="72" height="72">
+        <div>
+          <p class="kicker">// DOWNLOAD</p>
+          <h2>Get Madz OS 1.0 <span class="grad">“Nova”</span></h2>
+          <p class="sub">64-bit ISO · about 3.7 GB · free forever</p>
+        </div>
+      </div>
+      <div class="dl-grid">
+        <a class="dl-card primary" href="https://github.com/talkwithmonkeyz-coder/madz-os/releases/latest" target="_blank" rel="noopener">
+          <b>Stable release</b><span>Latest tagged ISO + SHA256 checksums</span><em>Download →</em>
+        </a>
+        <a class="dl-card" href="https://github.com/talkwithmonkeyz-coder/madz-os/actions/workflows/build-iso.yml?query=branch%3Amain+is%3Asuccess" target="_blank" rel="noopener">
+          <b>Latest build</b><span>Fresh weekly ISO from GitHub Actions (open a run → artifact “madz-os-iso”, GitHub login needed)</span><em>Open builds →</em>
+        </a>
+        <a class="dl-card" href="https://github.com/talkwithmonkeyz-coder/madz-os" target="_blank" rel="noopener">
+          <b>Build it yourself</b><span><code>sudo ./build.sh</code> on Debian/Ubuntu, ~20 GB free</span><em>Source code →</em>
+        </a>
+      </div>
+      <div class="steps">
+        <div><i>1</i><b>Flash</b><span>Write the ISO to a USB with Ventoy, Balena Etcher or <code>dd</code>.</span></div>
+        <div><i>2</i><b>Boot</b><span>Boot from USB. Live session starts as user <code>madz</code>.</span></div>
+        <div><i>3</i><b>Install</b><span>Click <b>Install Madz OS</b>. AI models download on first boot.</span></div>
+      </div>
+      <div class="req">
+        <div><span>Minimum</span>4 GB RAM · 2 cores · 30 GB disk · x86_64 (UEFI or BIOS)</div>
+        <div><span>Recommended for AI</span>16 GB RAM · NVIDIA GPU · 60 GB SSD</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="brand"><img src="assets/madz-logo.svg" alt="" width="24" height="24"><span>MADZ<b>OS</b></span></div>
+  <p>Made with ❤ by the Madz team. Open source on <a href="https://github.com/talkwithmonkeyz-coder/madz-os" target="_blank" rel="noopener">GitHub</a>.</p>
+  <p class="tiny">Madz OS is built on Debian and KDE. Not affiliated with either project.</p>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt=""><button aria-label="Close">×</button></div>
+<script src="app.js"></script>
+</body>
+</html>

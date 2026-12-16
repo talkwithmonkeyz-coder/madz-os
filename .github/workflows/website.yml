@@ -1,0 +1,40 @@
+name: Madz OS website
+
+# Publishes website/ to the gh-pages branch, served by GitHub Pages at
+# https://talkwithmonkeyz-coder.github.io/madz-os/
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["website/**", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push website/ to gh-pages
+        run: |
+          cd website
+          git init -q -b gh-pages
+          git config user.name "madz-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Website from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: Make sure GitHub Pages serves gh-pages
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1 \
+            || gh api -X POST "repos/${{ github.repository }}/pages" -f "source[branch]=gh-pages" -f "source[path]=/"
+          gh api "repos/${{ github.repository }}/pages" --jq '.html_url' || true
