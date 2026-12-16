@@ -131,6 +131,7 @@ grep -q 'madz-captions.desktop' $R/etc/xdg/kglobalshortcutsrc
 grep -q '^\[captions\]' $R/etc/madz/madz.conf
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/madz/icons/madz-captions.svg')"
 echo "captions wiring ok"
+python3 tests/test_vision.py
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy')"
 echo "ALL GOOD"

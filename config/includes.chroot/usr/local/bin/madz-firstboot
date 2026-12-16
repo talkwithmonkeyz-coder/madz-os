@@ -61,9 +61,13 @@ if [ ! -x "$VDIR/piper/piper" ]; then
   rm -rf "$tmp"
 fi
 
-# Vision model for madz-vision (screen understanding) — small, best effort
+# Vision model for Madz Vision (screen assistant), sized for this RAM — best effort
+if   [ "$ram_gb" -ge 14 ]; then vision=qwen3-vl:8b-instruct
+elif [ "$ram_gb" -ge 7 ];  then vision=qwen3-vl:4b-instruct
+else                            vision=qwen3-vl:2b-instruct
+fi
+sed -i "s|^vision_model *=.*|vision_model = $vision|" "$CONF"
 if command -v ollama >/dev/null; then
-  vision=$(awk -F= '/^vision_model/{gsub(/ /,"",$2);print $2}' "$CONF"); vision=${vision:-moondream}
   ollama pull "$vision" 2>/dev/null || true
 fi
 

@@ -63,9 +63,17 @@ FILLER = re.compile(r"\b(please|pls|plz|can you|could you|would you|for me|the|m
 @dataclass
 class Intent:
     kind: str                       # open_app, close_app, open_folder, find_file, open_file, create_folder,
-                                    # trash_file, volume, brightness, lock, screenshot, wifi, time, ai
+                                    # trash_file, volume, brightness, lock, screenshot, wifi, time, vision, ai
     arg: str = ""
     extra: dict = field(default_factory=dict)
+
+
+def _wants_screen(text: str) -> bool:
+    try:
+        from vision import wants_screen
+    except ImportError:
+        return False
+    return wants_screen(text)
 
 
 def normalise(text: str) -> str:
@@ -107,6 +115,8 @@ def parse(text: str) -> Intent:
         return Intent("lock")
     if re.search(r"\b(screenshot|screen shot|capture (the )?screen)\b", t):
         return Intent("screenshot")
+    if _wants_screen(text) or _wants_screen(t):
+        return Intent("vision", text.strip())
     m = re.search(r"\b(wifi|wi-fi|wi fi|internet)\b.*\b(on|off)\b|\bturn (on|off) (the )?(wifi|wi-fi|wi fi)\b", t)
     if m:
         return Intent("wifi", "on" if re.search(r"\bon\b", t) else "off")
@@ -271,6 +281,18 @@ def execute(intent: Intent, dry_run: bool = False) -> str:
         if not dry_run:
             _run(["madz-game", a])
         return "Gaming mode on. Have fun!" if a == "on" else "Gaming mode off."
+    if k == "vision":
+        # Madz Vision: look at the screen with the local vision model and say the answer
+        if dry_run:
+            return "(would look at the screen)"
+        try:
+            r = subprocess.run(["/usr/local/bin/madz-vision", "--text", a], capture_output=True, text=True, timeout=300)
+        except (OSError, subprocess.TimeoutExpired):
+            return "I could not look at the screen right now."
+        answer = re.sub(r"```.*?```", " ", r.stdout, flags=re.S).strip()
+        if answer:
+            notify("Madz Vision", answer[:400])
+        return answer[:500] or "I could not look at the screen right now."
     if k == "open_app":
         app = find_app(a)
         if not app:

@@ -11,6 +11,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 |---|---|
 | **Jarvis** (`Meta+J`) | Floating neon HUD assistant. Knows your live system state (CPU, RAM, disk, battery, GPU, updates), answers anything, and proposes commands you run with one click. Optional voice replies (`voice = on`). Text mode: `jarvis "question"`. |
 | **Madz AI Terminal** (`Meta+Enter`) | Code by chatting, Claude-Code style. Type `madz` in any folder: describe what you want, the AI writes files (you see a diff first) and runs commands (you approve each one), reads the output and keeps going until the job is done. `/auto` lets safe commands run without asking. |
+| **Madz Vision** (`Meta+Shift+V`) | Copilot-Vision-style screen assistant. Press the hotkey (region: `Meta+Alt+V`, window: `Meta+Alt+Shift+V`) and ask about anything on screen: "idhu enna error?", "how do I fix this?", "read this text". A local vision model (Qwen3-VL, sized for your RAM, downloaded on first use) plus OCR (Tesseract, English + Tamil) reads error dialogs, terminals and pages exactly, answers in your language and offers a one-click **Run** for the fix. Follow-ups keep the same screenshot. Also: Jarvis 👁 button, `madz see "question"` in the terminal, and "Hey Madz, screen la enna?". Screenshots stay in RAM and never leave the PC unless you set `vision_cloud = yes`. |
 | **Plain-English shell** | Type a sentence at the prompt (`find all pdf files bigger than 10mb`) and Madz answers instead of "command not found". `Ctrl+Space` turns the words on your prompt into a real command. `cmd 2>&1 \| madz explain` explains any error. |
 | **Local + cloud AI** | Default engine is [Ollama](https://ollama.com) with free open models (Qwen3, Qwen2.5-Coder; any Ollama model works). Models are picked for your RAM at first boot. Optional NVIDIA NIM cloud models (Nemotron, Llama, DeepSeek, Kimi...) with a free key from [build.nvidia.com](https://build.nvidia.com): `madz key nvidia nvapi-...`. Any OpenAI-compatible endpoint works too. |
 | **Self-updating** | `madz-update` runs daily: btrfs snapshot first (rollback-safe), then **Madz OS itself** (Madz apps, themes and configs straight from this repo's GitHub releases, or `main` on the rolling channel), Debian packages, Flatpaks, firmware, the Ollama engine, and every AI model. If an NVIDIA GPU is found, it installs the driver so AI runs on the GPU. Security patches also install on their own. |
@@ -44,6 +45,7 @@ madz model qwen2.5-coder:14b # switch local coding model (downloads if needed)
 madz key nvidia nvapi-XXXX   # enable NVIDIA cloud models
 jarvis                       # open the HUD
 jarvis brief                 # system briefing
+madz see "idhu enna error?"  # ask about your screen (Meta+Shift+V opens the panel)
 sudo madz-update             # update everything now
 madz-update --check          # what's waiting (no root)
 sudo madz-update --rollback  # undo the last Madz OS update

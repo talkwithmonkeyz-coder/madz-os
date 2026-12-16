@@ -13,6 +13,14 @@ from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QPush
 
 import madz_ai as ai
 
+
+def wants_screen(text: str) -> bool:
+    try:
+        from vision import wants_screen as ws
+    except ImportError:
+        return False
+    return ws(text)
+
 CYAN, MAGENTA, BG = "#00F0FF", "#FF2BD6", (6, 10, 24, 225)
 CMD_RE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
 
@@ -117,8 +125,13 @@ class Hud(QWidget):
         close = QPushButton("✕")
         close.setObjectName("flat")
         close.clicked.connect(self.close)
+        eye = QPushButton("👁")
+        eye.setObjectName("flat")
+        eye.setToolTip("Madz Vision: ask about your screen (Meta+Shift+V)")
+        eye.clicked.connect(lambda: self.look(self.input.text().strip()))
         top.addWidget(self.orb)
         top.addLayout(col, 1)
+        top.addWidget(eye)
         top.addWidget(close)
 
         self.view = QTextBrowser()
@@ -216,6 +229,10 @@ class Hud(QWidget):
             return
         self.input.clear()
         self.run_btn.hide()
+        if wants_screen(q):
+            self.add("user", q)
+            self.look(q)
+            return
         self.add("user", q)
         self.messages[0] = {"role": "system", "content": self.persona_fn(self.cfg)}  # refresh live facts
         self.messages.append({"role": "user", "content": q})
@@ -228,6 +245,14 @@ class Hud(QWidget):
         self.worker.done.connect(self.on_done)
         self.worker.failed.connect(self.on_fail)
         self.worker.start()
+
+    def look(self, question: str = ""):
+        """Hand over to Madz Vision: hide the HUD so it is not in the screenshot, then open the panel."""
+        self.input.clear()
+        self.add("assistant", "👁 Opening Madz Vision on your screen…")
+        self.hide()
+        args = ["/usr/local/bin/madz-vision"] + ([question] if question else [])
+        QTimer.singleShot(250, lambda: (subprocess.Popen(args), QTimer.singleShot(5000, self.show)))
 
     def on_chunk(self, c: str):
         self.live += c

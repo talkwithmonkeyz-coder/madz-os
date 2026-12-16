@@ -62,6 +62,8 @@ tesseract-ocr-eng
 tesseract-ocr-tam
 poppler-utils
 python3-numpy
+# Madz Vision: screenshot resize + exact on-screen text (English + Tamil)
+python3-pil
 espeak-ng
 libnotify-bin
 kdialog

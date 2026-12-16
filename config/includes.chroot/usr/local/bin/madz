@@ -6,6 +6,7 @@
   madz hack                 Madz Security console: Tanglish/plain request -> security tool, auto-run
   madz hack "scan 10.0.0.5" one-shot security task
   cmd | madz explain        explain output / errors from a pipe
+  madz see ["question"]     look at your screen and answer (Madz Vision; --region, --file PIC, --gui)
   madz key nvidia <KEY>     save an NVIDIA NIM API key (free at build.nvidia.com)
   madz model <name>         switch local model (e.g. qwen2.5-coder:14b)
   madz status               show which AI engine is active
@@ -327,6 +328,7 @@ def main(argv: list[str]) -> int:
         cfg = ai.load_config()
         say(f"ollama: {'up' if ai.ollama_up(cfg) else 'down'}  models: {', '.join(ai.ollama_models(cfg)) or '-'}")
         say(f"nvidia key: {'set' if ai._secret('nvidia') else 'not set'}")
+        say(f"vision: {cfg['vision_model']} (cloud {'allowed' if cfg.get('vision_cloud') == 'yes' else 'off'})")
         try:
             say("active: %s · %s" % ai.pick_backend(cfg, "code"), "green")
         except ai.AIError as e:
@@ -354,6 +356,14 @@ def main(argv: list[str]) -> int:
             say(str(e), "red")
             return 1
         return 0
+    if argv and argv[0] in ("see", "vision", "screen"):
+        # Madz Vision: answers right here in the terminal unless --gui is given
+        rest = argv[1:]
+        if "--gui" in rest:
+            rest = [a for a in rest if a != "--gui"]
+        elif "--text" not in rest:
+            rest = ["--text"] + rest
+        return subprocess.call(["/usr/local/bin/madz-vision", *rest])
     profile = "dev"
     if argv and argv[0] in ("hack", "sec", "security"):
         profile = "security"

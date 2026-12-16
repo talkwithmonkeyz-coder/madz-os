@@ -6,7 +6,6 @@
     { "name": "qwen2.5:3b",         "role": "fast", "min_ram_gb": 12 },
     { "name": "qwen3:4b",           "role": "chat", "min_ram_gb": 7 },
     { "name": "qwen2.5-coder:7b",   "role": "code", "min_ram_gb": 12 },
-    { "name": "qwen3:8b",           "role": "chat", "min_ram_gb": 14 },
-    { "name": "gemma3:4b",          "role": "vision", "min_ram_gb": 8 }
+    { "name": "qwen3:8b",           "role": "chat", "min_ram_gb": 14 }
   ]
 }

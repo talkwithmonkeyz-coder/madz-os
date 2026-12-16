@@ -12,6 +12,10 @@ _launch=Meta+H
 
 [services][madz-gaming-toggle.desktop]
 _launch=Meta+G
+[services][madz-vision.desktop]
+_launch=Meta+Shift+V
+region=Meta+Alt+V
+window=Meta+Alt+Shift+V
 
 [services][madz-terminal.desktop]
 _launch=Meta+Return
