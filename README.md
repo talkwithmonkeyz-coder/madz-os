@@ -24,7 +24,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 **Easiest: GitHub Actions builds it for you.**
 1. Push this folder to a GitHub repo.
 2. Open the **Actions** tab → *Build Madz OS ISO* → wait ~40 min.
-3. Download `madz-os-iso` from the run's artifacts. Push a tag like `v1.0` to publish it as a Release.
+3. Download `madz-os-iso` from the run's artifacts. Push a tag like `v1.0` to publish it as a Release: the ISO is split into <2 GB parts with `SHA256SUMS`, `join-iso.sh` / `join-iso.bat`, and USB boot steps in the release notes (`release/NOTES.md`).
 
 **On your own Debian/Ubuntu machine:** `sudo ./build.sh` (needs ~20 GB free).
 
