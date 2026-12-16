@@ -225,7 +225,7 @@ class Easy(QtWidgets.QWidget):
         v.addLayout(self.chips)
 
         body = QtWidgets.QHBoxLayout(); body.setSpacing(16)
-        self.tasks = QtWidgets.QListWidget(); self.tasks.setObjectName("tasks"); self.tasks.setMinimumWidth(220); self.tasks.setMaximumWidth(340)
+        self.tasks = QtWidgets.QListWidget(); self.tasks.setObjectName("tasks"); self.tasks.setMinimumWidth(190); self.tasks.setMaximumWidth(340)   # 190: leaves room for the button row on 1024x600 netbooks
         self.tasks.currentItemChanged.connect(lambda cur, _p: self.open_task(cur.data(256) if cur else None))
         body.addWidget(self.tasks)
 
