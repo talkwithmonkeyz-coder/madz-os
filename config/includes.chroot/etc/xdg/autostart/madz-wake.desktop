@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz AI wake word
+Comment=Offline "Hey Madz" listener (turn off with: madz-wake off)
+Exec=/usr/local/bin/madz-wake
+Icon=/usr/share/madz/icons/madz-voice.svg
+NoDisplay=true
+X-KDE-autostart-phase=2
+X-GNOME-Autostart-enabled=true

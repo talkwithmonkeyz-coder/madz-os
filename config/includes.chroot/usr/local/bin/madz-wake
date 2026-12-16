@@ -1,0 +1,221 @@
+#!/usr/bin/python3
+"""madz-wake - offline "Hey Madz" wake word for Madz AI.
+
+  madz-wake                     listen in the background (started at login)
+  madz-wake on | off | status   turn the always-on listener on or off
+  madz-wake --simulate "open files"   run a command as if you had said it
+  madz-wake --test-wav FILE [--dry-run]   feed a 16 kHz mono WAV through the pipeline
+
+Everything runs on this PC with Vosk (no cloud, no audio leaves the machine).
+Say "Hey Madz", wait for the chime, then speak: "open firefox", "open downloads",
+"find file resume", "volume up", "lock screen", or ask any question.
+"""
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import wave
+
+sys.path.insert(0, "/usr/lib/madz")
+import voice_intents as vi  # noqa: E402
+
+MODEL_DIR = os.environ.get("MADZ_VOSK_MODEL", "/usr/local/lib/madz/vosk-model")
+RATE = 16000
+CHUNK = 4000  # bytes = 0.125 s
+# The English model has no word "madz", so we listen for what it sounds like.
+GRAMMAR = ["hey mads", "hey madz", "hey max", "hey mats", "hey matt's", "hey mad", "hi mads", "okay mads",
+           "hey maddox", "[unk]"]
+WAKE_RE = re.compile(r"\b(hey|hi|okay|ok)\s+(madz|mads|max|mats|matt's|mad|maddox)\b")
+COMMAND_TIMEOUT = 7.0
+CHIME = "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"
+
+
+def log(msg: str) -> None:
+    print(time.strftime("[%H:%M:%S] ") + msg, flush=True)
+
+
+def enabled() -> bool:
+    import madz_ai as ai
+    return ai.load_config().get("wake_word", "on").lower() in ("on", "yes", "true", "1")
+
+
+def set_enabled(on: bool) -> None:
+    import madz_ai as ai
+    ai.save_user_setting("wake_word", "on" if on else "off")
+    if on:
+        subprocess.Popen([sys.argv[0]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.run(["pkill", "-f", "^/usr/bin/python3 /usr/local/bin/madz-wake$"], check=False)
+
+
+def is_wake(text: str) -> bool:
+    return bool(WAKE_RE.search(text or ""))
+
+
+def chime() -> None:
+    for cmd in (["pw-play", CHIME], ["paplay", CHIME], ["canberra-gtk-play", "-i", "message-new-instant"]):
+        if shutil.which(cmd[0]) and (cmd[0] == "canberra-gtk-play" or os.path.exists(CHIME)):
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+
+
+def mic() -> subprocess.Popen | None:
+    """Raw 16 kHz mono s16le audio on stdout from whatever audio stack is present."""
+    for cmd in (["parec", "--raw", "--format=s16le", f"--rate={RATE}", "--channels=1", "--latency-msec=100"],
+                ["arecord", "-q", "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"]):
+        if shutil.which(cmd[0]):
+            try:
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                time.sleep(0.3)
+                if p.poll() is None:
+                    return p
+            except OSError:
+                continue
+    return None
+
+
+class Listener:
+    """Two-stage recogniser: a tiny grammar that only knows the wake phrase (cheap,
+    few false alarms), then a full recogniser for the command that follows."""
+
+    def __init__(self, dry_run: bool = False, speak: bool = True):
+        from vosk import KaldiRecognizer, Model, SetLogLevel  # type: ignore
+        SetLogLevel(-1)
+        self.K = KaldiRecognizer
+        self.model = Model(MODEL_DIR)
+        self.dry_run, self.speak = dry_run, speak
+        self.events: list[tuple[str, str]] = []
+        self.reset()
+
+    def reset(self) -> None:
+        self.wake = self.K(self.model, RATE, json.dumps(GRAMMAR))
+        self.cmd = None
+        self.cmd_started = 0.0
+        self.audio_t = 0.0
+
+    def triggered(self) -> None:
+        log("wake word heard")
+        self.events.append(("wake", ""))
+        if not self.dry_run:
+            chime()
+            vi.notify("Hey! I'm listening…", "Say a command, e.g. “open firefox”")
+        self.cmd = self.K(self.model, RATE)
+        self.cmd_started = self.audio_t
+
+    def finish(self, text: str) -> None:
+        text = text.strip()
+        log(f"command: {text!r}")
+        if text:
+            intent, reply = vi.handle(text, speak=self.speak, dry_run=self.dry_run)
+            self.events.append(("command", text))
+            self.events.append((intent.kind, intent.arg))
+            log(f"-> {intent.kind}({intent.arg}) : {reply}")
+        elif not self.dry_run:
+            vi.notify("Didn't catch that", "Say “Hey Madz” and try again.")
+        self.reset()
+
+    def feed(self, data: bytes) -> None:
+        self.audio_t += len(data) / (RATE * 2)
+        if self.cmd is None:
+            if self.wake.AcceptWaveform(data):
+                if is_wake(json.loads(self.wake.Result()).get("text", "")):
+                    self.triggered()
+                else:
+                    self.wake = self.K(self.model, RATE, json.dumps(GRAMMAR))
+            elif is_wake(json.loads(self.wake.PartialResult()).get("partial", "")):
+                self.triggered()
+            return
+        if self.cmd.AcceptWaveform(data):
+            text = json.loads(self.cmd.Result()).get("text", "")
+            if text:
+                self.finish(text)
+                return
+        if self.audio_t - self.cmd_started > COMMAND_TIMEOUT:
+            self.finish(json.loads(self.cmd.FinalResult()).get("text", ""))
+
+    def flush(self) -> None:
+        if self.cmd is not None:
+            self.finish(json.loads(self.cmd.FinalResult()).get("text", ""))
+
+
+def run_daemon() -> int:
+    if not enabled():
+        return 0
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "madz-wake.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        log("already running")
+        return 0
+    if not os.path.isdir(MODEL_DIR):
+        log(f"no speech model at {MODEL_DIR}")
+        return 0
+    try:
+        lst = Listener()
+    except Exception as e:  # vosk missing
+        log(f"speech engine unavailable: {e}")
+        return 0
+    log("listening for 'Hey Madz'")
+    while enabled():
+        src = mic()
+        if src is None:
+            time.sleep(20)  # no microphone yet (e.g. USB mic not plugged in)
+            continue
+        try:
+            while True:
+                data = src.stdout.read(CHUNK)
+                if not data:
+                    break
+                lst.feed(data)
+        finally:
+            src.kill()
+        time.sleep(2)
+    return 0
+
+
+def test_wav(path: str, dry_run: bool) -> int:
+    lst = Listener(dry_run=dry_run, speak=not dry_run)
+    wf = wave.open(path, "rb")
+    assert wf.getframerate() == RATE and wf.getnchannels() == 1, "need 16 kHz mono WAV"
+    while True:
+        data = wf.readframes(CHUNK // 2)
+        if not data:
+            break
+        lst.feed(data)
+    lst.feed(b"\0" * RATE * 2 * 2)  # 2 s of silence closes the utterance
+    lst.flush()
+    print(json.dumps(lst.events))
+    return 0 if any(e[0] == "wake" for e in lst.events) else 1
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    if argv and argv[0] in ("on", "off"):
+        set_enabled(argv[0] == "on")
+        print(f"Hey Madz wake word: {argv[0]}")
+        return 0
+    if argv and argv[0] == "status":
+        print(f"Hey Madz wake word: {'on' if enabled() else 'off'}; "
+              f"speech model: {'ok' if os.path.isdir(MODEL_DIR) else 'missing'}")
+        return 0
+    if argv and argv[0] == "--simulate":
+        text = " ".join(a for a in argv[1:] if a != "--dry-run")
+        vi.notify("Hey! I'm listening…", "")
+        intent, reply = vi.handle(text, dry_run="--dry-run" in argv)
+        print(f"{intent.kind}({intent.arg}) : {reply}")
+        return 0
+    if argv and argv[0] == "--test-wav":
+        return test_wav(argv[1], "--dry-run" in argv)
+    return run_daemon()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

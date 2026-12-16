@@ -2,9 +2,9 @@
 """madz-voice - push-to-talk: speak, Madz AI acts.
 
 Records a few seconds from the mic, transcribes offline with Vosk, sends the
-text to Madz AI, then either speaks the answer or (for an action) opens a
-terminal to run the command after you approve it. The Vosk model downloads on
-first boot (needs internet); espeak/Piper handles the voice reply.
+text to Madz AI, which opens apps/files/folders or controls the PC directly, or
+answers (an AI-proposed command only runs after you approve it). The Vosk model ships in the ISO
+(offline); espeak/Piper handles the voice reply.
 """
 from __future__ import annotations
 
@@ -87,31 +87,8 @@ def main() -> int:
         notify("Didn't catch that.")
         say("Sorry, I did not catch that.")
         return 0
-    notify(f"Heard: {heard}")
-    if ai is None:
-        return 0
-    try:
-        sysmsg = "You are Madz AI (voice). Be brief. For an action on this PC reply exactly 'cmd: <bash>'. Else answer. Tamil/Tanglish/English, reply same."
-        out = ai.strip_thinking(ai.chat(
-            [{"role": "system", "content": sysmsg}, {"role": "user", "content": heard}],
-            purpose="fast")).strip()
-    except Exception as e:
-        say("A I is not ready yet.")
-        notify(f"AI not ready: {e}")
-        return 0
-    if out.startswith("cmd:"):
-        cmd = out[4:].strip()
-        if DANGER.search(cmd):
-            say("That command looks dangerous. Blocked.")
-            return 0
-        say("Running it now.")
-        safe = cmd.replace("'", "'\\''")
-        subprocess.Popen(["konsole", "--separate", "-e", "sh", "-c",
-                          f"echo '$ {safe}'; {cmd}; echo; read -n1 -r -p 'Press any key to close…'"],
-                         start_new_session=True)
-    else:
-        print(out)
-        say(out)
+    import voice_intents as vi
+    vi.handle(heard)
     return 0
 
 

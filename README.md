@@ -15,6 +15,8 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | **Local + cloud AI** | Default engine is [Ollama](https://ollama.com) with free open models (Qwen3, Qwen2.5-Coder; any Ollama model works). Models are picked for your RAM at first boot. Optional NVIDIA NIM cloud models (Nemotron, Llama, DeepSeek, Kimi...) with a free key from [build.nvidia.com](https://build.nvidia.com): `madz key nvidia nvapi-...`. Any OpenAI-compatible endpoint works too. |
 | **Self-updating** | `madz-update` runs daily: btrfs snapshot first (rollback-safe), then Debian packages, Flatpaks, firmware, the Ollama engine, and every AI model. If an NVIDIA GPU is found, it installs the driver so AI runs on the GPU. Security patches also install on their own. |
 | **Model channel** | Publish `models.json` in this repo and set `channel_url` in `/etc/madz/madz.conf`; every Madz OS machine adopts new recommended models on its next update, only if they fit its RAM. This is how the OS "upgrades itself before you ask". |
+| **"Hey Madz"** | Offline wake word (Vosk, baked into the ISO, no audio leaves the PC). Say "Hey Madz", hear the chime, then: "open firefox", "open downloads", "find file resume", "open file budget.xlsx", "create folder college", "delete file old notes" (asks first, goes to Trash), "volume up", "mute", "brightness down", "lock screen", "take a screenshot", "wifi off", or any question. Tanglish works too ("firefox open pannu", "spotify moodu"). Toggle: `madz-wake on/off`. Push-to-talk: `Meta+Shift+Space`. |
+| **Zero-setup AI** | First time you use Madz AI, it installs the local engine if needed and downloads a free model sized to your RAM (with progress), then keeps it updated. Turn off with `auto_download = no`. |
 | **Proactive Jarvis** | At login Jarvis gives a short briefing and warns before problems: disk almost full, memory pressure, reboot needed, failed update, new models added. |
 | **2040 look** | Madz Neon colour scheme (cyan/magenta on deep space), Madz Horizon 4K wallpaper, floating dock + top bar, blur, wobbly windows, translucent Konsole with JetBrains Mono, neon zsh prompt, pulsing boot splash, branded login and installer. |
 | **Installer** | Calamares graphical installer, btrfs by default (enables snapshots). |
@@ -81,4 +83,4 @@ tests/                              lint + unit tests (run: ./tests/run.sh)
 
 ## Roadmap
 
-Voice wake word ("Hey Jarvis") with Whisper + Piper · Jarvis tools for settings/apps/files · Android companion (Termux) · remote desktop for phones · custom Plasma widgets.
+Android companion (Termux) · remote desktop for phones · custom Plasma widgets.
