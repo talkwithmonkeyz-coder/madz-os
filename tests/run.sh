@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-phone
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -115,6 +115,15 @@ assert "Exec=/usr/local/bin/madz-welcome" in auto
 assert "madz-welcome --force" in open(R + "/usr/share/applications/madz-setup.desktop").read()
 print("madz setup ok")
 PY
+echo "== madz phone link wiring"
+grep -q '^kdeconnect$' config/package-lists/madz.list.chroot
+grep -q '^qrencode$' config/package-lists/madz.list.chroot
+grep -q 'port 1714:1764 proto tcp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q 'port 1714:1764 proto udp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q 'port 7420 proto tcp' config/hooks/live/0200-madz-services.hook.chroot
+grep -q '"applications:madz-phone.desktop"' $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+test -x $R/usr/local/bin/madz-phone
+echo "phone link ok"
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \

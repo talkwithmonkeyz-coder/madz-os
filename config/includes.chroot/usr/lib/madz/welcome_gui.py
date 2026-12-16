@@ -67,7 +67,7 @@ TOUR = [
     ("madz-security", "Security Console", "describe a target, it runs the right tools"),
     ("madz-hackpad", "Madz Hackpad", "pick a tool, fill the target, one-click run"),
     ("madz-vpn", "Madz VPN", "WireGuard, OpenVPN and Tor in one click"),
-    ("madz-remote", "Madz Remote", "control this PC from your phone"),
+    ("madz-phone", "Madz Phone Link", "notifications, SMS, files and clipboard with your phone"),
     ("madz-timemachine", "Time Machine", "snapshots: undo a bad change"),
     ("madz-theme", "Madz Theme", "change accent colours instantly"),
 ]

@@ -22,6 +22,13 @@ systemctl enable fstrim.timer || true
 if command -v ufw >/dev/null 2>&1; then
   ufw --force default deny incoming || true
   ufw --force default allow outgoing || true
+  # Madz Phone Link (KDE Connect 1714-1764 tcp+udp) and Madz Remote (7420/tcp):
+  # only from private home/office networks, never from the internet.
+  for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    ufw allow from "$net" to any port 1714:1764 proto tcp comment 'Madz Phone Link' || true
+    ufw allow from "$net" to any port 1714:1764 proto udp comment 'Madz Phone Link' || true
+    ufw allow from "$net" to any port 7420 proto tcp comment 'Madz Remote' || true
+  done
   ufw --force enable || true
   systemctl enable ufw.service || true
 fi
