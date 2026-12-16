@@ -1,7 +1,14 @@
 #!/bin/sh
 # Dynamic day-night wallpaper. Picks the day or night Madz aurora by the hour
-# and applies it to the live Plasma session.
+# and applies it to the live Plasma session. Also re-applies Auto appearance
+# (light by day, dark at night) when the user picked "Auto" in Madz Setup.
 set -u
+CONF="$HOME/.config/madz/madz.conf"
+mode=$(sed -n 's/^wallpaper *= *//p' "$CONF" 2>/dev/null | tail -n1)
+look=$(sed -n 's/^appearance *= *//p' "$CONF" 2>/dev/null | tail -n1)
+[ "$look" = "auto" ] && command -v madz-appearance >/dev/null 2>&1 && madz-appearance apply
+# The user picked a fixed (or live) wallpaper in Madz Setup -> leave it alone.
+[ -n "$mode" ] && [ "$mode" != "dynamic" ] && exit 0
 IMG=/usr/share/wallpapers/MadzOS/contents/images
 h=$(date +%H)
 if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w="$IMG/3840x2160-day.png"; else w="$IMG/3840x2160-night.png"; fi

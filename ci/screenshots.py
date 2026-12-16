@@ -133,5 +133,13 @@ try:
     shot("18-login-password")
     key("ret", 60)                  # logging back in must work
     shot("19-logged-in")
+    # Madz Setup (first-login assistant; the live session offers it from Start)
+    key("alt-spc", 3)
+    type_text("Madz Setup")
+    time.sleep(3)
+    key("ret", 14)
+    for n, page in enumerate(("hello", "profile", "appearance", "wallpaper", "madz-ai", "privacy", "all-set")):
+        shot(f"{14 + n}-setup-{page}")
+        key("ret", 3)            # Return = Continue
 finally:
     vm.terminate()

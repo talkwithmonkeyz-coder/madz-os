@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
-python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center
+python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -95,6 +95,25 @@ assert "Current=madz" in hook, "SDDM not pointed at the madz theme"
 assert "CompositorCommand=kwin_wayland" in hook, "Wayland greeter needs a compositor (weston is not installed)"
 assert not os.path.exists(R + "/etc/sddm.conf.d/10-madz-theme.conf"), "stale sddm conf would override the theme"
 print("sddm theme ok")
+PY
+echo "== madz setup (welcome) wiring"
+python3 - "$R" <<'PY'
+import importlib.machinery, importlib.util, datetime, os, re, sys
+R = sys.argv[1]
+ld = importlib.machinery.SourceFileLoader("ma", R + "/usr/local/bin/madz-appearance")
+spec = importlib.util.spec_from_loader("ma", ld); ma = importlib.util.module_from_spec(spec); ld.exec_module(ma)
+assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 9)) == "light"
+assert ma.resolve("auto", datetime.datetime(2026, 1, 1, 22)) == "dark"
+assert ma.resolve("dark") == "dark" and set(ma.LOOKS) == {"light", "dark"}
+src = open(R + "/usr/lib/madz/welcome_gui.py").read()
+for page in ("page_hello", "page_profile", "page_look", "page_wallpaper", "page_ai", "page_privacy", "page_done"):
+    assert f"def {page}" in src, page
+for icon in re.findall(r'\("(madz-[a-z]+)", "', src):
+    assert os.path.exists(f"{R}/usr/share/madz/icons/{icon}.svg"), "tour icon missing: " + icon
+auto = open(R + "/etc/skel/.config/autostart/madz-welcome.desktop").read()
+assert "Exec=/usr/local/bin/madz-welcome" in auto
+assert "madz-welcome --force" in open(R + "/usr/share/applications/madz-setup.desktop").read()
+print("madz setup ok")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \

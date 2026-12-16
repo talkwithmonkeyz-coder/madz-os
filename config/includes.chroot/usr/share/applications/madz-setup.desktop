@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Setup
+GenericName=Welcome & setup assistant
+Comment=Profile photo, light/dark look, wallpaper, Madz AI model and privacy
+Exec=madz-welcome --force
+Icon=/usr/share/madz/icons/madz-setup.svg
+Categories=Settings;System;
+Keywords=welcome;setup;onboarding;theme;wallpaper;profile;privacy;model;
+StartupWMClass=madz-setup

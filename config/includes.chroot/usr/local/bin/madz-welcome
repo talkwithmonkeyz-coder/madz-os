@@ -1,30 +1,12 @@
-#!/bin/bash
-# One-time friendly welcome, shown on first login. Points at the main features.
-mark="$HOME/.local/share/madz/welcome-shown"
-[ -e "$mark" ] && exit 0
-mkdir -p "$(dirname "$mark")"; touch "$mark"
-sleep 6
-command -v kdialog >/dev/null || exit 0
-kdialog --title "Welcome to Madz OS" --icon madz-logo --msgbox \
-"Welcome, $(whoami)! A quick tour:
+#!/usr/bin/python3
+"""madz-welcome - Madz Setup, the macOS-style first-login setup assistant.
 
-•  Start menu (M, bottom-left of the dock)  —  apps, search, power
-•  Madz Spotlight  —  Meta+Space  —  launch apps, do math, or ask Madz AI (do anything)
-•  Madz Voice  —  Meta+Shift+Space  —  push to talk, speak and Madz AI acts (Tamil/Tanglish/English)
-•  Madz AI terminal  —  Meta+Enter  —  just type what you want, in Tanglish too
-•  Madz Security Console  —  'hack' in Start  —  describe a target, it runs the right tools
-•  Madz AI assistant  —  Meta+J  —  ask anything, system help
-•  Madz Editor IDE  —  VS Code with built-in local AI (Cursor-style), no cloud key
-•  Madz Hackpad  —  pick a tool, fill the target, 1-click run; AI suggests the next command
-•  Madz VPN  —  import WireGuard/OpenVPN + Tor, one-click connect
-•  Madz Remote  —  control this PC from your phone browser (Android & iOS); open 'Madz Remote' to scan the QR
-•  Madz Hub  —  Meta+H  —  glance dashboard: clock, weather, CPU/RAM/disk, AI tip, quick launch
-•  Madz Vision  —  Madz AI looks at your screen and explains it (reads it out too)
-•  Madz Theme  —  switch accent colours / looks instantly (also: say 'theme-ah green-ah maathu')
-•  Madz Time Machine  —  BTRFS snapshots: save a point, roll back if something breaks
-•  Madz Mesh  —  Tailscale: link all your devices on one private network
-•  Madz Android  —  run Android apps (Waydroid) · Face/Fingerprint unlock in 'Madz Face Unlock'
-•  Gaming  —  Steam + ProtonUp + Bottles (Windows games/apps), gamemode + MangoHUD built in
-•  Files Meta+E · Settings Meta+I · Screenshot Meta+Shift+S · Show desktop Meta+D
+Shows once per user (autostart). Re-run any time: Start > "Madz Setup",
+or `madz-welcome --force`.
+"""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import welcome_gui  # noqa: E402
 
-Everything updates itself. Security tools are for systems you own or may test."
+if __name__ == "__main__":
+    sys.exit(welcome_gui.main(sys.argv[1:]))

@@ -63,6 +63,14 @@ def read_disk():
     return int(100 * used / total), total // (1024**3)
 
 
+def weather_allowed() -> bool:
+    """Madz Setup > Privacy > 'Location for weather' ([privacy] weather = no turns it off)."""
+    import configparser
+    cp = configparser.ConfigParser()
+    cp.read(os.path.expanduser("~/.config/madz/madz.conf"))
+    return cp.get("privacy", "weather", fallback="yes").lower() not in ("no", "off", "false", "0")
+
+
 class Weather(QtCore.QThread):
     got = QtCore.pyqtSignal(str)
 
@@ -124,7 +132,10 @@ class Hub(QtWidgets.QWidget):
         g.addLayout(qrow, 3, 0, 1, 2)
 
         self.tick(); self.timer = QtCore.QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(2000)
-        self.w = Weather(); self.w.got.connect(self.weather.setText); self.w.start()
+        if weather_allowed():
+            self.w = Weather(); self.w.got.connect(self.weather.setText); self.w.start()
+        else:
+            self.weather.setText("Off  (Privacy: location)")
         if ai is not None:
             try:
                 tips = ai.suggestions()

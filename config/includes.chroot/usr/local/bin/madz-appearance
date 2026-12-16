@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+"""madz-appearance - switch Madz OS between Light, Dark and Auto (macOS-style).
+
+  madz-appearance light      # WhiteSur light everywhere
+  madz-appearance dark       # WhiteSur dark (default Madz look)
+  madz-appearance auto       # light 07:00-19:00, dark at night (follows the clock)
+  madz-appearance apply      # re-apply the saved choice (used by the day/night timer)
+  madz-appearance status
+
+The choice is saved in ~/.config/madz/madz.conf [desktop] appearance=...
+Madz Setup (first login) and Madz AI ("light mode-ku maathu") both call this.
+"""
+import configparser
+import datetime
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path.home() / ".config" / "madz" / "madz.conf"
+
+LOOKS = {
+    "dark": {"colors": "WhiteSurDark", "plasma": "WhiteSur-dark", "kvantum": "WhiteSurDark",
+             "widget": "kvantum-dark", "deco": "__aurorae__svg__WhiteSur-dark",
+             "gtk_scheme": "prefer-dark", "gtk_dark": "1"},
+    "light": {"colors": "WhiteSur", "plasma": "WhiteSur", "kvantum": "WhiteSur",
+              "widget": "kvantum", "deco": "__aurorae__svg__WhiteSur",
+              "gtk_scheme": "default", "gtk_dark": "0"},
+}
+
+
+def _run(*cmd):
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+
+
+def saved_mode() -> str:
+    cp = configparser.ConfigParser()
+    cp.read(CONF)
+    return cp.get("desktop", "appearance", fallback="dark")
+
+
+def save_mode(mode: str) -> None:
+    cp = configparser.ConfigParser()
+    cp.read(CONF)
+    if not cp.has_section("desktop"):
+        cp.add_section("desktop")
+    cp.set("desktop", "appearance", mode)
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    with open(CONF, "w") as fh:
+        cp.write(fh)
+
+
+def resolve(mode: str, now=None) -> str:
+    """auto -> light by day (07-19), dark by night."""
+    if mode != "auto":
+        return mode
+    h = (now or datetime.datetime.now()).hour
+    return "light" if 7 <= h < 19 else "dark"
+
+
+def _gtk_ini(dark: str) -> None:
+    for ver in ("gtk-3.0", "gtk-4.0"):
+        p = Path.home() / ".config" / ver / "settings.ini"
+        cp = configparser.ConfigParser()
+        cp.optionxform = str
+        cp.read(p)
+        if not cp.has_section("Settings"):
+            cp.add_section("Settings")
+        cp.set("Settings", "gtk-application-prefer-dark-theme", dark)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "w") as fh:
+            cp.write(fh, space_around_delimiters=False)
+
+
+def apply(kind: str) -> None:
+    t = LOOKS[kind]
+    _run("plasma-apply-colorscheme", t["colors"])
+    _run("plasma-apply-desktoptheme", t["plasma"])
+    kv = Path.home() / ".config" / "Kvantum" / "kvantum.kvconfig"
+    kv.parent.mkdir(parents=True, exist_ok=True)
+    kv.write_text(f"[General]\ntheme={t['kvantum']}\n")
+    _run("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "widgetStyle", t["widget"])
+    _run("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library",
+         "org.kde.kwin.aurorae")
+    _run("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", t["deco"])
+    _run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+    _run("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", t["gtk_scheme"])
+    _gtk_ini(t["gtk_dark"])
+    _run("dbus-send", "--session", "--type=signal", "/KGlobalSettings",
+         "org.kde.KGlobalSettings.notifyChange", "int32:2", "int32:0")
+
+
+def main(argv) -> int:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    cmd = argv[0].lower()
+    if cmd == "status":
+        m = saved_mode()
+        print(f"{m} (now {resolve(m)})")
+        return 0
+    if cmd == "apply":
+        apply(resolve(saved_mode()))
+        return 0
+    if cmd in ("light", "dark", "auto"):
+        save_mode(cmd)
+        apply(resolve(cmd))
+        _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{cmd.capitalize()} mode on")
+        print(f"appearance: {cmd}")
+        return 0
+    print("usage: madz-appearance light|dark|auto|apply|status")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
