@@ -15,6 +15,9 @@ plasma-pa
 plasma-systemmonitor
 kde-config-sddm
 breeze-gtk-theme
+gtk2-engines-pixbuf
+libglib2.0-bin
+gsettings-desktop-schemas
 xdg-desktop-portal-kde
 kwalletmanager
 partitionmanager

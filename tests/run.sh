@@ -36,6 +36,15 @@ for dsk in glob.glob(f"{R}/usr/share/applications/madz-*.desktop"):
 assert not missing, "missing icon files: " + str(missing)
 print(len(glob.glob(f"{R}/usr/share/madz/icons/*.svg")), "icons ok")
 PY
+echo "== macOS (WhiteSur) theme wiring"
+for f in $R/etc/gtk-3.0/settings.ini $R/etc/gtk-4.0/settings.ini $R/etc/skel/.config/gtk-3.0/settings.ini $R/etc/skel/.config/gtk-4.0/settings.ini; do
+  grep -q '^gtk-theme-name=WhiteSur-Dark$' "$f" || { echo "not WhiteSur: $f"; exit 1; }
+done
+grep -q "gtk-theme='WhiteSur-Dark'" $R/usr/share/glib-2.0/schemas/90_madz-theme.gschema.override
+grep -q '__aurorae__svg__WhiteSur-dark' $R/etc/xdg/kwinrc
+grep -q '^widgetStyle=kvantum-dark' $R/etc/xdg/kdeglobals
+! grep -rq 'Breeze-Dark\|Papirus-Dark$' $R/etc/gtk-3.0 $R/etc/gtk-4.0 $R/usr/share/plasma/look-and-feel/org.madz.desktop/contents/defaults
+echo "theme wiring ok"
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-warm $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say \

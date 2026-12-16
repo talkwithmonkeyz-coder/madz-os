@@ -11,7 +11,7 @@ S=ws
 A=/usr/share/aurorae/themes/WhiteSur-dark
 if [ -d "$S/aurorae/main/WhiteSur-dark" ]; then
   rm -rf "$A"; mkdir -p "$A"
-  cp -r "$S/aurorae/main/WhiteSur-dark/." "$A/"                 # decoration.svg
+  cp -R "$S/aurorae/main/WhiteSur-dark/." "$A/"                 # decoration.svg
   cp "$S/aurorae/common/assets-dark/"*.svg "$A/" 2>/dev/null   # titlebar button assets
   cp "$S/aurorae/metadata.desktop" "$S/aurorae/metadata.json" "$A/" 2>/dev/null
   cp "$S/aurorae/main/WhiteSur-darkrc" "$A/WhiteSur-darkrc" 2>/dev/null
@@ -20,13 +20,13 @@ fi
 
 # --- Plasma desktop theme, colour scheme, Kvantum, cursors -------------------
 mkdir -p /usr/share/plasma/desktoptheme /usr/share/color-schemes /usr/share/Kvantum
-[ -d "$S/plasma/desktoptheme/WhiteSur-dark" ] && cp -r "$S/plasma/desktoptheme/WhiteSur-dark" /usr/share/plasma/desktoptheme/
+[ -d "$S/plasma/desktoptheme/WhiteSur-dark" ] && cp -R "$S/plasma/desktoptheme/WhiteSur-dark" /usr/share/plasma/desktoptheme/
 find "$S" -name '*.colors' -exec cp {} /usr/share/color-schemes/ \;
-for d in "$S"/Kvantum/WhiteSur*; do [ -d "$d" ] && cp -r "$d" /usr/share/Kvantum/; done
+for d in "$S"/Kvantum/WhiteSur*; do [ -d "$d" ] && cp -R "$d" /usr/share/Kvantum/; done
 
 T2=$(mktemp -d)
 if git -c advice.detachedHead=false clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git "$T2/c"; then
-  [ -d "$T2/c/dist" ] && cp -r "$T2/c/dist" /usr/share/icons/WhiteSur-cursors
+  [ -d "$T2/c/dist" ] && cp -R "$T2/c/dist" /usr/share/icons/WhiteSur-cursors
 fi
 
 # --- SDDM macOS login theme (WhiteSur-dark) ---------------------------------
@@ -34,7 +34,7 @@ for V in WhiteSur-6.2 WhiteSur-6.0 WhiteSur-5.0; do
   if [ -d "$S/sddm/$V" ]; then
     D=/usr/share/sddm/themes/WhiteSur-dark
     rm -rf "$D"; mkdir -p "$D"
-    cp -r "$S/sddm/$V/." "$D/"
+    cp -R "$S/sddm/$V/." "$D/"
     cp "$S/sddm/images/background-dark.jpeg" "$D/background.jpeg" 2>/dev/null
     cp "$S/sddm/images/preview-dark.jpeg" "$D/preview.jpeg" 2>/dev/null
     echo "Madz SDDM login: WhiteSur-dark ($V)"
