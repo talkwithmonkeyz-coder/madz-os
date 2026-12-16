@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Madz NEXUS
+GenericName=AI Control Core
+Comment=Tell your PC what to do in English or Tanglish -- NEXUS plans it and does it (Meta+X)
+Exec=madz-nexus
+Icon=/usr/share/madz/icons/madz-nexus.svg
+Categories=Utility;System;
+Keywords=ai;agent;jarvis;nexus;control;voice;assistant;automation;
+X-KDE-Shortcuts=Meta+X
+Actions=Listen;Sentinel;
+
+[Desktop Action Listen]
+Name=Listen (voice command)
+Exec=madz-nexus --listen
+
+[Desktop Action Sentinel]
+Name=Open in Sentinel mode
+Exec=madz-nexus --mode sentinel

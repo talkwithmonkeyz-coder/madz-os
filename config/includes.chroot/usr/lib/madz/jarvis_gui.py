@@ -114,11 +114,15 @@ class Hud(QWidget):
         col = QVBoxLayout()
         col.addWidget(title)
         col.addWidget(self.status)
+        nexus = QPushButton("⚡ NEXUS")
+        nexus.setToolTip("Hand this over to Madz NEXUS: it plans and carries out the whole task (Meta+X)")
+        nexus.clicked.connect(self.to_nexus)
         close = QPushButton("✕")
         close.setObjectName("flat")
         close.clicked.connect(self.close)
         top.addWidget(self.orb)
         top.addLayout(col, 1)
+        top.addWidget(nexus)
         top.addWidget(close)
 
         self.view = QTextBrowser()
@@ -256,6 +260,11 @@ class Hud(QWidget):
         self.transcript[-1] = self.bubble("assistant", f"<span style='color:#FF6B8B'>{html.escape(err)}</span>"
                                           .replace("\n", "<br>"))
         self.render()
+
+    def to_nexus(self):
+        q = self.input.text().strip()
+        subprocess.Popen(["madz-nexus"] + ([q] if q else []), start_new_session=True)
+        self.close()
 
     def run_cmd(self):
         if not self.pending_cmd:

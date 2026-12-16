@@ -10,6 +10,7 @@ Debian 13 (trixie) base · KDE Plasma 6 on Wayland · local AI built in.
 | Feature | What it does |
 |---|---|
 | **Jarvis** (`Meta+J`) | Floating neon HUD assistant. Knows your live system state (CPU, RAM, disk, battery, GPU, updates), answers anything, and proposes commands you run with one click. Optional voice replies (`voice = on`). Text mode: `jarvis "question"`. |
+| **Madz NEXUS** (`Meta+X`) | Animated AI control core. Say or type what you want in English or Tanglish ("firefox open pannu, apram volume 40 and set a 5 minute timer") and NEXUS plans it, shows every step with a risk badge, and carries it out. Instant offline rules for everyday actions, local AI agent loop for anything else. Changes to the system wait for your AUTHORIZE; destructive commands are always blocked. Two moods: crimson *Overdrive* and azure *Sentinel*. "Hey Madz" multi-step commands go here too. CLI: `madz-nexus --cli "..."`. |
 | **Madz AI Terminal** (`Meta+Enter`) | Code by chatting, Claude-Code style. Type `madz` in any folder: describe what you want, the AI writes files (you see a diff first) and runs commands (you approve each one), reads the output and keeps going until the job is done. `/auto` lets safe commands run without asking. |
 | **Plain-English shell** | Type a sentence at the prompt (`find all pdf files bigger than 10mb`) and Madz answers instead of "command not found". `Ctrl+Space` turns the words on your prompt into a real command. `cmd 2>&1 \| madz explain` explains any error. |
 | **Local + cloud AI** | Default engine is [Ollama](https://ollama.com) with free open models (Qwen3, Qwen2.5-Coder; any Ollama model works). Models are picked for your RAM at first boot. Optional NVIDIA NIM cloud models (Nemotron, Llama, DeepSeek, Kimi...) with a free key from [build.nvidia.com](https://build.nvidia.com): `madz key nvidia nvapi-...`. Any OpenAI-compatible endpoint works too. |
@@ -43,6 +44,8 @@ madz model qwen2.5-coder:14b # switch local coding model (downloads if needed)
 madz key nvidia nvapi-XXXX   # enable NVIDIA cloud models
 jarvis                       # open the HUD
 jarvis brief                 # system briefing
+madz-nexus "dark mode podu and play music"   # NEXUS: plan + do it
+madz-nexus --plan "install vlc"               # show the plan only
 sudo madz-update             # update everything now
 madz-update --check          # what's waiting (no root)
 sudo madz-update --rollback  # undo the last Madz OS update
@@ -69,6 +72,8 @@ config/hooks/live/                  branding, services, installer setup (run ins
 config/includes.chroot/             files copied into the OS
   usr/lib/madz/madz_ai.py           AI core: Ollama / NVIDIA NIM / OpenAI-compatible, system awareness
   usr/lib/madz/jarvis_gui.py        Jarvis HUD (PyQt6)
+  usr/lib/madz/nexus_core.py        NEXUS agent: planner, risk gate, executor
+  usr/lib/madz/nexus_gui.py         NEXUS animated HUD (PyQt6)
   usr/local/bin/madz                AI terminal
   usr/local/bin/jarvis              assistant CLI + launcher
   usr/local/bin/madz-update         self-update engine (+ systemd timer)
