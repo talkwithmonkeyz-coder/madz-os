@@ -17,18 +17,18 @@ sed -i 's/^Inherits=.*/Inherits=Papirus-Dark,breeze-dark,breeze,hicolor/' "$TD/i
 
 # full icon directories (dash has no brace expansion -> explicit loop)
 for d in actions animations apps categories devices emblems emotes mimes places preferences; do
-  [ -d "ws/src/$d" ] && cp -r "ws/src/$d" "$TD/"
+  [ -d "ws/src/$d" ] && cp -R "ws/src/$d" "$TD/"
 done
 for s in 16 22 24 32 symbolic; do
-  [ -d "ws/src/status/$s" ] && cp -r "ws/src/status/$s" "$TD/status/"
+  [ -d "ws/src/status/$s" ] && cp -R "ws/src/status/$s" "$TD/status/"
 done
 
-# de-dupe symlink overlay (shrinks the theme; symlinks preserved by cp -r)
+# de-dupe symlink overlay (shrinks the theme; symlinks preserved by cp -R)
 for d in actions apps categories devices emblems emotes mimes places preferences; do
-  [ -d "ws/links/$d" ] && cp -r "ws/links/$d" "$TD/"
+  [ -d "ws/links/$d" ] && cp -R "ws/links/$d" "$TD/"
 done
 for s in 16 22 24 32 symbolic; do
-  [ -d "ws/links/status/$s" ] && cp -r "ws/links/status/$s" "$TD/status/"
+  [ -d "ws/links/status/$s" ] && cp -R "ws/links/status/$s" "$TD/status/"
 done
 
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$TD" 2>/dev/null || true

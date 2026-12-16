@@ -79,7 +79,7 @@ for m in "${installed[@]}" "${wanted[@]}"; do
   echo "pull $m"; ollama pull "$m" >/dev/null 2>&1 || fail "pull $m"
 done
 
-if lspci 2>/dev/null | grep -qi 'vga.*nvidia\|3d.*nvidia' && ! dpkg -s nvidia-driver >/dev/null 2>&1; then
+if grep -qi 'vga.*nvidia\|3d.*nvidia' <<<"$(lspci 2>/dev/null)" && ! dpkg -s nvidia-driver >/dev/null 2>&1; then
   step "NVIDIA GPU detected: installing driver for GPU-accelerated AI"
   apt-get -y -q install nvidia-driver firmware-misc-nonfree && touch "$STATE/nvidia-reboot" || fail "nvidia driver"
 fi
