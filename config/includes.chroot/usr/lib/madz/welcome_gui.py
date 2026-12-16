@@ -60,6 +60,7 @@ AVATAR_PRESETS = [  # (glyph or "" for initials, gradient top, gradient bottom)
 TOUR = [
     ("madz-spotlight", "Madz Spotlight", "Meta+Space · launch, calculate or ask AI"),
     ("madz-voice", "Madz Voice", "Meta+Shift+Space · talk in Tamil/Tanglish/English"),
+    ("madz-captions", "Madz Captions", "Meta+Alt+C · live subtitles + Tamil/English translate"),
     ("madz-terminal", "Madz AI Terminal", "Meta+Enter · type what you want, it does it"),
     ("madz-ai", "Madz AI", "Meta+J · your assistant for anything"),
     ("madz-hub", "Madz Hub", "Meta+H · weather, vitals and quick launch"),

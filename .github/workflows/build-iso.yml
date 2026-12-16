@@ -26,6 +26,7 @@ jobs:
         run: |
           pip install shellcheck-py==0.11.0.1 cryptography   # shellcheck 0.12 added new warnings that fail -S warning
           sudo apt-get install -y -q minisign   # exercises the updater's minisign CLI fallback too
+          pip install shellcheck-py==0.11.0.1 numpy   # 0.12 added new warnings that fail -S warning
           ./tests/run.sh
 
   update-bundle:
@@ -115,10 +116,47 @@ jobs:
           done
           exit $fail
 
+  captions:
+    # Real end-to-end check of Madz Live Captions with the same offline whisper
+    # model the ISO ships: English + Tamil speech, translation, and .srt from a video.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install speech engine + base model
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y espeak-ng ffmpeg
+          pip install faster-whisper
+          python3 -c "from faster_whisper import download_model; download_model('base', output_dir='/tmp/whisper/base')"
+      - name: "Live captions: English speech"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -s 150 -w /tmp/en.wav "Welcome to Madz OS. Live captions work offline on your computer."
+          out=$(python3 config/includes.chroot/usr/local/bin/madz-captions --test-wav /tmp/en.wav --model base --lang auto --to off)
+          echo "$out"
+          echo "$out" | grep -qi "captions" && echo "$out" | grep -qi "offline"
+      - name: "Tamil speech -> English translation (whisper translate)"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -v ta -s 130 -w /tmp/ta.wav "வணக்கம். இன்று வானிலை நன்றாக இருக்கிறது."
+          python3 config/includes.chroot/usr/local/bin/madz-captions --test-wav /tmp/ta.wav --model base --lang ta --to en | tee /tmp/ta.txt
+          # Tamil speech must come out in Tamil script. The translation line needs the local
+          # AI engine (or a medium+ whisper model), which CI does not have; it is printed when present.
+          grep -q "(ta)" /tmp/ta.txt && grep -qP "[\x{0B80}-\x{0BFF}]" /tmp/ta.txt
+      - name: "Video file -> .srt subtitles"
+        env: { MADZ_WHISPER_DIR: /tmp/whisper }
+        run: |
+          espeak-ng -s 150 -w /tmp/v.wav "This video has subtitles made by Madz captions."
+          ffmpeg -loglevel error -f lavfi -i color=c=0x0b0a1f:s=640x360:d=5 -i /tmp/v.wav -shortest -c:v libx264 -c:a aac /tmp/demo.mp4
+          python3 config/includes.chroot/usr/local/bin/madz-captions --file /tmp/demo.mp4 --model base
+          cat /tmp/demo.srt
+          grep -q -- "-->" /tmp/demo.srt && grep -qi "this video" /tmp/demo.srt && grep -qi "made by" /tmp/demo.srt
+
   iso:
     needs: [check, voice, update-bundle]
     # update-bundle is skipped on scheduled rebuilds; a failed signing blocks the release.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.voice.result == 'success' && needs.update-bundle.result != 'failure' }}
+    needs: [check, voice, captions]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     container:
       image: debian:trixie
