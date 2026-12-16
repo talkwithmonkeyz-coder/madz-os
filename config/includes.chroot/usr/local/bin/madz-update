@@ -1,44 +1,100 @@
 #!/bin/bash
 # madz-update: keeps Madz OS current without being asked.
 #  1. snapshot (btrfs + snapper, if available) so any update can be rolled back
-#  2. Debian packages (security + regular), Flatpak apps, firmware
-#  3. Ollama engine + every installed AI model (pull = fetch newer weights if published)
-#  4. optional model "channel" -> adopt newly recommended models automatically
-#  5. NVIDIA GPU? install the driver so local AI runs on the GPU
+#  2. Madz OS itself: Madz apps, themes and configs from GitHub (stable releases or rolling main)
+#  3. Debian packages (security + regular), Flatpak apps, firmware
+#  4. Ollama engine + every installed AI model (pull = fetch newer weights if published)
+#  5. optional model "channel" -> adopt newly recommended models automatically
+#  6. NVIDIA GPU? install the driver so local AI runs on the GPU
+#
+#  madz-update                 update everything now
+#  madz-update --auto          what the daily timer runs (respects [update] auto = yes/no)
+#  madz-update --check         list available updates (no root needed)
+#  madz-update --madz-only     only Madz OS components
+#  madz-update --rollback      undo the last Madz OS components update
+#  madz-update --set KEY=VAL   auto=yes|no, channel=stable|rolling, notify=yes|no
+#  GUI: "Madz Update" in the Start menu (madz-update-center)
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 LOG=/var/log/madz-update.log
 STATE=/var/lib/madz
 CONF=/etc/madz/madz.conf
-mkdir -p "$STATE"
-exec > >(tee -a "$LOG") 2>&1
+conf_early() { sed -n "/^\[update\]/,/^\[/s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$CONF" 2>/dev/null | tail -1; }
+UPDATER=/usr/lib/madz/updater.py
+MODE=all
+case "${1:-}" in
+  --check) exec python3 "$UPDATER" check "${@:2}" ;;
+  --auto) MODE=auto ;;
+  --madz-only) MODE=madz ;;
+  --rollback|--set) ;;
+  --help|-h) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  "") ;;
+  *) echo "Unknown option: $1 (see madz-update --help)"; exit 2 ;;
+esac
 
-[ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo madz-update"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo madz-update ${*}"; exit 1; }
+mkdir -p "$STATE"
+
+case "${1:-}" in
+  --rollback) exec python3 "$UPDATER" rollback ;;
+  --set) exec python3 "$UPDATER" set "${@:2}" ;;
+esac
+
+# Timer run with auto-update switched off: only look, the desktop notifier tells the user.
+if [ "$MODE" = auto ] && [ "$(conf_early auto)" = no ]; then
+  echo "Automatic updates are off ([update] auto = no). Checking only."
+  apt-get update -q >/dev/null 2>&1 || true
+  exit 0
+fi
+
+exec > >(tee -a "$LOG") 2>&1
 
 conf() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$CONF" | tail -1; }
 step() { printf '\n\033[38;5;51m▶ %s\033[0m\n' "$*"; }
 STATUS=ok
 NEW_MODELS=()
+MADZ_FROM=""; MADZ_TO=""; APT_COUNT=0
 fail() { echo "!! $*"; STATUS=failed; }
+progress() { echo "##PROGRESS $1 $2"; }   # read by the Madz Update window
 
 online() { curl -fsS --max-time 8 -o /dev/null https://github.com; }
 for _ in $(seq 1 30); do online && break; sleep 10; done
 online || { echo "No internet, skipping update."; exit 0; }
 
 echo "=== Madz update $(date -Is) ==="
+progress 5 "Getting ready"
 
 if command -v snapper >/dev/null && snapper -c root list >/dev/null 2>&1; then
   step "Snapshot before update"
   snapper -c root create --description "madz-update $(date +%F)" --cleanup-algorithm number || true
 fi
 
+step "Madz OS"
+progress 15 "Updating Madz OS"
+rm -f "$STATE/madz-component-result.json"
+python3 "$UPDATER" apply || fail "Madz components"
+if [ -s "$STATE/madz-component-result.json" ]; then
+  MADZ_FROM=$(jq -r 'select(.changed) | .from // empty' "$STATE/madz-component-result.json")
+  MADZ_TO=$(jq -r 'select(.changed) | .to // empty' "$STATE/madz-component-result.json")
+fi
+if [ "$MODE" = madz ]; then
+  printf '{"when":"%s","status":"%s","madz_from":"%s","madz_to":"%s","packages":0,"new_models":[],"reboot":false}\n' \
+    "$(date '+%d %b %H:%M')" "$STATUS" "$MADZ_FROM" "$MADZ_TO" > "$STATE/last-update.json"
+  progress 100 "Done"
+  echo "=== done: $STATUS ==="
+  exit 0
+fi
+
 step "System packages"
+progress 30 "Updating system packages"
 apt-get update -q || fail "apt update"
+APT_COUNT=$(apt list --upgradable 2>/dev/null | grep -c 'upgradable from' || true)
 apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade || fail "apt upgrade"
 apt-get -y -q autoremove --purge || true
 
 if command -v flatpak >/dev/null; then
   step "Flatpak apps"
+  progress 55 "Updating apps"
   flatpak update -y --noninteractive || fail "flatpak"
 fi
 
@@ -48,6 +104,7 @@ if command -v fwupdmgr >/dev/null; then
 fi
 
 step "AI engine (Ollama)"
+progress 70 "Updating AI engine"
 latest=$(curl -fsS --max-time 15 https://api.github.com/repos/ollama/ollama/releases/latest | jq -r .tag_name 2>/dev/null | sed 's/^v//')
 current=$(ollama --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)
 if [ -z "$current" ] || { [ -n "$latest" ] && [ "$latest" != "$current" ]; }; then
@@ -60,6 +117,7 @@ systemctl enable --now ollama >/dev/null 2>&1 || true
 for _ in $(seq 1 20); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
 
 step "AI models"
+progress 80 "Updating AI models"
 mapfile -t installed < <(ollama list 2>/dev/null | awk 'NR>1{print $1}')
 wanted=("$(conf chat_model)" "$(conf code_model)" "$(conf fast_model)")
 channel=$(conf channel_url)
@@ -79,11 +137,15 @@ for m in "${installed[@]}" "${wanted[@]}"; do
   echo "pull $m"; ollama pull "$m" >/dev/null 2>&1 || fail "pull $m"
 done
 
-if lspci 2>/dev/null | grep -qi 'vga.*nvidia\|3d.*nvidia' && ! dpkg -s nvidia-driver >/dev/null 2>&1; then
+if grep -qi 'vga.*nvidia\|3d.*nvidia' <<< "$(lspci 2>/dev/null)" && ! dpkg -s nvidia-driver >/dev/null 2>&1; then
   step "NVIDIA GPU detected: installing driver for GPU-accelerated AI"
   apt-get -y -q install nvidia-driver firmware-misc-nonfree && touch "$STATE/nvidia-reboot" || fail "nvidia driver"
 fi
 
 newj=$(printf '%s\n' "${NEW_MODELS[@]:-}" | jq -R . | jq -sc 'map(select(length>0))')
-printf '{"when":"%s","status":"%s","new_models":%s}\n' "$(date '+%d %b %H:%M')" "$STATUS" "$newj" > "$STATE/last-update.json"
+REBOOT=false
+{ [ -e /run/reboot-required ] || [ -e "$STATE/nvidia-reboot" ]; } && REBOOT=true
+printf '{"when":"%s","status":"%s","madz_from":"%s","madz_to":"%s","packages":%s,"new_models":%s,"reboot":%s}\n' \
+  "$(date '+%d %b %H:%M')" "$STATUS" "$MADZ_FROM" "$MADZ_TO" "${APT_COUNT:-0}" "$newj" "$REBOOT" > "$STATE/last-update.json"
+progress 100 "Done"
 echo "=== done: $STATUS ==="

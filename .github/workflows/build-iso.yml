@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lint and unit tests
         run: |
-          pip install shellcheck-py
+          pip install shellcheck-py==0.11.0.1
           ./tests/run.sh
 
   iso:
@@ -34,7 +34,7 @@ jobs:
       - name: Install live-build
         run: |
           apt-get update
-          apt-get install -y live-build debootstrap xorriso squashfs-tools mtools dosfstools ca-certificates
+          apt-get install -y live-build debootstrap xorriso squashfs-tools mtools dosfstools ca-certificates python3
       - name: Check package list exists in Debian
         run: |
           sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources

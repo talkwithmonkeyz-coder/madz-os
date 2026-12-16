@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Update
+GenericName=Software Update
+Comment=Update Madz OS, apps and AI models; auto-update settings and undo
+Exec=/usr/local/bin/madz-update-center
+Icon=/usr/share/madz/icons/madz-update.svg
+Categories=System;Settings;
+Keywords=update;upgrade;software;release;rollback;patch;

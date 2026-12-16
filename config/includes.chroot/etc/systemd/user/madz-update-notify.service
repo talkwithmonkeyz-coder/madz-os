@@ -1,0 +1,8 @@
+[Unit]
+Description=Madz OS: tell the user about available or installed updates
+ConditionPathExists=!/run/live
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/madz-update-center --notify

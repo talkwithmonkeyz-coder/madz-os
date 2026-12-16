@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Madz Update: see and install Madz OS updates (GUI), or send update notifications."""
+import sys
+sys.path.insert(0, "/usr/lib/madz")
+import update_gui
+if __name__ == "__main__":
+    sys.exit(update_gui.main(sys.argv))
