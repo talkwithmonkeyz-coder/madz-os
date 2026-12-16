@@ -54,7 +54,7 @@ def key(k: str, wait: float = 1) -> None:
     time.sleep(wait)
 
 
-NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "*": "shift-8", "!": "shift-1"}
+NAMES = {" ": "spc", "-": "minus", ".": "dot", "/": "slash", "*": "shift-8", "!": "shift-1", "=": "equal"}
 
 
 def type_text(text: str) -> None:
@@ -134,7 +134,8 @@ try:
     key("esc", 3)
     # Log out -> SDDM "Madz Glass" login screen, then log back in (keep this last)
     key("alt-spc", 3)
-    type_text("loginctl terminate-user madz")
+    # Clean Plasma logout (terminate-user kills the session, and SDDM then never brings the greeter back)
+    type_text("dbus-send --session --type=method_call --dest=org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
     time.sleep(3)
     key("ret", 40)
     shot("24-login-screen")
