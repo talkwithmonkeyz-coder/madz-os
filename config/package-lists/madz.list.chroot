@@ -53,6 +53,12 @@ live-tools
 python3
 python3-pyqt6
 python3-psutil
+# Spotlight 2.0 smart index: OCR for photos (English + Tamil), PDF text, fast vectors
+tesseract-ocr
+tesseract-ocr-eng
+tesseract-ocr-tam
+poppler-utils
+python3-numpy
 espeak-ng
 libnotify-bin
 kdialog
