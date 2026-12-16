@@ -1,0 +1,90 @@
+#!/usr/bin/python3
+"""madz-index: the private local file index behind Madz Spotlight 2.0.
+
+  madz-index                 one incremental pass now (what the timer runs)
+  madz-index status          how many files / photos / AI vectors are indexed
+  madz-index search <words>  search from the terminal (words + meaning)
+  madz-index folders a,b,c   choose which folders to index
+  madz-index on | off        turn indexing on / off (off also deletes the index)
+  madz-index ocr on|off      read text inside photos
+  madz-index ai on|off       AI meaning search (local embedding model)
+  madz-index reset           forget everything and re-index next pass
+"""
+import os
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/madz")
+import madz_index as mi  # noqa: E402
+
+C, M, D, R = "\033[38;5;51m", "\033[38;5;201m", "\033[2m", "\033[0m"
+
+
+def main(argv):
+    cmd = argv[0] if argv else "run"
+    cfg = mi.load_config()
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    if cmd == "run" or cmd == "--full":
+        if not mi.yes(cfg["enabled"]):
+            print("Madz index is off (madz-index on to enable).")
+            return 0
+        t = time.time()
+        st = mi.index_pass(cfg, log=lambda m: print(f"{D}{m}{R}", flush=True), force_full=cmd == "--full")
+        print(f"{C}✓ index pass{R} {st} in {time.time() - t:.1f}s")
+        return 0
+    if cmd == "status":
+        s = mi.status()
+        last = time.strftime("%Y-%m-%d %H:%M", time.localtime(s["last_run"])) if s["last_run"] else "never"
+        print(f"{C}Madz Smart Index{R}  ({'on' if mi.yes(cfg['enabled']) else 'off'})")
+        print(f"  folders : {', '.join(str(p) for p in mi.folders(cfg)) or '-'}")
+        print(f"  files   : {s['files']}   photos read (OCR): {s['photos_read']}")
+        print(f"  AI      : {s['with_ai_vectors']}/{s['chunks']} chunks have meaning vectors "
+              f"(model {mi.embed_model(cfg)})")
+        print(f"  last run: {last}")
+        return 0
+    if cmd == "search":
+        q = " ".join(argv[1:])
+        if not q:
+            print("usage: madz-index search <words>")
+            return 2
+        res = mi.fuse(mi.keyword_search(q), mi.semantic_search(q))
+        if not res:
+            print("nothing found")
+        for r in res:
+            icon = {"image": "🖼", "pdf": "📕", "office": "📄"}.get(r["kind"], "📝")
+            print(f"{icon} {C}{r['path']}{R} {D}[{r['via']}]{R}\n   {r['snippet']}")
+        return 0
+    if cmd == "folders" and len(argv) > 1:
+        mi.save_setting("folders", " ".join(argv[1:]))
+        print("folders set:", ", ".join(str(p) for p in mi.folders(mi.load_config())))
+        return 0
+    if cmd in ("on", "off"):
+        mi.save_setting("enabled", "yes" if cmd == "on" else "no")
+        if cmd == "off" and mi.DB_PATH.exists():
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.remove(str(mi.DB_PATH) + suffix)
+                except OSError:
+                    pass
+        print(f"Madz index {cmd}")
+        return 0
+    if cmd in ("ocr", "ai") and len(argv) > 1 and argv[1] in ("on", "off"):
+        mi.save_setting("ocr" if cmd == "ocr" else "semantic", "yes" if argv[1] == "on" else "no")
+        print(f"{cmd} {argv[1]}")
+        return 0
+    if cmd == "reset":
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.remove(str(mi.DB_PATH) + suffix)
+            except OSError:
+                pass
+        print("index cleared; it rebuilds on the next pass")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

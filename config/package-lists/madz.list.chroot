@@ -56,6 +56,12 @@ python3-psutil
 # signed self-updates (madz-update checks minisign signatures)
 python3-cryptography
 minisign
+# Spotlight 2.0 smart index: OCR for photos (English + Tamil), PDF text, fast vectors
+tesseract-ocr
+tesseract-ocr-eng
+tesseract-ocr-tam
+poppler-utils
+python3-numpy
 espeak-ng
 libnotify-bin
 kdialog
