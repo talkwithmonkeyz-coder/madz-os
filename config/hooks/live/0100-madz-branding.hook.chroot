@@ -23,21 +23,25 @@ gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
 # Boot splash
 plymouth-set-default-theme madz 2>/dev/null || update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/madz/madz.plymouth 200
 
-# Login screen (SDDM Breeze with Madz wallpaper)
-mkdir -p /etc/sddm.conf.d /usr/share/sddm/themes/breeze
+# Login screen: "Madz Glass" macOS-style SDDM theme (/usr/share/sddm/themes/madz)
+mkdir -p /etc/sddm.conf.d
+rm -f /etc/sddm.conf.d/10-madz-theme.conf
 cat > /etc/sddm.conf.d/10-madz.conf <<'S'
 [Theme]
-Current=breeze
+Current=madz
 CursorTheme=breeze_cursors
+Font=Inter
 [General]
 DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 S
+# Breeze stays installed as a fallback theme; give it the same backdrop
+mkdir -p /usr/share/sddm/themes/breeze
 cat > /usr/share/sddm/themes/breeze/theme.conf.user <<'S'
 [General]
-background=/usr/share/wallpapers/MadzOS/contents/images/3840x2160.png
+background=/usr/share/sddm/themes/madz/background.jpg
 type=image
 S
-
 # Shell integration for non-login shells too
 grep -q madz.sh /etc/bash.bashrc || echo '[ -f /etc/profile.d/madz.sh ] && . /etc/profile.d/madz.sh' >> /etc/bash.bashrc
 # New users get zsh

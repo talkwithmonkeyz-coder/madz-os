@@ -1,2 +1,16 @@
+[Daemon]
+Autolock=true
+LockGrace=5
+LockOnResume=true
+Timeout=10
+
+[Greeter]
+WallpaperPlugin=org.kde.image
+
 [Greeter][Wallpaper][org.kde.image][General]
-Image=/usr/share/wallpapers/MadzOS/contents/images/3840x2160.png
+Image=/usr/share/sddm/themes/madz/background.jpg
+FillMode=2
+
+[Greeter][LnF][General]
+alwaysShowClock=true
+showMediaControls=true
