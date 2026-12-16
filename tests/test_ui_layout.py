@@ -30,7 +30,10 @@ def run(apps):
                    "screens": [{"name": "madz", "x": 0, "y": 0, "width": w, "height": h,
                                 "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": dpr}]}, cfg)
         cfg.close()
-        env = dict(os.environ, QT_QPA_PLATFORM=f"offscreen:configfile={cfg.name}",
+        # fake HOME keeps the apps away from real config, but keep pip --user packages visible
+        import site
+        env = dict(os.environ, PYTHONUSERBASE=os.environ.get("PYTHONUSERBASE", site.getuserbase()),
+                   QT_QPA_PLATFORM=f"offscreen:configfile={cfg.name}",
                    MADZ_TEXT_SCALE=str(ts), HOME=tempfile.mkdtemp(), QT_LOGGING_RULES="*.warning=false")
         p = subprocess.run([sys.executable, str(HERE / "ui_harness.py"), "--check", *apps],
                            env=env, capture_output=True, text=True, timeout=900)
