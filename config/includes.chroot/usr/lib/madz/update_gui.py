@@ -140,29 +140,19 @@ def notify_done() -> int:
 
 
 # ------------------------------------------------------------ window
-CSS = """
-* { font-family:'Inter','Noto Sans',sans-serif; color:#eaf2ff; font-size:14px; }
-QWidget#root { background:#0d131d; }
-#card { background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.08); border-radius:18px; }
-#title { font-size:26px; font-weight:800; }
-#sub { color:#8fa3bf; }
-#status { font-size:20px; font-weight:700; }
-#h { color:#7f8ca3; font-size:12px; font-weight:700; letter-spacing:1px; }
-#row { font-size:15px; }
-#muted { color:#8fa3bf; }
-QTextBrowser, QPlainTextEdit { background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.08);
-  border-radius:12px; padding:8px; color:#cfe3ff; }
-QPlainTextEdit { font-family:'JetBrains Mono',monospace; font-size:12px; }
-QProgressBar { background:rgba(255,255,255,0.08); border:none; border-radius:7px; height:14px; text-align:center; font-size:11px; }
-QProgressBar::chunk { background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #00c8ff, stop:1 #ff2bd6); border-radius:7px; }
-QPushButton { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px 18px; font-weight:700; }
-QPushButton:hover { background:rgba(255,255,255,0.13); }
-QPushButton:disabled { color:#5b6a80; }
-QPushButton#primary { background:#00b8f0; border:none; color:#04121c; }
-QPushButton#primary:hover { background:#36d1ff; }
-QPushButton#primary:disabled { background:#24404f; color:#6b8496; }
-QComboBox { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:6px 12px; }
-QCheckBox::indicator { width:18px; height:18px; }
+def _css() -> str:
+    import madz_style as S  # Madz Design System (shared look)
+    P = S.palette()
+    return S.qss() + f"""
+QWidget#root {{ background:{P['window']}; }}
+#card {{ background:{P['tile']}; border:1px solid {P['tile_border']}; border-radius:16px; }}
+#title {{ font-size:24px; font-weight:700; }}
+#sub {{ color:{P['text2']}; }}
+#status {{ font-size:19px; font-weight:600; }}
+#row {{ font-size:14px; color:{P['text2']}; }}
+QTextBrowser, QPlainTextEdit {{ background:{P['field']}; border:1px solid {P['tile_border']}; border-radius:12px; padding:8px; }}
+QPlainTextEdit {{ font-family:{S.MONO}; font-size:12px; }}
+QProgressBar::chunk {{ background:{S.BRAND['gradient'].replace('x2:1,y2:1', 'x2:1,y2:0')}; }}
 """
 
 
@@ -186,7 +176,7 @@ def run_gui(argv: list[str]) -> int:
             self.setWindowTitle("Madz Update")
             self.setWindowIcon(QtGui.QIcon(ICON))
             self.resize(720, 680)
-            self.setStyleSheet(CSS)
+            self.setStyleSheet(_css())
             self.res: dict = {}
             self.proc: QtCore.QProcess | None = None
             v = QtWidgets.QVBoxLayout(self)

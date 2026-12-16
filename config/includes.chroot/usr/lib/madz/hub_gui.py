@@ -19,19 +19,17 @@ except Exception:
 
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-CSS = """
-* { font-family:'Inter','Noto Sans',sans-serif; color:#eaf2ff; }
-#card { background:rgba(16,20,30,0.93); border:1px solid rgba(255,255,255,0.12); border-radius:22px; }
-#tile { background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.07); border-radius:16px; }
-#clock { font-size:52px; font-weight:800; }
-#date { color:#9fb2cc; font-size:15px; }
-#h { color:#7f8ca3; font-size:12px; font-weight:700; letter-spacing:1px; }
-#big { font-size:26px; font-weight:700; }
-#tip { color:#bfe9ff; font-size:14px; }
-QProgressBar { background:rgba(255,255,255,0.08); border:none; border-radius:6px; height:10px; text-align:center; }
-QProgressBar::chunk { background:#00c8ff; border-radius:6px; }
-QPushButton { background:rgba(0,200,255,0.10); border:1px solid rgba(0,200,255,0.25); border-radius:12px; padding:10px; font-weight:700; }
-QPushButton:hover { background:rgba(0,200,255,0.20); }
+import madz_style as S  # noqa: E402  Madz Design System
+
+P = S.palette()
+CSS = S.qss() + f"""
+#clock {{ font-size:56px; font-weight:300; letter-spacing:-2px; }}
+#date {{ color:{P['text2']}; font-size:14px; font-weight:500; }}
+#greet {{ font-size:20px; font-weight:700; }}
+#big {{ font-size:22px; font-weight:600; }}
+#tip {{ color:{P['text2']}; font-size:13px; line-height:150%; }}
+#pct {{ color:{P['text2']}; font-size:12px; font-weight:600; }}
+QPushButton#launch {{ border-radius:12px; padding:12px 6px; font-weight:600; font-size:13px; }}
 """
 
 
@@ -83,42 +81,60 @@ class Weather(QtCore.QThread):
             self.got.emit("—  (offline)")
 
 
+def greeting() -> str:
+    h = time.localtime().tm_hour
+    part = "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"
+    name = (os.environ.get("USER") or "").capitalize()
+    try:
+        import pwd
+        name = (pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0] or name).split()[0]
+    except Exception:
+        pass
+    return f"{part}, {name}" if name else part
+
+
 class Hub(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowFlags(QtCore.Qt.WindowType.FramelessWindowHint | QtCore.Qt.WindowType.Dialog)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet(CSS)
-        self.resize(560, 560)
+        m = S.frameless_margin()
+        self.resize(580 + 2 * m, 500 + 2 * m)
 
-        card = QtWidgets.QFrame(); card.setObjectName("card")
-        outer = QtWidgets.QVBoxLayout(self); outer.setContentsMargins(0, 0, 0, 0); outer.addWidget(card)
-        g = QtWidgets.QGridLayout(card); g.setContentsMargins(22, 22, 22, 22); g.setSpacing(14)
+        card = QtWidgets.QFrame(); card.setObjectName("card"); S.shadow(card)
+        outer = QtWidgets.QVBoxLayout(self); outer.setContentsMargins(m, m, m, m); outer.addWidget(card)
+        g = QtWidgets.QGridLayout(card); g.setContentsMargins(24, 22, 24, 24); g.setSpacing(12)
+
+        # greeting header
+        hello = QtWidgets.QLabel(greeting()); hello.setObjectName("greet")
+        g.addWidget(hello, 0, 0, 1, 2)
+        g.setRowStretch(5, 1)
 
         # clock tile
-        ct = self._tile(); cl = QtWidgets.QVBoxLayout(ct)
+        ct = self._tile(); cl = QtWidgets.QVBoxLayout(ct); cl.setContentsMargins(18, 14, 18, 16)
         self.clock = QtWidgets.QLabel(); self.clock.setObjectName("clock")
         self.date = QtWidgets.QLabel(); self.date.setObjectName("date")
         cl.addWidget(self.clock); cl.addWidget(self.date)
-        g.addWidget(ct, 0, 0)
+        g.addWidget(ct, 1, 0)
 
         # weather tile
-        wt = self._tile(); wl = QtWidgets.QVBoxLayout(wt)
+        wt = self._tile(); wl = QtWidgets.QVBoxLayout(wt); wl.setContentsMargins(18, 14, 18, 16)
         wl.addWidget(self._h("WEATHER")); self.weather = QtWidgets.QLabel("…"); self.weather.setObjectName("big")
         self.weather.setWordWrap(True); wl.addWidget(self.weather); wl.addStretch(1)
-        g.addWidget(wt, 0, 1)
+        g.addWidget(wt, 1, 1)
 
         # vitals tile
-        vt = self._tile(); vl = QtWidgets.QVBoxLayout(vt)
+        vt = self._tile(); vl = QtWidgets.QVBoxLayout(vt); vl.setContentsMargins(18, 14, 18, 16); vl.setSpacing(10)
         vl.addWidget(self._h("SYSTEM"))
         self.cpu = self._bar(vl, "CPU"); self.mem = self._bar(vl, "Memory"); self.dsk = self._bar(vl, "Disk")
-        g.addWidget(vt, 1, 0, 1, 2)
+        g.addWidget(vt, 2, 0, 1, 2)
 
         # AI tip tile
-        tt = self._tile(); tl = QtWidgets.QVBoxLayout(tt)
+        tt = self._tile(); tl = QtWidgets.QVBoxLayout(tt); tl.setContentsMargins(18, 14, 18, 16)
         tl.addWidget(self._h("MADZ AI")); self.tip = QtWidgets.QLabel("…"); self.tip.setObjectName("tip")
         self.tip.setWordWrap(True); tl.addWidget(self.tip); tl.addStretch(1)
-        g.addWidget(tt, 2, 0, 1, 2)
+        g.addWidget(tt, 3, 0, 1, 2)
 
         # quick launchers
         qrow = QtWidgets.QHBoxLayout()
@@ -126,10 +142,11 @@ class Hub(QtWidgets.QWidget):
                            ("Terminal", "konsole --profile Madz -e madz"),
                            ("Time Machine", "konsole -e madz-timemachine list"),
                            ("Settings", "systemsettings")):
-            b = QtWidgets.QPushButton(label)
+            b = QtWidgets.QPushButton(label); b.setObjectName("launch")
+            b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _c, c=cmd: (subprocess.Popen(c, shell=True, start_new_session=True), self.close()))
             qrow.addWidget(b)
-        g.addLayout(qrow, 3, 0, 1, 2)
+        g.addLayout(qrow, 4, 0, 1, 2)
 
         self.tick(); self.timer = QtCore.QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(2000)
         if weather_allowed():
@@ -151,9 +168,13 @@ class Hub(QtWidgets.QWidget):
         lbl = QtWidgets.QLabel(txt); lbl.setObjectName("h"); return lbl
 
     def _bar(self, lay, name):
-        row = QtWidgets.QHBoxLayout(); lab = QtWidgets.QLabel(name); lab.setFixedWidth(70)
+        row = QtWidgets.QHBoxLayout(); row.setSpacing(12)
+        lab = QtWidgets.QLabel(name); lab.setFixedWidth(64); lab.setObjectName("muted")
         bar = QtWidgets.QProgressBar(); bar.setTextVisible(False)
-        row.addWidget(lab); row.addWidget(bar, 1); lay.addLayout(row); return bar
+        pct = QtWidgets.QLabel("0%"); pct.setObjectName("pct"); pct.setFixedWidth(36)
+        pct.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+        bar.valueChanged.connect(lambda v, p=pct: p.setText(f"{v}%"))
+        row.addWidget(lab); row.addWidget(bar, 1); row.addWidget(pct); lay.addLayout(row); return bar
 
     def tick(self):
         self.clock.setText(time.strftime("%H:%M"))
@@ -178,5 +199,6 @@ def run() -> int:
     app.setApplicationName("Madz Hub")
     app.setDesktopFileName("madz-hub")
     app.setWindowIcon(QtGui.QIcon("/usr/share/madz/icons/madz-hub.svg"))
+    S.polish(app)
     w = Hub(); w.show(); w.activateWindow(); w.raise_()
     return app.exec()

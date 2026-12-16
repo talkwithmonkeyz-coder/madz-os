@@ -11,8 +11,8 @@ look=$(sed -n 's/^appearance *= *//p' "$CONF" 2>/dev/null | tail -n1)
 [ -n "$mode" ] && [ "$mode" != "dynamic" ] && exit 0
 IMG=/usr/share/wallpapers/MadzOS/contents/images
 h=$(date +%H)
-if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w="$IMG/3840x2160-day.png"; else w="$IMG/3840x2160-night.png"; fi
-[ -f "$w" ] || w="$IMG/3840x2160.png"
+if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w="$IMG/3840x2160-day.jpg"; else w="$IMG/3840x2160-night.jpg"; fi
+[ -f "$w" ] || w="$IMG/3840x2160.jpg"
 if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
   plasma-apply-wallpaperimage "$w" >/dev/null 2>&1
 fi

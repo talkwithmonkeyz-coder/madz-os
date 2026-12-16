@@ -6,7 +6,7 @@ if [ -d "$B/debian" ]; then
   rm -rf "$B/madz"
   cp -a "$B/debian" "$B/madz"
   cp /usr/share/madz/madz-logo.png "$B/madz/madz-logo.png"
-  cp /usr/share/wallpapers/MadzOS/contents/images/3840x2160.png "$B/madz/welcome.png"
+  cp /usr/share/wallpapers/MadzOS/contents/images/3840x2160.jpg "$B/madz/welcome.png"
   D="$B/madz/branding.desc"
   sed -i \
     -e 's/^componentName:.*/componentName:  madz/' \

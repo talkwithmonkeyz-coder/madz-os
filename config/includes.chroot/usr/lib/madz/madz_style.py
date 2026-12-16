@@ -1,0 +1,271 @@
+"""Madz Design System 2.0 ("Madz Silk") - one look for every Madz app.
+
+Every Madz PyQt6 app builds its stylesheet from here, so colours, type, radii,
+spacing and controls match the shell, and a change of accent (madz-theme) or
+Light/Dark (madz-appearance) restyles all of them at once.
+
+    import madz_style as S
+    CSS = S.qss() + "#myThing { ... }"          # base + app specific
+    S.polish(app)                                # fonts, palette, tooltips
+    S.shadow(card)                               # soft floating shadow
+
+Tokens are plain dicts so other code (QML/web) can mirror them.
+"""
+from __future__ import annotations
+
+import configparser
+import os
+from pathlib import Path
+
+# ---------------------------------------------------------------- tokens
+BRAND = {
+    "azure": "#3D9BFF",   # primary accent (default)
+    "violet": "#8B5CF6",
+    "orchid": "#D946EF",
+    "cyan": "#22D3EE",    # legacy Madz Neon heritage, used for AI glow
+    "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #3D9BFF, stop:0.55 #8B5CF6, stop:1 #D946EF)",
+}
+
+FONT = "'Inter','Noto Sans','Lohit Tamil',sans-serif"
+MONO = "'JetBrains Mono','Noto Sans Mono',monospace"
+
+# type scale (px)
+TYPE = dict(display=44, title=24, headline=18, body=14, callout=13, caption=12, overline=11)
+# radius scale (px)
+RADIUS = dict(xs=6, sm=10, md=14, lg=20, xl=28, pill=999)
+# spacing scale (px)
+SPACE = dict(xxs=4, xs=8, sm=12, md=16, lg=24, xl=32)
+
+PALETTES = {
+    "dark": dict(
+        window="#0E1017",
+        card="rgba(20,22,30,0.94)",          # floating glass surfaces
+        card_solid="#151821",
+        border="rgba(255,255,255,0.10)",
+        hairline="rgba(255,255,255,0.06)",
+        tile="rgba(255,255,255,0.045)",
+        tile_hover="rgba(255,255,255,0.08)",
+        tile_border="rgba(255,255,255,0.07)",
+        field="rgba(255,255,255,0.06)",
+        text="#F3F5FA",
+        text2="#A6AEC0",
+        text3="#6F778A",
+        success="#34D399", warning="#FBBF24", danger="#F87171",
+        shadow=(0, 0, 0, 150),
+    ),
+    "light": dict(
+        window="#F4F6FB",
+        card="rgba(255,255,255,0.95)",
+        card_solid="#FFFFFF",
+        border="rgba(15,23,42,0.09)",
+        hairline="rgba(15,23,42,0.06)",
+        tile="rgba(15,23,42,0.035)",
+        tile_hover="rgba(15,23,42,0.06)",
+        tile_border="rgba(15,23,42,0.07)",
+        field="rgba(15,23,42,0.045)",
+        text="#0F172A",
+        text2="#4B5568",
+        text3="#8A93A6",
+        success="#059669", warning="#D97706", danger="#DC2626",
+        shadow=(15, 23, 42, 60),
+    ),
+}
+
+
+# ---------------------------------------------------------------- user prefs
+def _kdeglobals() -> configparser.ConfigParser:
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    for p in ("/etc/xdg/kdeglobals", str(Path.home() / ".config" / "kdeglobals")):
+        try:
+            cp.read(p, encoding="utf-8")
+        except Exception:
+            pass
+    return cp
+
+
+def _rgb_to_hex(val: str) -> str | None:
+    try:
+        r, g, b = (int(x) for x in val.split(",")[:3])
+        return f"#{r:02X}{g:02X}{b:02X}"
+    except Exception:
+        return None
+
+
+def accent() -> str:
+    """User accent: MADZ_ACCENT env > kdeglobals AccentColor > Madz azure."""
+    env = os.environ.get("MADZ_ACCENT")
+    if env:
+        return env
+    cp = _kdeglobals()
+    if cp.has_option("General", "AccentColor"):
+        h = _rgb_to_hex(cp.get("General", "AccentColor"))
+        if h:
+            return h
+    return BRAND["azure"]
+
+
+def look() -> str:
+    """'dark' or 'light': MADZ_LOOK env > window colour of the KDE scheme."""
+    env = os.environ.get("MADZ_LOOK")
+    if env in PALETTES:
+        return env
+    cp = _kdeglobals()
+    if cp.has_option("Colors:Window", "BackgroundNormal"):
+        try:
+            r, g, b = (int(x) for x in cp.get("Colors:Window", "BackgroundNormal").split(",")[:3])
+            if (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55:
+                return "light"
+        except Exception:
+            pass
+    return "dark"
+
+
+def palette(which: str | None = None) -> dict:
+    p = dict(PALETTES[which or look()])
+    p["accent"] = accent()
+    p["accent_soft"] = mix(p["accent"], 0.14)
+    p["accent_hover"] = mix(p["accent"], 0.24)
+    p["accent_line"] = mix(p["accent"], 0.45)
+    return p
+
+
+def mix(hex_colour: str, alpha: float) -> str:
+    """'#RRGGBB' + alpha -> 'rgba(r,g,b,a)' for translucent tints."""
+    h = hex_colour.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return f"rgba({r},{g},{b},{alpha:.2f})"
+
+
+# ---------------------------------------------------------------- stylesheet
+def qss(which: str | None = None) -> str:
+    """Base Qt stylesheet shared by all Madz apps.
+
+    Object names an app can use:
+      #card      floating glass surface (window body)
+      #tile      inset rounded group (bento tile)
+      #title #subtitle #h (overline section header) #muted #hint #mono
+      QPushButton#primary / #danger / #ghost / #chip
+      #sep       1px hairline divider
+    """
+    p = palette(which)
+    a = p["accent"]
+    return f"""
+* {{ font-family:{FONT}; font-size:{TYPE['body']}px; color:{p['text']}; outline:0; }}
+QWidget#window, QDialog {{ background:{p['window']}; }}
+#card {{ background:{p['card']}; border:1px solid {p['border']}; border-radius:{RADIUS['lg']}px; }}
+#tile {{ background:{p['tile']}; border:1px solid {p['tile_border']}; border-radius:{RADIUS['md']}px; }}
+#tile:hover {{ border-color:{p['border']}; }}
+#title {{ font-size:{TYPE['title']}px; font-weight:700; letter-spacing:-0.3px; }}
+#subtitle {{ color:{p['text2']}; font-size:{TYPE['body']}px; }}
+#h {{ color:{p['text3']}; font-size:{TYPE['overline']}px; font-weight:700; letter-spacing:1.2px; }}
+#muted {{ color:{p['text2']}; }}
+#hint {{ color:{p['text3']}; font-size:{TYPE['caption']}px; }}
+#mono {{ font-family:{MONO}; font-size:{TYPE['callout']}px; }}
+#sep {{ background:{p['hairline']}; min-height:1px; max-height:1px; border:none; }}
+#ok {{ color:{p['success']}; }} #warn {{ color:{p['warning']}; }} #bad {{ color:{p['danger']}; }}
+
+QLabel {{ background:transparent; }}
+QToolTip {{ background:{p['card_solid']}; color:{p['text']}; border:1px solid {p['border']};
+           border-radius:{RADIUS['xs']}px; padding:6px 9px; }}
+
+QPushButton {{ background:{p['tile']}; border:1px solid {p['tile_border']}; border-radius:{RADIUS['sm']}px;
+              padding:9px 16px; font-weight:600; }}
+QPushButton:hover {{ background:{p['tile_hover']}; border-color:{p['border']}; }}
+QPushButton:pressed {{ background:{p['accent_soft']}; }}
+QPushButton:focus {{ border-color:{p['accent_line']}; }}
+QPushButton:disabled {{ color:{p['text3']}; background:{p['tile']}; }}
+QPushButton#primary {{ background:{a}; color:#FFFFFF; border:1px solid {a}; padding:9px 20px; }}
+QPushButton#primary:hover {{ background:{p['accent_line']}; border-color:{a}; }}
+QPushButton#primary:disabled {{ background:{p['tile']}; color:{p['text3']}; border-color:{p['tile_border']}; }}
+QPushButton#danger {{ background:{mix_hex(p['danger'], 0.14)}; color:{p['danger']}; border:1px solid {mix_hex(p['danger'], 0.35)}; }}
+QPushButton#ghost {{ background:transparent; border:1px solid transparent; color:{p['text2']}; }}
+QPushButton#ghost:hover {{ background:{p['tile']}; color:{p['text']}; }}
+QPushButton#chip {{ border-radius:{RADIUS['pill']}px; padding:6px 14px; font-size:{TYPE['callout']}px; font-weight:500; }}
+QPushButton#chip:checked {{ background:{p['accent_soft']}; border-color:{p['accent_line']}; color:{p['text']}; }}
+
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {{
+    background:{p['field']}; border:1px solid {p['tile_border']}; border-radius:{RADIUS['sm']}px;
+    padding:9px 12px; selection-background-color:{p['accent_hover']}; selection-color:{p['text']}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QComboBox:focus {{
+    border:1px solid {a}; background:{p['tile_hover']}; }}
+QLineEdit::placeholder {{ color:{p['text3']}; }}
+QComboBox::drop-down {{ border:none; width:26px; }}
+QComboBox QAbstractItemView {{ background:{p['card_solid']}; border:1px solid {p['border']}; border-radius:{RADIUS['sm']}px;
+    padding:4px; selection-background-color:{p['accent_soft']}; }}
+
+QListWidget, QListView, QTreeWidget, QTreeView, QTableWidget {{ background:transparent; border:none; }}
+QListWidget::item, QListView::item, QTreeWidget::item {{ padding:9px 12px; border-radius:{RADIUS['sm']}px; color:{p['text']}; }}
+QListWidget::item:hover, QListView::item:hover, QTreeWidget::item:hover {{ background:{p['tile']}; }}
+QListWidget::item:selected, QListView::item:selected, QTreeWidget::item:selected {{
+    background:{p['accent_soft']}; color:{p['text']}; }}
+QHeaderView::section {{ background:transparent; border:none; color:{p['text3']}; padding:6px 8px; font-weight:600; }}
+
+QProgressBar {{ background:{p['tile_hover']}; border:none; border-radius:4px; max-height:8px; min-height:8px; text-align:center; }}
+QProgressBar::chunk {{ background:{a}; border-radius:4px; }}
+
+QCheckBox, QRadioButton {{ spacing:9px; background:transparent; }}
+QCheckBox::indicator, QRadioButton::indicator {{ width:18px; height:18px; border:1px solid {p['border']};
+    background:{p['field']}; border-radius:5px; }}
+QRadioButton::indicator {{ border-radius:9px; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background:{a}; border-color:{a}; }}
+
+QTabWidget::pane {{ border:none; }}
+QTabBar::tab {{ background:transparent; color:{p['text2']}; padding:8px 14px; margin-right:4px;
+    border-radius:{RADIUS['sm']}px; font-weight:600; }}
+QTabBar::tab:selected {{ background:{p['tile_hover']}; color:{p['text']}; }}
+
+QScrollArea, QScrollArea > QWidget > QWidget {{ background:transparent; border:none; }}
+QScrollBar:vertical {{ width:10px; background:transparent; margin:4px 2px; }}
+QScrollBar:horizontal {{ height:10px; background:transparent; margin:2px 4px; }}
+QScrollBar::handle {{ background:{p['tile_hover']}; border-radius:3px; min-height:32px; min-width:32px; }}
+QScrollBar::handle:hover {{ background:{p['border']}; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ height:0; width:0; background:none; }}
+
+QMenu {{ background:{p['card_solid']}; border:1px solid {p['border']}; border-radius:{RADIUS['sm']}px; padding:6px; }}
+QMenu::item {{ padding:7px 22px 7px 12px; border-radius:{RADIUS['xs']}px; }}
+QMenu::item:selected {{ background:{p['accent_soft']}; }}
+QMenu::separator {{ height:1px; background:{p['hairline']}; margin:5px 8px; }}
+QSplitter::handle {{ background:{p['hairline']}; }}
+"""
+
+
+def mix_hex(hex_colour: str, alpha: float) -> str:
+    return mix(hex_colour, alpha)
+
+
+# ---------------------------------------------------------------- helpers
+def polish(app) -> None:
+    """App-wide font + palette so native dialogs/menus match too."""
+    from PyQt6 import QtGui
+    f = QtGui.QFont("Inter")
+    f.setPixelSize(TYPE["body"])
+    f.setHintingPreference(QtGui.QFont.HintingPreference.PreferNoHinting)
+    app.setFont(f)
+    p = palette()
+    pal = app.palette()
+    R = QtGui.QPalette.ColorRole
+    pal.setColor(R.Window, QtGui.QColor(p["window"]))
+    pal.setColor(R.Base, QtGui.QColor(p["card_solid"]))
+    pal.setColor(R.Text, QtGui.QColor(p["text"]))
+    pal.setColor(R.WindowText, QtGui.QColor(p["text"]))
+    pal.setColor(R.ButtonText, QtGui.QColor(p["text"]))
+    pal.setColor(R.PlaceholderText, QtGui.QColor(p["text3"]))
+    pal.setColor(R.Highlight, QtGui.QColor(p["accent"]))
+    pal.setColor(R.HighlightedText, QtGui.QColor("#FFFFFF"))
+    pal.setColor(R.Link, QtGui.QColor(p["accent"]))
+    app.setPalette(pal)
+
+
+def shadow(widget, blur: int = 40, dy: int = 10) -> None:
+    """Soft, large, low-opacity shadow: the 'floating glass' depth cue."""
+    from PyQt6 import QtGui, QtWidgets
+    eff = QtWidgets.QGraphicsDropShadowEffect(widget)
+    eff.setBlurRadius(blur)
+    eff.setOffset(0, dy)
+    eff.setColor(QtGui.QColor(*palette()["shadow"]))
+    widget.setGraphicsEffect(eff)
+
+
+def frameless_margin() -> int:
+    """Room around a frameless #card so its shadow is not clipped."""
+    return 36
