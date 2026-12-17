@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Pet
+GenericName=Desktop creature
+Comment=Madzu — your little AI robot companion that roams the desktop and talks to Madz AI
+Exec=/usr/local/bin/madz-pet
+Icon=/usr/share/madz/icons/madz-pet.png
+Categories=Utility;Amusement;
+Keywords=pet;robot;companion;mascot;madzu;buddy;muse;

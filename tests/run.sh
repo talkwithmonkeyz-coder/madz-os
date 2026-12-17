@@ -166,6 +166,26 @@ for pkg in ("playerctl", "x11-utils", "brightnessctl", "wireplumber", "bluez", "
     assert pkg in pk, "missing package " + pkg
 print("control center + widgets ok")
 PY
+echo "== madzu 3D pet scene present"
+python3 - "$R" <<'PY'
+import json, os, sys
+R = sys.argv[1]
+d = R + "/usr/share/madz/pet/3d"
+s = open(d + "/pet3d.html").read()
+assert os.path.getsize(d + "/three.module.min.js") > 100000, "three.module.min.js missing/too small"
+assert "importmap" in s and "./three.module.min.js" in s, "three not bundled locally"
+for tok in ("window.madzu", "setState", "speak", "__madzuReady", "madzu_glb.js"):
+    assert tok in s, "scene api missing: " + tok
+for f in ("madzu_glb.js", "GLTFLoader.js", "BufferGeometryUtils.js", "meshopt_decoder.module.js", "madzu.json"):
+    assert os.path.exists(d + "/" + f), f + " missing"
+g = d + "/madzu.glb"
+assert open(g, "rb").read(4) == b"glTF" and os.path.getsize(g) < 25 * 2**20, "madzu.glb missing/too big"
+cfg = json.load(open(d + "/madzu.json"))
+if cfg.get("rig") == "parts":
+    assert "function partsRig" in open(d + "/madzu_glb.js").read(), "parts rig missing"
+assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
+print("3D pet scene ok:", cfg.get("rig"))
+PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-lazy $R/usr/local/bin/proxychains4 $R/usr/lib/systemd/system-generators/madz-perf-generator $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \

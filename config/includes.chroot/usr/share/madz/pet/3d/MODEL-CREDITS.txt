@@ -1,0 +1,2 @@
+madzu.glb — "Muse AI companion" robot, supplied by the Madz OS author (Dev).
+Rigged and animated at load time by madzu_glb.js (parts rig).
