@@ -39,7 +39,7 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/robot/madzu.html"   # Dev's robot artwork (walk/sit/dance/wave) animated; 3d/ = Muse GLB robot
+SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # Muse robot GLB, styled like Dev's art (parts rig in madzu_glb.js)
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
 
 

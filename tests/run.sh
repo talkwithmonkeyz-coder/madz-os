@@ -184,12 +184,6 @@ cfg = json.load(open(d + "/madzu.json"))
 if cfg.get("rig") == "parts":
     assert "function partsRig" in open(d + "/madzu_glb.js").read(), "parts rig missing"
 assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
-rb = R + "/usr/share/madz/pet/robot"
-rh = open(rb + "/madzu.html").read()
-for tok in ("window.madzu", "setState", "speak", "__madzuReady"):
-    assert tok in rh, "robot scene api missing: " + tok
-for n in ("walk", "thumbs", "dance", "wave"):
-    assert os.path.exists(rb + "/" + n + ".png"), n + ".png missing"
 gui = open(R + "/usr/lib/madz/pet_gui.py").read()
 url = gui.split('SCENE_URL = "file://', 1)[1].split('"', 1)[0]
 assert os.path.exists(R + url), "SCENE_URL target missing: " + url
