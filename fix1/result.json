@@ -1,0 +1,3363 @@
+{
+ "version": 1,
+ "system_before": {
+  "failed_system": [],
+  "failed_user": [
+   "app-calamares\\x2ddesktop\\x2dicon@autostart.service loaded failed failed Add Calamares Desktop Icon"
+  ],
+  "errors": [],
+  "user_errors": [],
+  "coredumps": [],
+  "screens": [
+   "Output: 1 Virtual-1",
+   "\tenabled",
+   "\tconnected",
+   "\tpriority 1",
+   "\tUnknown",
+   "\tModes:  1:1280x800@75*!  2:5120x2160@50  3:4096x2160@50  4:3840x2160@60  5:3840x2160@60  6:3840x2160@50  7:1920x1440@60  8:2560x1080@50  9:1856x1392@60  10:1792x1344@60  11:2048x1152@60  12:1920x1200@60  13:1920x1080@60  14:1920x1080@50  15:1600x1200@60  16:1680x1050@60  17:1400x1050@60  18:1280x1024@60  19:1440x900@60  20:1280x960@60  21:1360x768@60  22:1280x768@60  23:1024x768@60  24:800x600@60  25:640x480@60  26:640x480@60 ",
+   "\tGeometry: 0,0 1280x800",
+   "\tScale: 1",
+   "\tRotation: 1",
+   "\tOverscan: 0",
+   "\tVrr: incapable",
+   "\tRgbRange: unknown",
+   "\tHDR: incapable",
+   "\tWide Color Gamut: incapable",
+   "\tICC profile: none",
+   "\tColor profile source: sRGB",
+   "\tColor power preference: prefer efficiency and performance",
+   "\tBrightness control: supported, set to 100% and dimming to 100%"
+  ],
+  "kdeglobals_dpi": "Scale=1",
+  "mem": [
+   "total        used        free      shared  buff/cache   available",
+   "Mem:            3921        2051         991         113        1318        1869",
+   "Swap:           3921           0        3921"
+  ],
+  "idle_cpu_top": [
+   {
+    "name": "kwin_wayland",
+    "cpu_pct": 9.4
+   },
+   {
+    "name": "madz-widgets",
+    "cpu_pct": 0.5
+   },
+   {
+    "name": "pipewire-pulse",
+    "cpu_pct": 0.3
+   },
+   {
+    "name": "pipewire",
+    "cpu_pct": 0.2
+   },
+   {
+    "name": "fail2ban-server",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "org_kde_powerde",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "madz-wake",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "rcu_preempt",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "kworker/0:2-mm_percpu_wq",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "kworker/1:3-mm_percpu_wq",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "Xwayland",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "parec",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "systemd",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "kthreadd",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "pool_workqueue_release",
+    "cpu_pct": 0.0
+   }
+  ],
+  "user_units": [
+   "app-madz\\x2dcontrol@autostart.service              loaded active running Madz Control Center",
+   "app-madz\\x2dwake@autostart.service                 loaded active running Madz AI wake word",
+   "app-madz\\x2dwidgets@autostart.service              loaded active running Madz Widgets",
+   "app-org.kde.kclockd\\x2dautostart@autostart.service loaded active running Clock",
+   "app-org.kde.xwaylandvideobridge@autostart.service  loaded active running Xwayland Video Bridge",
+   "app-sh@7712bd73d9e04d48ae0b15d5593619e4.service    loaded active running sh",
+   "at-spi-dbus-bus.service                            loaded active running Accessibility services bus",
+   "dbus.service                                       loaded active running D-Bus User Message Bus",
+   "dconf.service                                      loaded active running User preferences database",
+   "drkonqi-coredump-pickup.service                    loaded active running Consume pending crashes using DrKonqi",
+   "filter-chain.service                               loaded active running PipeWire filter chain daemon",
+   "madz-clip.service                                  loaded active running Madz Clipboard - record clipboard history for the AI clipboard panel",
+   "madz-remote.service                                loaded active running Madz Remote - phone control dashboard",
+   "mpris-proxy.service                                loaded active running Bluetooth mpris proxy",
+   "obex.service                                       loaded active running Bluetooth OBEX service",
+   "pipewire-pulse.service                             loaded active running PipeWire PulseAudio",
+   "pipewire.service                                   loaded active running PipeWire Multimedia Service",
+   "plasma-gmenudbusmenuproxy.service                  loaded active running Proxies GTK DBus menus to a Plasma readable format",
+   "plasma-kaccess.service                             loaded active running KAccess",
+   "plasma-kactivitymanagerd.service                   loaded active running KActivityManager Activity manager Service",
+   "plasma-kded6.service                               loaded active running KDE Daemon 6",
+   "plasma-krunner.service                             loaded active running KRunner",
+   "plasma-ksmserver.service                           loaded active running KDE Session Management Server",
+   "plasma-kwin_wayland.service                        loaded active running KDE Window Manager",
+   "plasma-plasmashell.service                         loaded active running KDE Plasma Workspace",
+   "plasma-polkit-agent.service                        loaded active running KDE PolicyKit Authentication Agent",
+   "plasma-powerdevil.service                          loaded active running Powerdevil",
+   "plasma-xdg-desktop-portal-kde.service              loaded active running Xdg Desktop Portal For KDE",
+   "plasma-xembedsniproxy.service                      loaded active running Handle legacy xembed system tray icons",
+   "ssh-agent.service                                  loaded active running OpenSSH Agent",
+   "wireplumber.service                                loaded active running Multimedia Service Session Manager",
+   "xdg-desktop-portal-gtk.service                     loaded active running Portal service (GTK/GNOME implementation)",
+   "xdg-desktop-portal.service                         loaded active running Portal service",
+   "xdg-document-portal.service                        loaded active running flatpak document portal service",
+   "xdg-permission-store.service                       loaded active running sandboxed app permission store"
+  ],
+  "autostart": [
+   "/etc/xdg/autostart:",
+   "at-spi-dbus-bus.desktop",
+   "baloo_file.desktop",
+   "calamares-desktop-icon.desktop",
+   "gmenudbusmenuproxy.desktop",
+   "im-launch.desktop",
+   "kaccess.desktop",
+   "kglobalacceld.desktop",
+   "konqy_preload.desktop",
+   "kup-daemon.desktop",
+   "madz-control.desktop",
+   "madz-perf-session.desktop",
+   "madz-wake.desktop",
+   "madz-widgets.desktop",
+   "orca-autostart.desktop",
+   "org.gnome.SettingsDaemon.DiskUtilityNotify.desktop",
+   "org.kde.discover.notifier.desktop",
+   "org.kde.kclockd-autostart.desktop",
+   "org.kde.kdeconnect.daemon.desktop",
+   "org.kde.plasma-fallback-session-restore.desktop",
+   "org.kde.plasmashell.desktop",
+   "org.kde.xwaylandvideobridge.desktop",
+   "pam_kwallet_init.desktop",
+   "pkcs11-register.desktop",
+   "polkit-kde-authentication-agent-1.desktop",
+   "powerdevil.desktop",
+   "spice-vdagent.desktop",
+   "vmware-user.desktop",
+   "xdg-user-dirs.desktop",
+   "xembedsniproxy.desktop",
+   "",
+   "/home/madz/.config/autostart:",
+   "madz-brief.desktop",
+   "madz-welcome.desktop",
+   "org.kde.discover.notifier.desktop"
+  ]
+ },
+ "window_detector": {
+  "ok": true,
+  "seen": [
+   {
+    "class": "utilities-terminal",
+    "caption": "~ : zsh \u2014 Konsole",
+    "pid": "",
+    "size": ""
+   }
+  ]
+ },
+ "baseline_windows": [
+  {
+   "class": "xwaylandvideobridge",
+   "caption": "Wayland to X Recording bridge \u2014 Xwayland Video Bridge",
+   "pid": "",
+   "size": ""
+  }
+ ],
+ "apps": [
+  {
+   "id": "audacity.desktop",
+   "name": "Audacity",
+   "exec": "env GDK_BACKEND=x11 audacity %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 11.4,
+   "windows": [
+    {
+     "class": "audacity",
+     "caption": "Audacity",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "btop.desktop",
+   "name": "btop++",
+   "exec": "btop",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : btop \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "com.obsproject.Studio.desktop",
+   "name": "OBS Studio",
+   "exec": "obs",
+   "madz": false,
+   "ok": true,
+   "window_s": 4.1,
+   "windows": [
+    {
+     "class": "com.obsproject.Studio",
+     "caption": "OBS 30.2.3.1-3 - Profile: Untitled - Scenes: Untitled",
+     "pid": "",
+     "size": ""
+    },
+    {
+     "class": "com.obsproject.Studio",
+     "caption": "Auto-Configuration Wizard",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "display-im7.q16.desktop",
+   "name": "ImageMagick (color depth=q16)",
+   "exec": "/usr/bin/display-im7.q16 -nostdin %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "",
+     "caption": "ImageMagick:",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "firefox-esr.desktop",
+   "name": "Madz Browser",
+   "exec": "/usr/lib/firefox-esr/firefox-esr %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 8.3,
+   "windows": [
+    {
+     "class": "firefox-esr",
+     "caption": "Mozilla Firefox",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "gimp.desktop",
+   "name": "GNU Image Manipulation Program",
+   "exec": "gimp-3.0 %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "gimp",
+     "caption": "GIMP Startup",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "im-config.desktop",
+   "name": "Input Method",
+   "exec": "im-config",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "system-run",
+     "caption": "Input Method Configuration (im-config, ver. 0.57-2)",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "kbd-layout-viewer5.desktop",
+   "name": "Keyboard layout viewer",
+   "exec": "kbd-layout-viewer5",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "input-keyboard",
+     "caption": "Keyboard Layout viewer",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "konqbrowser.desktop",
+   "name": "Konqueror",
+   "exec": "konqueror",
+   "madz": false,
+   "ok": true,
+   "window_s": 5.3,
+   "windows": [
+    {
+     "class": "konqueror",
+     "caption": "Konqueror",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "kvantummanager.desktop",
+   "name": "Kvantum Manager",
+   "exec": "kvantummanager",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "kvantum",
+     "caption": "Kvantum Manager",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-calc.desktop",
+   "name": "LibreOffice Calc",
+   "exec": "libreoffice --calc %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 16.4,
+   "windows": [
+    {
+     "class": "libreoffice-calc",
+     "caption": "Untitled 1 \u2014 LibreOffice Calc",
+     "pid": "",
+     "size": ""
+    },
+    {
+     "class": "libreoffice-startcenter",
+     "caption": "Welcome to LibreOffice!",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-draw.desktop",
+   "name": "LibreOffice Draw",
+   "exec": "libreoffice --draw %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.1,
+   "windows": [
+    {
+     "class": "libreoffice-draw",
+     "caption": "Untitled 1 \u2014 LibreOffice Draw",
+     "pid": "",
+     "size": ""
+    },
+    {
+     "class": "libreoffice-startcenter",
+     "caption": "Tip of the Day: 1/224",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-impress.desktop",
+   "name": "LibreOffice Impress",
+   "exec": "libreoffice --impress %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "libreoffice-impress",
+     "caption": "Untitled 1 \u2014 LibreOffice Impress",
+     "pid": "",
+     "size": ""
+    },
+    {
+     "class": "libreoffice-startcenter",
+     "caption": "Select a Template",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-math.desktop",
+   "name": "LibreOffice Math",
+   "exec": "libreoffice --math %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "libreoffice-math",
+     "caption": "Untitled 1 \u2014 LibreOffice Math",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-startcenter.desktop",
+   "name": "LibreOffice",
+   "exec": "libreoffice %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "libreoffice-startcenter",
+     "caption": "LibreOffice",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "libreoffice-writer.desktop",
+   "name": "LibreOffice Writer",
+   "exec": "libreoffice --writer %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.1,
+   "windows": [
+    {
+     "class": "libreoffice-writer",
+     "caption": "Untitled 1 \u2014 LibreOffice Writer",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "lstopo.desktop",
+   "name": "Hardware Locality lstopo",
+   "exec": "lstopo",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "",
+     "caption": "lstopo",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "lynis.desktop",
+   "name": "Lynis auditing tool",
+   "exec": "su-to-root -c '/usr/sbin/lynis audit system --no-colors'",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : su-to-root \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-android.desktop",
+   "name": "Madz Android",
+   "exec": "konsole -e /usr/local/bin/madz-android",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : madz-android \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-box.desktop",
+   "name": "Madz Box",
+   "exec": "/usr/local/bin/madz-box",
+   "madz": true,
+   "ok": true,
+   "window_s": 3.2,
+   "windows": [
+    {
+     "class": "madz-box",
+     "caption": "Madz Box",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-caido.desktop",
+   "name": "Madz Caido",
+   "exec": "/usr/local/bin/madz-caido",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.2,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "Madz Caido \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-captions.desktop",
+   "name": "Madz Captions",
+   "exec": "/usr/local/bin/madz-captions toggle",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "madz-captions",
+     "caption": "Madz Captions",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-clip.desktop",
+   "name": "Madz Clipboard",
+   "exec": "/usr/local/bin/madz-clip",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": null,
+   "output_tail": "",
+   "why": "no window in 25 s (still running)"
+  },
+  {
+   "id": "madz-control.desktop",
+   "name": "Control Center",
+   "exec": "/usr/local/bin/madz-control",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "madz-ctf.desktop",
+   "name": "Madz CTF Lab",
+   "exec": "/usr/local/bin/madz-ctf",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "system-run",
+     "caption": "Madz CTF Lab",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-easy.desktop",
+   "name": "Madz Easy",
+   "exec": "/usr/local/bin/madz-easy",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "madz-easy",
+     "caption": "Madz Easy",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-editor.desktop",
+   "name": "Madz Editor IDE",
+   "exec": "/usr/local/bin/madz-editor %F",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting VS Code",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-gaming-toggle.desktop",
+   "name": "Gaming Mode (toggle)",
+   "exec": "/usr/local/bin/madz-game toggle",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "Gaming Mode ON\n",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "madz-gaming.desktop",
+   "name": "Madz Gaming",
+   "exec": "/usr/local/bin/madz-game",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "madz-gaming",
+     "caption": "Madz Gaming",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.app.zen_browser.zen.desktop",
+   "name": "Zen Browser",
+   "exec": "/usr/local/bin/madz-app app.zen_browser.zen %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Zen Browser",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.bitwarden.desktop.desktop",
+   "name": "Bitwarden",
+   "exec": "/usr/local/bin/madz-app com.bitwarden.desktop %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Bitwarden",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.brave.Browser.desktop",
+   "name": "Brave",
+   "exec": "/usr/local/bin/madz-app com.brave.Browser %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Brave",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.discordapp.Discord.desktop",
+   "name": "Discord",
+   "exec": "/usr/local/bin/madz-app com.discordapp.Discord %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Discord",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.github.PintaProject.Pinta.desktop",
+   "name": "Pinta",
+   "exec": "/usr/local/bin/madz-app com.github.PintaProject.Pinta %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Pinta",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.github.tchx84.Flatseal.desktop",
+   "name": "Flatseal",
+   "exec": "/usr/local/bin/madz-app com.github.tchx84.Flatseal %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Flatseal",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.heroicgameslauncher.hgl.desktop",
+   "name": "Heroic Games",
+   "exec": "/usr/local/bin/madz-app com.heroicgameslauncher.hgl %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Heroic Games",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.rustdesk.RustDesk.desktop",
+   "name": "RustDesk",
+   "exec": "/usr/local/bin/madz-app com.rustdesk.RustDesk %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting RustDesk",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.spotify.Client.desktop",
+   "name": "Spotify",
+   "exec": "/usr/local/bin/madz-app com.spotify.Client %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Spotify",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.usebottles.bottles.desktop",
+   "name": "Bottles",
+   "exec": "/usr/local/bin/madz-app com.usebottles.bottles %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Bottles",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.valvesoftware.Steam.desktop",
+   "name": "Steam",
+   "exec": "/usr/local/bin/madz-app com.valvesoftware.Steam %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Steam",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.com.visualstudio.code.desktop",
+   "name": "VS Code",
+   "exec": "/usr/local/bin/madz-app com.visualstudio.code %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting VS Code",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.de.haeckerfelix.Fragments.desktop",
+   "name": "Fragments",
+   "exec": "/usr/local/bin/madz-app de.haeckerfelix.Fragments %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Fragments",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.io.bassi.Amberol.desktop",
+   "name": "Amberol",
+   "exec": "/usr/local/bin/madz-app io.bassi.Amberol %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Amberol",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.io.github.alainm23.planify.desktop",
+   "name": "Planify",
+   "exec": "/usr/local/bin/madz-app io.github.alainm23.planify %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Planify",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.io.gitlab.adhami3310.Impression.desktop",
+   "name": "Impression",
+   "exec": "/usr/local/bin/madz-app io.gitlab.adhami3310.Impression %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Impression",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.io.missioncenter.MissionCenter.desktop",
+   "name": "Mission Center",
+   "exec": "/usr/local/bin/madz-app io.missioncenter.MissionCenter %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Mission Center",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.md.obsidian.Obsidian.desktop",
+   "name": "Obsidian",
+   "exec": "/usr/local/bin/madz-app md.obsidian.Obsidian %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Obsidian",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.net.davidotek.pupgui2.desktop",
+   "name": "ProtonUp-Qt",
+   "exec": "/usr/local/bin/madz-app net.davidotek.pupgui2 %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting ProtonUp-Qt",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.net.lutris.Lutris.desktop",
+   "name": "Lutris",
+   "exec": "/usr/local/bin/madz-app net.lutris.Lutris %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Lutris",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.net.nokyan.Resources.desktop",
+   "name": "Resources",
+   "exec": "/usr/local/bin/madz-app net.nokyan.Resources %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Resources",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.net.werwolv.ImHex.desktop",
+   "name": "ImHex",
+   "exec": "/usr/local/bin/madz-app net.werwolv.ImHex %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting ImHex",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.ghidra_sre.Ghidra.desktop",
+   "name": "Ghidra",
+   "exec": "/usr/local/bin/madz-app org.ghidra_sre.Ghidra %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Ghidra",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.gnome.Loupe.desktop",
+   "name": "Image Viewer",
+   "exec": "/usr/local/bin/madz-app org.gnome.Loupe %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Image Viewer",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.kde.krita.desktop",
+   "name": "Krita",
+   "exec": "/usr/local/bin/madz-app org.kde.krita %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Krita",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.localsend.localsend_app.desktop",
+   "name": "LocalSend",
+   "exec": "/usr/local/bin/madz-app org.localsend.localsend_app %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting LocalSend",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.onlyoffice.desktopeditors.desktop",
+   "name": "ONLYOFFICE",
+   "exec": "/usr/local/bin/madz-app org.onlyoffice.desktopeditors %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting ONLYOFFICE",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.signal.Signal.desktop",
+   "name": "Signal",
+   "exec": "/usr/local/bin/madz-app org.signal.Signal %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Signal",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.telegram.desktop.desktop",
+   "name": "Telegram",
+   "exec": "/usr/local/bin/madz-app org.telegram.desktop %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Telegram",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.org.zaproxy.ZAP.desktop",
+   "name": "OWASP ZAP",
+   "exec": "/usr/local/bin/madz-app org.zaproxy.ZAP %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting OWASP ZAP",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-get.us.zoom.Zoom.desktop",
+   "name": "Zoom",
+   "exec": "/usr/local/bin/madz-app us.zoom.Zoom %U",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting Zoom",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-hackpad.desktop",
+   "name": "Madz Hackpad",
+   "exec": "/usr/local/bin/madz-hackpad",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "madz-hackpad",
+     "caption": "Madz Hackpad",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-hub.desktop",
+   "name": "Madz Hub",
+   "exec": "/usr/local/bin/madz-hub",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "madz-hub",
+     "caption": "Madz Hub",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-jarvis.desktop",
+   "name": "Madz AI",
+   "exec": "jarvis",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "madz-ai",
+     "caption": "Madz AI",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-mesh.desktop",
+   "name": "Madz Mesh",
+   "exec": "konsole -e /usr/local/bin/madz-mesh",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : madz-mesh \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-nexus.desktop",
+   "name": "Madz NEXUS",
+   "exec": "madz-nexus",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "madz-nexus",
+     "caption": "Madz NEXUS",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-pentest.desktop",
+   "name": "Madz Pentest AI",
+   "exec": "konsole -e /usr/local/bin/madz-pentest",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : madz-pentest \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-phone.desktop",
+   "name": "Madz Phone Link",
+   "exec": "/usr/local/bin/madz-phone",
+   "madz": true,
+   "ok": true,
+   "window_s": 2.2,
+   "windows": [
+    {
+     "class": "madz-phone",
+     "caption": "Madz Phone Link",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-read.desktop",
+   "name": "Madz Read Aloud",
+   "exec": "/usr/local/bin/madz-read",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "madz-recon.desktop",
+   "name": "Madz Recon",
+   "exec": "/usr/local/bin/madz-recon",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "Madz Recon \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-remote.desktop",
+   "name": "Madz Remote (phone control)",
+   "exec": "konsole --separate -p tabtitle=\"Madz Remote\" -e sh -c \"/usr/local/bin/madz-remote pair; echo; read -n1 -r -p 'Press any key to close\u2026'\"",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "libEGL warning: egl: failed to create dri2 screen\nlibEGL warning: egl: failed to create dri2 screen\nQLayout: Cannot add a null widget to QHBoxLayout/\nQThreadStorage: Thread 0x55ad24d78700 exited after QThreadStorage 9 destroyed\n",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "madz-sec-aircrack-ng.desktop",
+   "name": "Aircrack-ng",
+   "exec": "/usr/local/bin/madz-sec aircrack-ng",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "aircrack-ng \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-arp-scan.desktop",
+   "name": "ARP Scan",
+   "exec": "/usr/local/bin/madz-sec arp-scan",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "arp-scan \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-bettercap.desktop",
+   "name": "Bettercap",
+   "exec": "/usr/local/bin/madz-sec bettercap",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "bettercap \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-binwalk.desktop",
+   "name": "Binwalk",
+   "exec": "/usr/local/bin/madz-sec binwalk",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "binwalk \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-cewl.desktop",
+   "name": "CeWL",
+   "exec": "/usr/local/bin/madz-sec cewl",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.1,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "cewl \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-crunch.desktop",
+   "name": "Crunch",
+   "exec": "/usr/local/bin/madz-sec crunch",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "crunch \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-exiftool.desktop",
+   "name": "ExifTool",
+   "exec": "/usr/local/bin/madz-sec exiftool",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "exiftool \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-ffuf.desktop",
+   "name": "ffuf",
+   "exec": "/usr/local/bin/madz-sec ffuf",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "ffuf \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-foremost.desktop",
+   "name": "Foremost",
+   "exec": "/usr/local/bin/madz-sec foremost",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "foremost \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-gobuster.desktop",
+   "name": "Gobuster",
+   "exec": "/usr/local/bin/madz-sec gobuster",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "gobuster \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-hashcat.desktop",
+   "name": "Hashcat",
+   "exec": "/usr/local/bin/madz-sec hashcat",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "hashcat \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-hping3.desktop",
+   "name": "Hping3",
+   "exec": "/usr/local/bin/madz-sec hping3",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "hping3 \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-hydra.desktop",
+   "name": "Hydra",
+   "exec": "/usr/local/bin/madz-sec hydra",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "hydra \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-john.desktop",
+   "name": "John the Ripper",
+   "exec": "/usr/local/bin/madz-sec john",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "john \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-lynis.desktop",
+   "name": "Lynis",
+   "exec": "/usr/local/bin/madz-sec lynis",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "lynis \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-masscan.desktop",
+   "name": "Masscan",
+   "exec": "/usr/local/bin/madz-sec masscan",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "masscan \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-medusa.desktop",
+   "name": "Medusa",
+   "exec": "/usr/local/bin/madz-sec medusa",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "medusa \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-netdiscover.desktop",
+   "name": "Netdiscover",
+   "exec": "/usr/local/bin/madz-sec netdiscover",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "netdiscover \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-nikto.desktop",
+   "name": "Nikto",
+   "exec": "/usr/local/bin/madz-sec nikto",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "nikto \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-nmap.desktop",
+   "name": "Nmap",
+   "exec": "/usr/local/bin/madz-sec nmap",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "nmap \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-reaver.desktop",
+   "name": "Reaver",
+   "exec": "/usr/local/bin/madz-sec reaver",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "reaver \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-rkhunter.desktop",
+   "name": "Rootkit Hunter",
+   "exec": "/usr/local/bin/madz-sec rkhunter",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "rkhunter \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-sqlmap.desktop",
+   "name": "SQLMap",
+   "exec": "/usr/local/bin/madz-sec sqlmap",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "sqlmap \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-sslscan.desktop",
+   "name": "SSLScan",
+   "exec": "/usr/local/bin/madz-sec sslscan",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "sslscan \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-steghide.desktop",
+   "name": "Steghide",
+   "exec": "/usr/local/bin/madz-sec steghide",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "steghide \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-testssl.desktop",
+   "name": "testssl.sh",
+   "exec": "/usr/local/bin/madz-sec testssl",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "testssl \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-tshark.desktop",
+   "name": "TShark",
+   "exec": "/usr/local/bin/madz-sec tshark",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "tshark \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-wfuzz.desktop",
+   "name": "Wfuzz",
+   "exec": "/usr/local/bin/madz-sec wfuzz",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "wfuzz \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-sec-yara.desktop",
+   "name": "YARA",
+   "exec": "/usr/local/bin/madz-sec yara",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "yara \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-security-console.desktop",
+   "name": "Madz Security Console",
+   "exec": "/usr/local/bin/madzhack",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "Madz Security \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-setup.desktop",
+   "name": "Madz Setup",
+   "exec": "madz-welcome --force",
+   "madz": true,
+   "ok": true,
+   "window_s": 3.0,
+   "windows": [
+    {
+     "class": "madz-setup",
+     "caption": "Madz Setup",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-share.desktop",
+   "name": "Madz Share",
+   "exec": "/usr/local/bin/madz-share",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Getting LocalSend",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-spotlight.desktop",
+   "name": "Madz Spotlight",
+   "exec": "/usr/local/bin/madz-spotlight",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "madz-spotlight",
+     "caption": "Madz Spotlight",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-terminal.desktop",
+   "name": "Madz AI Terminal",
+   "exec": "konsole --profile Madz -e madz",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : madz \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-theme.desktop",
+   "name": "Madz Theme",
+   "exec": "/usr/local/bin/madz-theme",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "system-run",
+     "caption": "KDialog",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-timemachine.desktop",
+   "name": "Madz Time Machine",
+   "exec": "konsole -e /usr/local/bin/madz-timemachine",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "libEGL warning: egl: failed to create dri2 screen\nlibEGL warning: egl: failed to create dri2 screen\nQLayout: Cannot add a null widget to QHBoxLayout/\nQThreadStorage: Thread 0x556f75724700 exited after QThreadStorage 9 destroyed\n",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "madz-update.desktop",
+   "name": "Madz Update",
+   "exec": "/usr/local/bin/madz-update-center",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "madz-update",
+     "caption": "Madz Update",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-vision.desktop",
+   "name": "Madz Vision",
+   "exec": "/usr/local/bin/madz-vision",
+   "madz": true,
+   "ok": true,
+   "window_s": 7.1,
+   "windows": [
+    {
+     "class": "madz-vision",
+     "caption": "Madz Vision",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-voice.desktop",
+   "name": "Madz Voice",
+   "exec": "/usr/local/bin/madz-voice",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 1,
+   "output_tail": "ALSA lib confmisc.c:855:(parse_card) cannot find card '0'\nALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\nALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\nALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\nALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\nALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\nALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\nALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\narecord: main:850: audio open error: No such file or directory\n",
+   "why": "crashed (exit 1)"
+  },
+  {
+   "id": "madz-vpn.desktop",
+   "name": "Madz VPN",
+   "exec": "/usr/local/bin/madz-vpn",
+   "madz": true,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "madz-vpn",
+     "caption": "Madz VPN",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "madz-widgets.desktop",
+   "name": "Madz Widgets",
+   "exec": "/usr/local/bin/madz-widgets --toggle",
+   "madz": true,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": 0,
+   "output_tail": "",
+   "why": "exited 0 without a window"
+  },
+  {
+   "id": "nvim.desktop",
+   "name": "Neovim",
+   "exec": "nvim %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : nvim \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.fcitx.Fcitx5.desktop",
+   "name": "Fcitx 5",
+   "exec": "/usr/bin/fcitx5",
+   "madz": false,
+   "ok": false,
+   "window_s": null,
+   "windows": [],
+   "exit": null,
+   "output_tail": "ispell]\nI2026-12-17 21:36:32.271552 inputmethodmanager.cpp:209] Found 176 input method(s) in addon m17n\nI2026-12-17 21:36:32.309877 inputmethodmanager.cpp:209] Found 738 input method(s) in addon keyboard\nI2026-12-17 21:36:32.310087 inputmethodmanager.cpp:132] No valid input method group in configuration. Building a default one\nI2026-12-17 21:36:32.315475 instance.cpp:382] Items in Default: [InputMethodGroupItem(keyboard-us,layout=)]\nI2026-12-17 21:36:32.315502 instance.cpp:387] Generated groups: [Default]\nI2026-12-17 21:36:32.477877 addonmanager.cpp:205] Loaded addon kimpanel\nI2026-12-17 21:36:32.480494 addonmanager.cpp:205] Loaded addon virtualkeyboard\nI2026-12-17 21:36:32.547005 classicui.cpp:88] Created classicui for x11 display::0\nI2026-12-17 21:36:32.547050 classicui.cpp:109] Created classicui for wayland display:\nI2026-12-17 21:36:32.547070 addonmanager.cpp:205] Loaded addon classicui\nI2026-12-17 21:36:32.553520 addonmanager.cpp:205] Loaded addon notificationitem\nI2026-12-17 21:36:32.556063 addonmanager.cpp:205] Loaded addon notifications\nI2026-12-17 21:36:32.560589 dbusmodule.cpp:790] Service name change: org.fcitx.Fcitx5  :1.1184\nI2026-12-17 21:36:32.561089 kimpanel.cpp:116] Kimpanel new owner: \nI2026-12-17 21:36:32.561188 virtualkeyboard.cpp:218] VirtualKeyboard new owner: \nI2026-12-17 21:36:32.561285 portalsettingmonitor.cpp:97] A new portal show up, start a new query.\nI2026-12-17 21:36:32.567423 portalsettingmonitor.cpp:97] A new portal show up, start a new query.\n",
+   "why": "no window in 25 s (still running)"
+  },
+  {
+   "id": "org.fcitx.fcitx5-migrator.desktop",
+   "name": "Fcitx 5 Migration Wizard",
+   "exec": "fcitx5-migrator",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "fcitx",
+     "caption": "Migration Tool \u2014 Fcitx 5 Migration Wizard",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.gnome.DiskUtility.desktop",
+   "name": "Disks",
+   "exec": "gnome-disks",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.0,
+   "windows": [
+    {
+     "class": "wayland",
+     "caption": "Disks",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.inkscape.Inkscape.desktop",
+   "name": "Inkscape",
+   "exec": "inkscape %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.0,
+   "windows": [
+    {
+     "class": "org.inkscape.Inkscape",
+     "caption": "Inkscape 1.4 (e7c3feb100, 2024-10-09)",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.ark.desktop",
+   "name": "Madz Archiver",
+   "exec": "ark %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "ark",
+     "caption": "Ark",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.discover.desktop",
+   "name": "Madz Store",
+   "exec": "plasma-discover %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 6.2,
+   "windows": [
+    {
+     "class": "plasmadiscover",
+     "caption": "Home \u2014 Discover",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.dolphin.desktop",
+   "name": "Madz Files",
+   "exec": "dolphin %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "org.kde.dolphin",
+     "caption": "Home \u2014 Dolphin",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.drkonqi.coredump.gui.desktop",
+   "name": "Crashed Processes Viewer",
+   "exec": "drkonqi-coredump-gui",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "tools-report-bug",
+     "caption": "Overview \u2014 Crashed Processes Viewer",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.elisa.desktop",
+   "name": "Madz Music",
+   "exec": "elisa %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.0,
+   "windows": [
+    {
+     "class": "elisa",
+     "caption": "Elisa",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.filelight.desktop",
+   "name": "Filelight",
+   "exec": "filelight %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "filelight",
+     "caption": "Filelight",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.gwenview.desktop",
+   "name": "Madz Images",
+   "exec": "gwenview %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "gwenview",
+     "caption": "Gwenview",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.haruna.desktop",
+   "name": "Madz Player",
+   "exec": "haruna %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.0,
+   "windows": [
+    {
+     "class": "haruna",
+     "caption": "Haruna",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kasts.desktop",
+   "name": "Kasts",
+   "exec": "kasts",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "kasts",
+     "caption": "Kasts",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kate.desktop",
+   "name": "Madz Notes",
+   "exec": "kate -b %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.0,
+   "windows": [
+    {
+     "class": "kate",
+     "caption": "Welcome \u2014 Kate",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kcalc.desktop",
+   "name": "Madz Calculator",
+   "exec": "kcalc",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "accessories-calculator",
+     "caption": "KCalc",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kdeconnect.app.desktop",
+   "name": "KDE Connect",
+   "exec": "kdeconnect-app",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kdeconnect",
+     "caption": "KDE Connect",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kdeconnect.sms.desktop",
+   "name": "KDE Connect SMS",
+   "exec": "kdeconnect-sms",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kdeconnect",
+     "caption": "KDE Connect SMS",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kdenlive.desktop",
+   "name": "Kdenlive",
+   "exec": "kdenlive %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 5.1,
+   "windows": [
+    {
+     "class": "kdenlive",
+     "caption": "Kdenlive",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kfind.desktop",
+   "name": "KFind",
+   "exec": "kfind %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kfind",
+     "caption": "Find Files/Folders \u2014 KFind",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.khelpcenter.desktop",
+   "name": "Help Center",
+   "exec": "khelpcenter %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 4.1,
+   "windows": [
+    {
+     "class": "help-browser",
+     "caption": "Help Center",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kinfocenter.desktop",
+   "name": "Info Center",
+   "exec": "kinfocenter",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.0,
+   "windows": [
+    {
+     "class": "hwinfo",
+     "caption": "About this System \u2014 Info Center",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kmenuedit.desktop",
+   "name": "Menu Editor",
+   "exec": "kmenuedit",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kmenuedit",
+     "caption": "KDE Menu Editor",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.konsole.desktop",
+   "name": "Madz Console",
+   "exec": "konsole",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : zsh \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kwalletmanager.desktop",
+   "name": "KWalletManager",
+   "exec": "kwalletmanager5 %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kwalletmanager",
+     "caption": "Wallet Manager",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kweather.desktop",
+   "name": "Madz Weather",
+   "exec": "kweather",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "org.kde.kweather",
+     "caption": "Weather",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.kwrite.desktop",
+   "name": "Madz Text",
+   "exec": "kwrite %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "kwrite",
+     "caption": "Welcome \u2014 KWrite",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.okular.desktop",
+   "name": "Madz Documents",
+   "exec": "okular %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "okular",
+     "caption": "Okular",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.partitionmanager.desktop",
+   "name": "KDE Partition Manager",
+   "exec": "partitionmanager",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "partitionmanager",
+     "caption": "KDE Partition Manager",
+     "pid": "",
+     "size": ""
+    },
+    {
+     "class": "partitionmanager",
+     "caption": "Scanning Devices\u2026 \u2014 KDE Partition Manager",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": "libEGL warning: egl: failed to create dri2 screen\nlibEGL warning: egl: failed to create dri2 screen\nkf.coreaddons: \"Could not find plugin kpmcore/\"\nCould not create instance of plugin   \"\"\nLoaded backend plugin:  \"pmsfdiskbackendplugin\"\n\"Using backend plugin: pmsfdiskbackendplugin (1)\"\n\"Scanning devices...\"\n\"Device found: zram0\"\nsmartctl initialization failed for  \"/dev/zram0\" :  No such file or directory\nerror during smart output parsing for  \"/dev/zram0\" :  No such file or directory\n\"Scan finished.\"\n"
+  },
+  {
+   "id": "org.kde.plasma-systemmonitor.desktop",
+   "name": "Madz System Monitor",
+   "exec": "plasma-systemmonitor",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "utilities-system-monitor",
+     "caption": "Overview \u2014 System Monitor",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.plasma-welcome.desktop",
+   "name": "Welcome Center",
+   "exec": "plasma-welcome",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.1,
+   "windows": [
+    {
+     "class": "start-here-kde-plasma",
+     "caption": "Welcome Center",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.plasma.emojier.desktop",
+   "name": "Emoji Selector",
+   "exec": "plasma-emojier",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "preferences-desktop-emoticons",
+     "caption": "Emoji Selector",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.skanpage.desktop",
+   "name": "Skanpage",
+   "exec": "skanpage",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.0,
+   "windows": [
+    {
+     "class": "skanpage",
+     "caption": "New document \u2015 Skanpage",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.kde.spectacle.desktop",
+   "name": "Madz Screenshot",
+   "exec": "/usr/bin/spectacle",
+   "madz": false,
+   "ok": true,
+   "window_s": 5.0,
+   "windows": [
+    {
+     "class": "spectacle",
+     "caption": "Spectacle",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.keepassxc.KeePassXC.desktop",
+   "name": "KeePassXC",
+   "exec": "keepassxc %f",
+   "madz": false,
+   "ok": true,
+   "window_s": 3.0,
+   "windows": [
+    {
+     "class": "keepassxc",
+     "caption": "KeePassXC",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.qbittorrent.qBittorrent.desktop",
+   "name": "qBittorrent",
+   "exec": "qbittorrent %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "qbittorrent",
+     "caption": "Legal Notice",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "org.wireshark.Wireshark.desktop",
+   "name": "Wireshark",
+   "exec": "wireshark %f",
+   "madz": false,
+   "ok": true,
+   "window_s": 7.1,
+   "windows": [
+    {
+     "class": "org.wireshark.Wireshark",
+     "caption": "The Wireshark Network Analyzer",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "systemsettings.desktop",
+   "name": "Madz Settings",
+   "exec": "systemsettings",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.1,
+   "windows": [
+    {
+     "class": "preferences-system",
+     "caption": "Quick Settings \u2014 System Settings",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "thunderbird.desktop",
+   "name": "Thunderbird",
+   "exec": "/usr/bin/thunderbird %u",
+   "madz": false,
+   "ok": true,
+   "window_s": 8.1,
+   "windows": [
+    {
+     "class": "thunderbird",
+     "caption": "Home - Mozilla Thunderbird",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "vim.desktop",
+   "name": "Vim",
+   "exec": "vim %F",
+   "madz": false,
+   "ok": true,
+   "window_s": 2.0,
+   "windows": [
+    {
+     "class": "utilities-terminal",
+     "caption": "~ : vim \u2014 Konsole",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  },
+  {
+   "id": "vlc.desktop",
+   "name": "VLC media player",
+   "exec": "/usr/bin/vlc --started-from-file %U",
+   "madz": false,
+   "ok": true,
+   "window_s": 1.0,
+   "windows": [
+    {
+     "class": "",
+     "caption": "VLC media player",
+     "pid": "",
+     "size": ""
+    }
+   ],
+   "exit": null,
+   "output_tail": ""
+  }
+ ],
+ "tools": [
+  {
+   "tool": "jarvis",
+   "rc": 0,
+   "ok": true,
+   "s": 0.4,
+   "tail": ""
+  },
+  {
+   "tool": "madz",
+   "rc": 0,
+   "ok": true,
+   "s": 0.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-ai-setup",
+   "rc": 0,
+   "ok": true,
+   "s": 0.8,
+   "tail": ""
+  },
+  {
+   "tool": "madz-android",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-app",
+   "rc": 0,
+   "ok": true,
+   "s": 0.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-appearance",
+   "rc": 0,
+   "ok": true,
+   "s": 0.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-box",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-caido",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-captions",
+   "rc": 0,
+   "ok": true,
+   "s": 0.5,
+   "tail": ""
+  },
+  {
+   "tool": "madz-control",
+   "rc": 0,
+   "ok": true,
+   "s": 2.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-ctf",
+   "rc": 125,
+   "ok": true,
+   "s": 1.0,
+   "tail": "\u001b[38;5;221mPulling + starting --help (first run downloads the image)...\u001b[0m\nError: must provide a non-empty container port to publish\n"
+  },
+  {
+   "tool": "madz-easy",
+   "rc": 0,
+   "ok": true,
+   "s": 0.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-editor",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-faceunlock",
+   "rc": 0,
+   "ok": true,
+   "s": 0.2,
+   "tail": ""
+  },
+  {
+   "tool": "madz-game",
+   "rc": 0,
+   "ok": true,
+   "s": 0.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-hackpad",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-hub",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-mesh",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-nexus",
+   "rc": 0,
+   "ok": true,
+   "s": 0.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-pentest",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-phone",
+   "rc": 0,
+   "ok": true,
+   "s": 0.2,
+   "tail": ""
+  },
+  {
+   "tool": "madz-read",
+   "rc": 0,
+   "ok": true,
+   "s": 1.4,
+   "tail": ""
+  },
+  {
+   "tool": "madz-recon",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-say",
+   "rc": 0,
+   "ok": true,
+   "s": 0.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-sec",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-share",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-spotlight",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-theme",
+   "rc": 1,
+   "ok": true,
+   "s": 0.5,
+   "tail": "unknown colour\n"
+  },
+  {
+   "tool": "madz-timemachine",
+   "rc": 0,
+   "ok": true,
+   "s": 0.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-vision",
+   "rc": 0,
+   "ok": true,
+   "s": 0.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-voice",
+   "rc": 1,
+   "ok": false,
+   "s": 0.6,
+   "tail": "rned error: No such file or directory\nALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\nALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\nALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\nALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\nALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\nALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\narecord: main:850: audio open error: No such file or directory\n"
+  },
+  {
+   "tool": "madz-vpn",
+   "rc": null,
+   "ok": true,
+   "s": 20.0,
+   "tail": ""
+  },
+  {
+   "tool": "madz-wallpaper",
+   "rc": 0,
+   "ok": true,
+   "s": 0.3,
+   "tail": ""
+  },
+  {
+   "tool": "madz-welcome",
+   "rc": 0,
+   "ok": true,
+   "s": 0.1,
+   "tail": ""
+  },
+  {
+   "tool": "madz-widgets",
+   "rc": 0,
+   "ok": true,
+   "s": 0.9,
+   "tail": ""
+  },
+  {
+   "tool": "madzhack",
+   "rc": null,
+   "ok": true,
+   "s": 20.1,
+   "tail": ""
+  }
+ ],
+ "ai": {
+  "ollama_bin": "/usr/local/bin/ollama\nollama version is 0.40.23",
+  "ollama_service": "active\n     Active: active (running) since Thu 2026-12-17 21:07:26 UTC; 42min ago\n Invocation: fb43f253541d4ebea72540169c0e9ff6\n   Main PID: 1364 (ollama)\n      Tasks: 9 (limit: 4537)\n     Memory: 397.5M (peak: 771M, swap: 3.4M, swap peak: 5.3M)\n        CPU: 39.877s\n     CGroup: /system.slice/ollama.service\n             \u2514\u25001364 /usr/local/bin/ollama serve",
+  "tags": "{\"models\":[{\"name\":\"qwen2.5:1.5b\",\"model\":\"qwen2.5:1.5b\",\"modified_at\":\"2026-12-17T20:30:29Z\",\"size\":986061892,\"digest\":\"65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b\",\"details\":{\"parent_model\":\"\",\"format\":\"gguf\",\"family\":\"qwen2\",\"families\":[\"qwen2\"],\"parameter_size\":\"1.5B\",\"quantization_level\":\"Q4_K_M\",\"context_length\":32768,\"embedding_length\":1536,\"runner\":\"ggml\"},\"capabilities\":[\"completion\",\"tools\"]}]}",
+  "madz_status": "ollama: up  models: qwen2.5:1.5b\nnvidia key: not set\nvision: qwen3-vl:4b-instruct (cloud off)\nactive: ollama \u00b7 qwen2.5:1.5b",
+  "jarvis_reply": "\u001b[38;5;201mMadz AI \u276f \u001b[0mHello, how can I help?",
+  "jarvis_s": 53.3,
+  "nexus_plan": "\"name\": \"firefox\"\n      },\n      \"say\": \"Open Firefox\",\n      \"risk\": \"safe\",\n      \"why\": \"\",\n      \"status\": \"pending\",\n      \"result\": \"\"\n    },\n    {\n      \"tool\": \"volume\",\n      \"args\": {\n        \"level\": \"40\"\n      },\n      \"say\": \"Volume 40%\",\n      \"risk\": \"safe\",\n      \"why\": \"\",\n      \"status\": \"pending\",\n      \"result\": \"\"\n    }\n  ],\n  \"reply\": \"\",\n  \"source\": \"rules\",\n  \"lang\": \"en\",\n  \"more\": false\n}",
+  "nexus_s": 0.5,
+  "nexus_ai_plan": "\"tool\": \"system.status\",\n      \"args\": {},\n      \"say\": \"System status\",\n      \"risk\": \"safe\",\n      \"why\": \"\",\n      \"status\": \"pending\",\n      \"result\": \"\"\n    },\n    {\n      \"tool\": \"app.open\",\n      \"args\": {\n        \"name\": \"biggest folder in home\"\n      },\n      \"say\": \"Open Biggest Folder In Home\",\n      \"risk\": \"safe\",\n      \"why\": \"\",\n      \"status\": \"pending\",\n      \"result\": \"\"\n    }\n  ],\n  \"reply\": \"\",\n  \"source\": \"rules\",\n  \"lang\": \"en\",\n  \"more\": false\n}",
+  "nexus_ai_s": 0.1
+ },
+ "system_after": {
+  "failed_system": [],
+  "failed_user": [
+   "app-calamares\\x2ddesktop\\x2dicon@autostart.service loaded failed failed Add Calamares Desktop Icon",
+   "drkonqi-coredump-pickup.service                    loaded failed failed Consume pending crashes using DrKonqi"
+  ],
+  "errors": [],
+  "user_errors": [],
+  "coredumps": [],
+  "screens": [
+   "Output: 1 Virtual-1",
+   "\tenabled",
+   "\tconnected",
+   "\tpriority 1",
+   "\tUnknown",
+   "\tModes:  1:1280x800@75*!  2:5120x2160@50  3:4096x2160@50  4:3840x2160@60  5:3840x2160@60  6:3840x2160@50  7:1920x1440@60  8:2560x1080@50  9:1856x1392@60  10:1792x1344@60  11:2048x1152@60  12:1920x1200@60  13:1920x1080@60  14:1920x1080@50  15:1600x1200@60  16:1680x1050@60  17:1400x1050@60  18:1280x1024@60  19:1440x900@60  20:1280x960@60  21:1360x768@60  22:1280x768@60  23:1024x768@60  24:800x600@60  25:640x480@60  26:640x480@60 ",
+   "\tGeometry: 0,0 1280x800",
+   "\tScale: 1",
+   "\tRotation: 1",
+   "\tOverscan: 0",
+   "\tVrr: incapable",
+   "\tRgbRange: unknown",
+   "\tHDR: incapable",
+   "\tWide Color Gamut: incapable",
+   "\tICC profile: none",
+   "\tColor profile source: sRGB",
+   "\tColor power preference: prefer efficiency and performance",
+   "\tBrightness control: supported, set to 100% and dimming to 30%"
+  ],
+  "kdeglobals_dpi": "Scale=1",
+  "mem": [
+   "total        used        free      shared  buff/cache   available",
+   "Mem:            3921        3563         149          59         630         358",
+   "Swap:           3921        3920           1"
+  ],
+  "idle_cpu_top": [
+   {
+    "name": "firefox-esr",
+    "cpu_pct": 32.6
+   },
+   {
+    "name": "Isolated Web Co",
+    "cpu_pct": 10.6
+   },
+   {
+    "name": "kswapd0",
+    "cpu_pct": 3.1
+   },
+   {
+    "name": "kworker/u8:7-loop0",
+    "cpu_pct": 1.7
+   },
+   {
+    "name": "kworker/u8:2-kvfree_rcu_reclaim",
+    "cpu_pct": 1.6
+   },
+   {
+    "name": "madz-app",
+    "cpu_pct": 1.3
+   },
+   {
+    "name": "pipewire",
+    "cpu_pct": 1.0
+   },
+   {
+    "name": "pipewire-pulse",
+    "cpu_pct": 0.8
+   },
+   {
+    "name": "kscreenlocker_g",
+    "cpu_pct": 0.7
+   },
+   {
+    "name": "rcu_preempt",
+    "cpu_pct": 0.6
+   },
+   {
+    "name": "kworker/0:0-events",
+    "cpu_pct": 0.5
+   },
+   {
+    "name": "kworker/1:1-events",
+    "cpu_pct": 0.5
+   },
+   {
+    "name": "kworker/0:1H-kblockd",
+    "cpu_pct": 0.3
+   },
+   {
+    "name": "WebExtensions",
+    "cpu_pct": 0.3
+   },
+   {
+    "name": "ksoftirqd/0",
+    "cpu_pct": 0.2
+   }
+  ],
+  "user_units": [
+   "app-firefox\\x2desr@393149cfddc449dcaca5061439cc3f3c.service loaded active running Madz Browser - Web Browser",
+   "app-madz\\x2dcontrol@autostart.service                       loaded active running Madz Control Center",
+   "app-madz\\x2dwake@autostart.service                          loaded active running Madz AI wake word",
+   "app-madz\\x2dwidgets@autostart.service                       loaded active running Madz Widgets",
+   "app-org.kde.kclockd\\x2dautostart@autostart.service          loaded active running Clock",
+   "app-org.kde.xwaylandvideobridge@autostart.service           loaded active running Xwayland Video Bridge",
+   "app-sh@7712bd73d9e04d48ae0b15d5593619e4.service             loaded active running sh",
+   "at-spi-dbus-bus.service                                     loaded active running Accessibility services bus",
+   "dbus.service                                                loaded active running D-Bus User Message Bus",
+   "dconf.service                                               loaded active running User preferences database",
+   "filter-chain.service                                        loaded active running PipeWire filter chain daemon",
+   "madz-clip.service                                           loaded active running Madz Clipboard - record clipboard history for the AI clipboard panel",
+   "madz-remote.service                                         loaded active running Madz Remote - phone control dashboard",
+   "mpris-proxy.service                                         loaded active running Bluetooth mpris proxy",
+   "obex.service                                                loaded active running Bluetooth OBEX service",
+   "pipewire-pulse.service                                      loaded active running PipeWire PulseAudio",
+   "pipewire.service                                            loaded active running PipeWire Multimedia Service",
+   "plasma-gmenudbusmenuproxy.service                           loaded active running Proxies GTK DBus menus to a Plasma readable format",
+   "plasma-kaccess.service                                      loaded active running KAccess",
+   "plasma-kactivitymanagerd.service                            loaded active running KActivityManager Activity manager Service",
+   "plasma-kded6.service                                        loaded active running KDE Daemon 6",
+   "plasma-krunner.service                                      loaded active running KRunner",
+   "plasma-ksmserver.service                                    loaded active running KDE Session Management Server",
+   "plasma-kwin_wayland.service                                 loaded active running KDE Window Manager",
+   "plasma-plasmashell.service                                  loaded active running KDE Plasma Workspace",
+   "plasma-polkit-agent.service                                 loaded active running KDE PolicyKit Authentication Agent",
+   "plasma-powerdevil.service                                   loaded active running Powerdevil",
+   "plasma-xdg-desktop-portal-kde.service                       loaded active running Xdg Desktop Portal For KDE",
+   "plasma-xembedsniproxy.service                               loaded active running Handle legacy xembed system tray icons",
+   "ssh-agent.service                                           loaded active running OpenSSH Agent",
+   "wireplumber.service                                         loaded active running Multimedia Service Session Manager",
+   "xdg-desktop-portal-gtk.service                              loaded active running Portal service (GTK/GNOME implementation)",
+   "xdg-desktop-portal.service                                  loaded active running Portal service",
+   "xdg-document-portal.service                                 loaded active running flatpak document portal service",
+   "xdg-permission-store.service                                loaded active running sandboxed app permission store"
+  ],
+  "autostart": [
+   "/etc/xdg/autostart:",
+   "at-spi-dbus-bus.desktop",
+   "baloo_file.desktop",
+   "calamares-desktop-icon.desktop",
+   "gmenudbusmenuproxy.desktop",
+   "im-launch.desktop",
+   "kaccess.desktop",
+   "kglobalacceld.desktop",
+   "konqy_preload.desktop",
+   "kup-daemon.desktop",
+   "madz-control.desktop",
+   "madz-perf-session.desktop",
+   "madz-wake.desktop",
+   "madz-widgets.desktop",
+   "orca-autostart.desktop",
+   "org.gnome.SettingsDaemon.DiskUtilityNotify.desktop",
+   "org.kde.discover.notifier.desktop",
+   "org.kde.kclockd-autostart.desktop",
+   "org.kde.kdeconnect.daemon.desktop",
+   "org.kde.plasma-fallback-session-restore.desktop",
+   "org.kde.plasmashell.desktop",
+   "org.kde.xwaylandvideobridge.desktop",
+   "pam_kwallet_init.desktop",
+   "pkcs11-register.desktop",
+   "polkit-kde-authentication-agent-1.desktop",
+   "powerdevil.desktop",
+   "spice-vdagent.desktop",
+   "vmware-user.desktop",
+   "xdg-user-dirs.desktop",
+   "xembedsniproxy.desktop",
+   "",
+   "/home/madz/.config/autostart:",
+   "madz-brief.desktop",
+   "madz-welcome.desktop",
+   "org.kde.discover.notifier.desktop"
+  ]
+ },
+ "summary": {
+  "apps_total": 152,
+  "apps_bad": 9,
+  "bad_ids": [
+   "madz-clip.desktop: no window in 25 s (still running)",
+   "madz-control.desktop: exited 0 without a window",
+   "madz-gaming-toggle.desktop: exited 0 without a window",
+   "madz-read.desktop: exited 0 without a window",
+   "madz-remote.desktop: exited 0 without a window",
+   "madz-timemachine.desktop: exited 0 without a window",
+   "madz-voice.desktop: crashed (exit 1)",
+   "madz-widgets.desktop: exited 0 without a window",
+   "org.fcitx.Fcitx5.desktop: no window in 25 s (still running)"
+  ],
+  "tools_bad": [
+   "madz-voice"
+  ]
+ }
+}
