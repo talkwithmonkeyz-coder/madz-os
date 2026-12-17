@@ -1,0 +1,67 @@
+#!/bin/sh
+# Bake the local AI engine (Ollama, CPU + Vulkan GPU build, ~100 MB) and one
+# small free model (qwen2.5:1.5b, ~1 GB) into the ISO, so Madz AI, Jarvis and
+# NEXUS answer on the very first boot: offline, in the live session too.
+# The NVIDIA CUDA libraries (~2.7 GB) are left out; madz-update installs the full
+# engine later on PCs that have an NVIDIA card. Bigger models for this PC's RAM
+# download quietly in the background after install.
+set -u
+OLLAMA_VERSION="${MADZ_OLLAMA_VERSION:-v0.40.23}"
+BAKED_MODEL="qwen2.5:1.5b"
+URL="https://github.com/ollama/ollama/releases/download/$OLLAMA_VERSION/ollama-linux-amd64.tar.zst"
+
+tmp=$(mktemp -d)
+if ! command -v ollama >/dev/null 2>&1; then
+  if curl -fsSL --retry 4 -o "$tmp/o.tar.zst" "$URL"; then
+    tar --zstd -xf "$tmp/o.tar.zst" -C /usr/local --exclude='lib/ollama/cuda_*' --exclude='lib/ollama/rocm*' \
+      || echo "W: ollama extract failed"
+  else
+    echo "W: ollama download failed ($URL)"
+  fi
+fi
+rm -f "$tmp/o.tar.zst"
+
+if command -v ollama >/dev/null 2>&1; then
+  # Same layout as the official installer, so madz-update can upgrade it in place.
+  id ollama >/dev/null 2>&1 || useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
+  for g in render video; do getent group "$g" >/dev/null && usermod -a -G "$g" ollama; done
+  cat > /etc/systemd/system/ollama.service <<'EOF'
+[Unit]
+Description=Ollama (Madz AI local engine)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="HOME=/usr/share/ollama"
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl enable ollama.service || true
+
+  # Pull the baked model with a throwaway server inside the build chroot.
+  export HOME=/usr/share/ollama OLLAMA_MODELS=/usr/share/ollama/.ollama/models OLLAMA_HOST=127.0.0.1:11434
+  mkdir -p "$OLLAMA_MODELS"
+  ollama serve >"$tmp/serve.log" 2>&1 &
+  pid=$!
+  for _ in $(seq 1 60); do curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done
+  ok=0
+  for _ in 1 2 3; do
+    if ollama pull "$BAKED_MODEL" >"$tmp/pull.log" 2>&1; then ok=1; break; fi
+    tail -c 600 "$tmp/pull.log"
+    sleep 5
+  done
+  [ "$ok" = 1 ] || { echo "W: could not bake $BAKED_MODEL"; tail -20 "$tmp/serve.log"; }
+  kill "$pid" 2>/dev/null; sleep 2; kill -9 "$pid" 2>/dev/null || true
+  # Every PC must make its OWN identity key on first start (never ship one in the ISO).
+  rm -f /usr/share/ollama/.ollama/id_ed25519 /usr/share/ollama/.ollama/id_ed25519.pub /root/.ollama/id_ed25519*
+  chown -R ollama:ollama /usr/share/ollama
+  echo "Madz AI engine: $(ollama --version 2>/dev/null | tail -1); baked model: $BAKED_MODEL ($ok)"
+fi
+rm -rf "$tmp"
+exit 0

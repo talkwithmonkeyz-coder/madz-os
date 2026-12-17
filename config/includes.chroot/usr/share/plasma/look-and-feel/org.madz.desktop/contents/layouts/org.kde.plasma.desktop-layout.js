@@ -52,7 +52,7 @@ start.writeConfig("applicationsDisplay", "1");
 start.writeConfig("showActionButtonCaptions", "false");
 start.writeConfig("favoritesPortedToKAstats", "false");
 start.writeConfig("favorites", [
-    "madz-hub.desktop", "madz-easy.desktop", "madz-control.desktop", "madz-widgets.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-phone.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop", "madz-jarvis.desktop",
+    "madz-nexus.desktop", "madz-jarvis.desktop", "madz-hub.desktop", "madz-easy.desktop", "madz-control.desktop", "madz-widgets.desktop", "madz-spotlight.desktop", "madz-terminal.desktop", "madz-editor.desktop", "madz-security-console.desktop", "madz-hackpad.desktop", "madz-vpn.desktop", "madz-phone.desktop", "madz-voice.desktop", "firefox-esr.desktop", "org.kde.dolphin.desktop",
     "madz-vision.desktop", "madz-theme.desktop", "madz-timemachine.desktop", "madz-mesh.desktop", "madz-android.desktop", "madz-faceunlock.desktop",
     "madz-clip.desktop", "madz-share.desktop", "madz-box.desktop", "madz-recon.desktop", "madz-caido.desktop", "madz-ctf.desktop", "madz-pentest.desktop",
     "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
@@ -70,6 +70,7 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:firefox-esr.desktop",
+    "applications:madz-nexus.desktop",
     "applications:madz-jarvis.desktop",
     "applications:madz-terminal.desktop",
     "applications:madz-editor.desktop",

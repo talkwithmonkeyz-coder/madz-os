@@ -63,3 +63,7 @@ fi
 # Live-build may drop its own installer shortcut on the desktop; rebrand that too
 grep -rlZ --include='*.desktop' 'Install Debian' /etc/skel /usr/share/applications 2>/dev/null | \
   xargs -0 -r sed -i -e 's/Install Debian/Install Madz OS/g' || true
+
+# Debian's "add Calamares icon to the desktop" autostart fails on the Madz desktop (we ship
+# our own Install Madz OS icon) and only leaves a failed service behind: drop it.
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop

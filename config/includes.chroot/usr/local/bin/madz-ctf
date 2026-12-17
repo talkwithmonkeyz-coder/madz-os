@@ -18,6 +18,7 @@ name_of() { echo "madz-ctf-$1"; }
 
 start_lab() {
   lab="$1"
+  case "$lab" in dvwa|juice|webgoat) ;; *) printf '%s\n' "Unknown lab '$lab'. Pick: dvwa, juice or webgoat"; return 1;; esac
   cname=$(name_of "$lab"); hp=$(hport_of "$lab"); cp=$(cport_of "$lab"); img=$(img_of "$lab")
   url="http://localhost:${hp}$(path_of "$lab")"
   if "$ENGINE" ps --format '{{.Names}}' 2>/dev/null | grep -qx "$cname"; then
@@ -60,6 +61,7 @@ case "$cmd" in
   start)  shift; for l in "$@"; do start_lab "$l"; done ;;
   stop)   shift; stop_lab "${1:-all}" ;;
   status) status ;;
+  -h|--help|help) printf '%s\n' "Usage: madz-ctf start dvwa|juice|webgoat | stop [lab|all] | status"; exit 0 ;;
   menu|"")
     if [ ! -t 1 ] && command -v kdialog >/dev/null 2>&1; then
       pick=$(kdialog --title "Madz CTF Lab" --menu "Pick a practice target to launch:" \

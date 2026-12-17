@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
 python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus $R/usr/local/bin/madz-pentest $R/usr/local/bin/madz-box $R/usr/local/bin/madz-clip
-python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py
+python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py ci/health/guest_health.py ci/health/report.py $R/usr/local/bin/madz-app
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -168,7 +168,7 @@ print("control center + widgets ok")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
-  ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-lazy $R/usr/local/bin/proxychains4 $R/usr/lib/systemd/system-generators/madz-perf-generator $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup \
+  ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-lazy $R/usr/local/bin/proxychains4 $R/usr/lib/systemd/system-generators/madz-perf-generator $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup $R/usr/local/bin/madz-editor \
   $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read \
   $R/usr/local/bin/madz-recon $R/usr/local/bin/madz-caido $R/usr/local/bin/madz-ctf $R/usr/local/bin/madz-share $R/etc/profile.d/madz.sh
 echo "== unit tests"
@@ -284,4 +284,19 @@ PY
 QT_QPA_PLATFORM=offscreen python3 tests/test_nexus.py
 echo "== polkit policy valid"
 python3 -c "import xml.dom.minidom as X; X.parse('$R/usr/share/polkit-1/actions/org.madz.update.policy'); X.parse('$R/usr/share/polkit-1/actions/org.madz.face.policy')"
+echo "== AI engine baked + on-demand apps"
+test -x config/hooks/live/0165-madz-ai-engine.hook.chroot
+grep -q 'ollama pull "\$BAKED_MODEL"' config/hooks/live/0165-madz-ai-engine.hook.chroot
+grep -q 'BAKED_MODEL = "qwen2.5:1.5b"' $R/usr/lib/madz/madz_ai.py
+grep -q 'BAKED_MODEL="qwen2.5:1.5b"' config/hooks/live/0165-madz-ai-engine.hook.chroot
+python3 - <<'PY'
+import json
+apps = json.load(open("config/includes.chroot/usr/share/madz/apps.json"))
+lst = [l.strip() for l in open("config/includes.chroot/etc/madz/flatpaks.list") if l.strip()]
+assert sorted(a["id"] for a in apps) == sorted(lst), "apps.json and flatpaks.list differ"
+for a in apps:
+    assert a["name"] and a["icon"] and a["categories"].endswith(";"), a
+print(len(apps), "on-demand apps ok")
+PY
+python3 tests/test_ai_offline.py
 echo "ALL GOOD"

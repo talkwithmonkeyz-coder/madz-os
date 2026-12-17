@@ -516,7 +516,7 @@ class Hud(QWidget):
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.timer.start(16)
+        self.timer.start(33)   # 30 fps is smooth for the glow; 60 fps doubled CPU on software-drawn screens
         self.layout_children()
 
     # ---- layout / style
@@ -563,6 +563,10 @@ class Hud(QWidget):
         self._drag = None
 
     def tick(self):
+        # in the background (window not focused) the animation slows right down to save CPU
+        want = 33 if self.isActiveWindow() or self.state not in ("idle", "done") else 120
+        if self.timer.interval() != want:
+            self.timer.setInterval(want)
         self.update()
         self.core.update()
         self.steps.update()

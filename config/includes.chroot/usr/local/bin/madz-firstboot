@@ -25,12 +25,16 @@ if [ "$(findmnt -no FSTYPE /)" = "btrfs" ] && command -v snapper >/dev/null; the
   snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=10 2>/dev/null || true
 fi
 
-# Popular modern apps from Flathub (installed once, then kept fresh by madz-update)
+# Apps from Flathub: only the few that Madz apps build on are installed now. Everything
+# else in the Start menu installs the moment you first open it (madz-app), so the first
+# boot is not spent downloading 10+ GB in the background (that made the desktop lag).
 if command -v flatpak >/dev/null; then
   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+  python3 -c 'import json; [print(a["id"]) for a in json.load(open("/usr/share/madz/apps.json")) if a.get("essential")]' 2>/dev/null |
   while read -r app; do
     [ -n "$app" ] && flatpak install -y --noninteractive --system flathub "$app" || echo "skip $app"
-  done < /etc/madz/flatpaks.list
+  done
+  /usr/local/bin/madz-app --sync || true
 fi
 
 # Madz AI voice: offline STT (Vosk) + natural TTS (Piper). Best effort, needs
@@ -67,15 +71,15 @@ elif [ "$ram_gb" -ge 7 ];  then vision=qwen3-vl:4b-instruct
 else                            vision=qwen3-vl:2b-instruct
 fi
 sed -i "s|^vision_model *=.*|vision_model = $vision|" "$CONF"
+# (the vision model downloads the first time you use Madz Vision, not now)
+
+# The AI models picked above download now, smallest first, in the background (Madz AI
+# already answers with the model that ships in the ISO while they come in).
 if command -v ollama >/dev/null; then
-  ollama pull "$vision" 2>/dev/null || true
+  systemctl start ollama 2>/dev/null || true
+  for m in "$fast" "$chat" "$code"; do ollama pull "$m" >/dev/null 2>&1 || echo "pull $m failed"; done
 fi
 
-# Android apps (Waydroid) + Tailscale mesh — installed best-effort on first boot
-# (not shipped in the ISO: need their own repos / real hardware). Guarded helpers
-# madz-android / madz-mesh set these up on demand instead if this is skipped.
-if [ "$ram_gb" -ge 6 ] && grep -q binder /proc/filesystems 2>/dev/null; then
-  curl -fsSL https://repo.waydro.id | bash 2>/dev/null && apt-get install -y waydroid 2>/dev/null || true
-fi
+# Android apps (Waydroid) and the Tailscale mesh install on demand (madz-android / madz-mesh).
 
 /usr/local/bin/madz-update && touch "$STATE/firstboot-done"

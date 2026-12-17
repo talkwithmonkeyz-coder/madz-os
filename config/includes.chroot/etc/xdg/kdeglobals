@@ -22,10 +22,6 @@ widgetStyle=kvantum-dark
 AnimationDurationFactor=0.5
 SingleClick=false
 
-[KScreen]
-ScaleFactor=1
-ScreenScaleFactors=
-
 # --- Madz Silk Dark palette (Madz Design System 2.0); madz-appearance swaps it
 [Colors:Button]
 BackgroundAlternate=26,28,37

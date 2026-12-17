@@ -107,6 +107,24 @@ firmware-linux
 firmware-iwlwifi
 firmware-realtek
 firmware-misc-nonfree
+# GPU firmware + drivers: without these AMD/Intel/NVIDIA screens fall back to a basic
+# framebuffer (software drawing = lag, stuck resolution, no scaling)
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-nvidia-graphics
+mesa-vulkan-drivers
+mesa-va-drivers
+intel-media-va-driver
+# laptop sound + Wi-Fi/Bluetooth chips
+firmware-sof-signed
+firmware-intel-sound
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+# virtual machines: screen follows the window size, shared clipboard
+spice-vdagent
+qemu-guest-agent
+open-vm-tools-desktop
 nvidia-detect
 linux-headers-amd64
 bluez
@@ -152,6 +170,7 @@ x11-utils
 qrencode
 brightnessctl
 wireplumber
+pipewire-audio
 kdeconnect
 sshfs
 
