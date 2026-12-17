@@ -45,7 +45,7 @@ for arg in sys.argv[1:]:
         if not s:
             continue
         print(f"### {key}\n")
-        for k in ("failed_system", "failed_user", "idle_cpu_top", "mem", "screens", "kdeglobals_dpi", "coredumps",
+        for k in ("failed_system", "failed_user", "failed_logs", "idle_cpu_top", "mem", "screens", "kdeglobals_dpi", "coredumps",
                   "user_errors", "errors"):
             v = s.get(k)
             if isinstance(v, list):

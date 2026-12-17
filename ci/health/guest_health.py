@@ -390,6 +390,11 @@ def system_phase() -> dict:
         "idle_cpu_top": cpu_by_proc(20),
         "user_units": sh("systemctl --user list-units --type=service --state=running --no-legend --plain | head -40")
         .strip().splitlines(),
+        "failed_logs": sh("for u in $(systemctl --user --failed --no-legend --plain | awk '{print $1}'); do "
+                          "echo \"== $u\"; journalctl --user -u \"$u\" -b -n 15 --no-pager -o cat; done; "
+                          "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}'); do "
+                          "echo \"== $u\"; journalctl -u \"$u\" -b -n 15 --no-pager -o cat; done", 30)
+        .strip().splitlines()[-120:],
         "autostart": sh("ls /etc/xdg/autostart ~/.config/autostart 2>/dev/null").strip().splitlines(),
     }
 
