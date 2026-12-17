@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Madzu</title>
+<!--
+  Madzu robot companion. Uses Dev's own rendered poses (walk / sit-thumbs-up /
+  dance / sit-wave) so the desktop pet looks exactly like the artwork, and brings
+  them to life with motion: walk bob + rock, run lean, hop, dance bounce, waving
+  wiggle, breathing, glow pulse, sleep droop + Zzz, cross-fades between poses.
+  Same API as the 3D scene: window.madzu.setState(state, face), setFace(f),
+  speak(text, secs), look(dx, dy); window.__madzuReady when loaded.
+  ?demo adds buttons + an auto director for previews.
+-->
+<style>
+  html,body{ margin:0; height:100%; background:transparent; overflow:hidden; user-select:none; }
+  #stage{ position:fixed; inset:0; }
+  .pose{ position:absolute; left:50%; bottom:var(--feet); height:var(--h); transform-origin:50% 100%;
+    opacity:0; transition:opacity .22s ease; will-change:transform,opacity; pointer-events:none;
+    filter: drop-shadow(0 0 var(--glow) rgba(40,220,255,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.28)); }
+  .pose.on{ opacity:1; }
+  #shadow{ position:absolute; left:50%; bottom:calc(var(--feet) - 7px); width:118px; height:16px; margin-left:-59px;
+    border-radius:50%; background:radial-gradient(closest-side, rgba(40,220,255,.42), rgba(0,40,70,.22) 55%, transparent); }
+  #zzz{ position:absolute; left:60%; top:18%; font:700 18px Inter,system-ui,sans-serif; color:#9ff3ff;
+    text-shadow:0 0 8px #00e5ff; opacity:0; transition:opacity .4s; }
+  #bubble{ position:fixed; left:50%; top:4px; transform:translateX(-50%);
+    font-family:-apple-system,Inter,system-ui,sans-serif; font-size:13px; color:#eafcff;
+    background:rgba(8,16,30,.92); border:1px solid #00f0ff; padding:5px 10px; border-radius:11px;
+    white-space:nowrap; opacity:0; transition:opacity .2s; pointer-events:none; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
+  #bubble:after{ content:""; position:absolute; left:50%; bottom:-8px; transform:translateX(-50%);
+    border:6px solid transparent; border-top-color:rgba(8,16,30,.92); }
+  #hud{ position:fixed; left:0; right:0; bottom:4px; display:none; justify-content:center; gap:4px; flex-wrap:wrap; }
+  #hud button{ font:11px system-ui; background:#0b1730; color:#bff6ff; border:1px solid #1e7f9a; border-radius:8px; padding:3px 7px; }
+</style>
+</head>
+<body>
+<div id="stage" style="--feet:16%;--h:66%;--glow:6px">
+  <div id="shadow"></div>
+  <img class="pose" id="p-walk" src="walk.png" alt="">
+  <img class="pose" id="p-thumbs" src="thumbs.png" alt="">
+  <img class="pose" id="p-dance" src="dance.png" alt="">
+  <img class="pose" id="p-wave" src="wave.png" alt="">
+  <div id="zzz">z Z z</div>
+</div>
+<div id="bubble"></div>
+<div id="hud"></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const bubble = document.getElementById('bubble');
+  const zzz = document.getElementById('zzz');
+  const shadow = document.getElementById('shadow');
+  const P = { walk: p('walk'), thumbs: p('thumbs'), dance: p('dance'), wave: p('wave') };
+  function p(n) { return document.getElementById('p-' + n); }
+
+  // which artwork each pet state uses (idle alternates between the two sitting poses)
+  const POSE = { idle: 'wave', walk: 'walk', run: 'walk', jump: 'dance', dance: 'dance',
+                 sit: 'thumbs', rest: 'thumbs', talk: 'wave', sleep: 'thumbs', follow: 'walk' };
+  // sitting artwork is wider, so draw it a little smaller to keep the robot the same size
+  const SCALE = { walk: 1.0, dance: 1.0, wave: 0.9, thumbs: 0.86 };
+
+  let state = 'idle', face = 1, t = 0, sayUntil = 0, idleAlt = 0, lookX = 0, lookY = 0;
+  let jumpT = -1, cur = null;
+
+  function show(name) {
+    if (cur === name) return;
+    for (const k in P) P[k].classList.toggle('on', k === name);
+    cur = name;
+  }
+
+  window.madzu = {
+    setState(s, f) {
+      if (typeof f === 'number') face = f < 0 ? -1 : 1;
+      if (s && s !== state) { state = s; if (s === 'jump') jumpT = 0; }
+    },
+    setFace(f) { face = f < 0 ? -1 : 1; },
+    speak(txt, secs) { bubble.textContent = txt || ''; sayUntil = t + (secs || 3) * 60; },
+    look(dx, dy) { lookX = dx || 0; lookY = dy || 0; },
+  };
+
+  function frame() {
+    t++;
+    const talking = t < sayUntil && state !== 'sleep';
+    let poseName = POSE[state] || 'wave';
+    if (talking && ['idle', 'sit', 'rest', 'talk'].includes(state)) poseName = 'wave';
+    if (state === 'idle' && !talking) {                 // gentle variety while idle
+      if (t % 600 === 0) idleAlt = 1 - idleAlt;
+      poseName = idleAlt ? 'thumbs' : 'wave';
+    }
+    show(poseName);
+
+    const walking = state === 'walk' || state === 'run' || state === 'follow';
+    const running = state === 'run';
+    const ph = t * (running ? 0.36 : 0.22);
+    let x = lookX * 3, y = 0, rot = 0, sx = 1, sy = 1;
+    const breathe = Math.sin(t * (state === 'sleep' ? 0.035 : 0.06));
+
+    if (walking) {
+      y = -Math.abs(Math.sin(ph)) * (running ? 14 : 8);       // step bounce
+      rot = Math.sin(ph) * (running ? 5 : 3.5) + (running ? 7 : 2); // rock + forward lean
+      const sq = 1 - (1 - Math.abs(Math.sin(ph))) * 0.05;
+      sx = 1 / Math.sqrt(sq); sy = sq;
+    } else if (state === 'dance') {
+      y = -Math.abs(Math.sin(t * 0.2)) * 16;
+      rot = Math.sin(t * 0.1) * 9;
+      sy = 1 + Math.sin(t * 0.4) * 0.03;
+    } else if (state === 'jump' || jumpT >= 0) {
+      if (jumpT < 0) jumpT = 0;
+      jumpT++;
+      const k = jumpT / 42;
+      if (k < 0.18) { sy = 1 - k * 0.8; sx = 1 + k * 0.5; }          // crouch
+      else if (k < 1) { const a = (k - 0.18) / 0.82; y = -Math.sin(a * Math.PI) * 46; sy = 1.06; sx = 0.96; rot = Math.sin(a * Math.PI) * -6; }
+      else { jumpT = -1; if (state === 'jump') state = 'idle'; }
+    } else if (state === 'sleep') {
+      rot = -7; y = 3;
+      sy = 1 + breathe * 0.018; sx = 1 - breathe * 0.01;
+    } else {
+      sy = 1 + breathe * 0.015; sx = 1 - breathe * 0.008;
+      y = breathe * -1.5;
+      if (poseName === 'wave') rot = Math.sin(t * (talking ? 0.22 : 0.07)) * (talking ? 3.2 : 1.6);
+      rot += lookX * 2;
+    }
+    const s = SCALE[poseName] || 1;
+    const img = P[poseName];
+    img.style.transform = `translateX(-50%) translate(${x}px, ${y}px) scale(${face * s * sx}, ${s * sy}) rotate(${rot * face}deg)`;
+    for (const k in P) if (k !== poseName) P[k].style.transform = img.style.transform;
+
+    const lift = Math.min(1, -y / 50);
+    shadow.style.transform = `scale(${1 - lift * 0.4})`;
+    shadow.style.opacity = String(1 - lift * 0.5);
+    const glow = state === 'sleep' ? 2 + 2 * (0.5 + 0.5 * Math.sin(t * 0.035))
+               : talking ? 7 + 3 * Math.abs(Math.sin(t * 0.3)) : 5 + 2 * (0.5 + 0.5 * breathe);
+    stage.style.setProperty('--glow', glow.toFixed(1) + 'px');
+    for (const k in P) P[k].style.opacity = '';
+    stage.style.filter = state === 'sleep' ? 'brightness(.8) saturate(.9)' : '';
+    zzz.style.opacity = state === 'sleep' ? String(0.5 + 0.5 * Math.sin(t * 0.05)) : '0';
+    zzz.style.transform = `translateY(${-6 * Math.sin(t * 0.03)}px)`;
+    bubble.style.opacity = talking ? 1 : 0;
+    requestAnimationFrame(frame);
+  }
+
+  // demo mode: buttons + auto director (used for previews and the artifact)
+  if (location.search.includes('demo')) {
+    const hud = document.getElementById('hud'); hud.style.display = 'flex';
+    let manual = false;
+    ['idle', 'walk', 'run', 'jump', 'dance', 'talk', 'sit', 'sleep'].forEach(s => {
+      const b = document.createElement('button'); b.textContent = s;
+      b.onclick = () => { manual = true; madzu.setState(s); if (s === 'talk') madzu.speak('Vanakkam! Naan Madzu', 3); };
+      hud.appendChild(b); });
+    const seq = [['idle', 4], ['walk', 4], ['talk', 3], ['run', 3], ['jump', 1.5], ['dance', 4], ['sit', 3], ['sleep', 4]];
+    let i = 0;
+    const next = () => { if (manual) return; const [s, d] = seq[i++ % seq.length];
+      madzu.setState(s, Math.random() < 0.5 ? 1 : -1); if (s === 'talk') madzu.speak('Vanakkam! Naan Madzu', 3);
+      setTimeout(next, d * 1000); };
+    next();
+  }
+
+  const imgs = Object.values(P);
+  Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => {}) : Promise.resolve()))
+    .then(() => { window.__madzuReady = true; window.__madzuModel = 'robot-art'; });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
