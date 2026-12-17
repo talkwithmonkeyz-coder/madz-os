@@ -70,7 +70,32 @@ def _kwin_script(path: str, body: str) -> None:
     sh(f"busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s {name}", 10)
 
 
+def _runner_windows() -> dict:
+    """KWin's own KRunner plugin lists every window for the keyword "window"."""
+    out = sh("busctl --user --json=short call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s window", 10)
+    try:
+        data = json.loads(out)["data"][0]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return {}
+    res = {}
+    for e in data:
+        try:
+            wid = str(e[0]).split("_", 1)[-1]
+            res[wid] = {"class": str(e[2]), "caption": str(e[1]), "pid": "", "size": ""}
+        except (IndexError, TypeError):
+            continue
+    return res
+
+
 def windows() -> dict:
+    """window id -> info for every normal window (KRunner window list, else a KWin script)."""
+    w = _runner_windows()
+    if w:
+        return w
+    return _script_windows()
+
+
+def _script_windows() -> dict:
     """internalId -> 'resourceClass | caption' for every normal window, via a KWin script."""
     tag = "MADZWIN%d" % int(time.time() * 1000)
     _kwin_script(SCRIPT, """
@@ -150,7 +175,66 @@ def proc_alive(pid: int) -> bool:
         return False
 
 
+PROTECT = {"kwin_wayland", "plasmashell", "kded6", "Xwayland", "dbus-daemon", "dbus-broker", "systemd", "pipewire",
+           "pipewire-pulse", "wireplumber", "xdg-desktop-portal", "xdg-desktop-por", "xdg-document-portal",
+           "xdg-permission-store", "ksmserver", "kactivitymanagerd", "kglobalacceld", "krunner", "python3",
+           "busctl", "sh", "bash", "journalctl", "baloo_file", "kaccess", "polkit-kde-authentication-agent-1",
+           "org_kde_powerde", "kdeconnectd", "xembedsniproxy", "gmenudbusmenuproxy", "kwalletd6", "at-spi-bus-laun",
+           "at-spi2-registr", "gvfsd", "obexd", "kscreen_backend", "xwaylandvideobr", "dconf-service", "madz-wake",
+           "madz-widgets", "madz-control", "madz-clip", "sleep", "kioworker", "kiod6", "Isolated Web Co"}
+
+
+def my_pids() -> set:
+    uid = os.getuid()
+    out = set()
+    for pid in os.listdir("/proc"):
+        if pid.isdigit():
+            try:
+                if os.stat(f"/proc/{pid}").st_uid == uid:
+                    out.add(int(pid))
+            except OSError:
+                pass
+    return out
+
+
+def kill_new(before: set) -> list:
+    """Close everything that appeared since `before` (except the desktop session itself)."""
+    killed = []
+    me = os.getpid()
+    for pid in sorted(my_pids() - before):
+        if pid == me:
+            continue
+        try:
+            name = open(f"/proc/{pid}/comm").read().strip()
+        except OSError:
+            continue
+        if name in PROTECT:
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+            killed.append(name)
+        except OSError:
+            pass
+    time.sleep(1.5)
+    for pid in sorted(my_pids() - before):
+        try:
+            if open(f"/proc/{pid}/comm").read().strip() not in PROTECT and pid != me:
+                os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    return sorted(set(killed))
+
+
 def try_app(e: dict, base_ids: set) -> dict:
+    before = my_pids()
+    try:
+        return _try_app(e, base_ids)
+    finally:
+        kill_new(before)
+        time.sleep(1)
+
+
+def _try_app(e: dict, base_ids: set) -> dict:
     cmd = parse_exec(e["exec"])
     if e["terminal"]:
         cmd = ["konsole", "-e"] + cmd

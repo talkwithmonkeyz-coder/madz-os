@@ -170,6 +170,7 @@ x11-utils
 qrencode
 brightnessctl
 wireplumber
+pipewire-audio
 kdeconnect
 sshfs
 
