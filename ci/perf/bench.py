@@ -26,11 +26,13 @@ ap.add_argument("out")
 ap.add_argument("--mem", default="4096")
 ap.add_argument("--cpus", default="2")
 ap.add_argument("--sweep", default="")
+ap.add_argument("--guest", default="", help="guest script to serve (default: guest_bench.py next to this file)")
+ap.add_argument("--minutes", type=int, default=0, help="how long to wait for the guest result")
 args = ap.parse_args()
 OUT = args.out
 os.makedirs(OUT, exist_ok=True)
 MON = "/tmp/bench-mon.sock"
-GUEST = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guest_bench.py"), "rb").read()
+GUEST = open(args.guest or os.path.join(os.path.dirname(os.path.abspath(__file__)), "guest_bench.py"), "rb").read()
 SWEEP = open(args.sweep, "rb").read() if args.sweep else b"[]"
 state = {"hello": False, "result": None, "marks": []}
 
@@ -151,7 +153,8 @@ try:
         shot("99-no-start")
         sys.exit("bench never started in the guest")
     seen = set()
-    deadline = time.monotonic() + (60 if args.sweep else 15) * 60
+    minutes = args.minutes or (60 if args.sweep else 15)
+    deadline = time.monotonic() + minutes * 60
     while state["result"] is None and time.monotonic() < deadline:
         for m in state["marks"]:
             if m not in seen:
@@ -160,7 +163,7 @@ try:
         time.sleep(2)
     shot("03-end")
     if state["result"] is None:
-        sys.exit("no result from guest within 15 min")
+        sys.exit(f"no result from guest within {minutes} min")
     open(os.path.join(OUT, "result.json"), "wb").write(state["result"])
     print("result saved", flush=True)
 finally:

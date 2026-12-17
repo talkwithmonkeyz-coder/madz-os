@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
 python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus $R/usr/local/bin/madz-pentest $R/usr/local/bin/madz-box $R/usr/local/bin/madz-clip
-python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py
+python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py ci/health/guest_health.py ci/health/report.py
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"

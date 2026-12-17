@@ -1,0 +1,94 @@
+name: Madz OS health check
+
+# Boots a built ISO in a 4 GB / 2 CPU VM (no 3D acceleration) and checks that
+# every Start-menu app opens a window, every Madz tool starts, Madz AI answers,
+# and lists failed services, errors and idle CPU hogs. Targets come from
+# ci/health/targets.json or the manual input. Results: job summary + branch
+# health-results-<branch> (REPORT.md, result.json, a screenshot per app).
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'JSON list, e.g. [{"label":"main","run":123}]'
+        required: false
+  push:
+    branches: ["claude/**"]
+    paths: ["ci/health/targets.json"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ -n "$RUNS" ]; then echo "$RUNS" > /tmp/t.json; else cp ci/health/targets.json /tmp/t.json; fi
+          echo "matrix=$(jq -c . /tmp/t.json)" >> "$GITHUB_OUTPUT"
+
+  health:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: madz-os-iso
+          run-id: ${{ matrix.target.run }}
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+      - name: Install QEMU
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update -q
+          sudo apt-get install -y qemu-system-x86 python3-pil
+      - name: Health check (4 GB RAM, 2 CPUs)
+        run: |
+          python3 ci/perf/bench.py madz-os-amd64.iso "out/${{ matrix.target.label }}" --mem 4096 --cpus 2 \
+            --guest ci/health/guest_health.py --minutes 120
+      - name: Summary
+        if: always()
+        run: |
+          echo "run=${{ matrix.target.run }}" > "out/${{ matrix.target.label }}/source.txt"
+          f="out/${{ matrix.target.label }}/result.json"; [ -f "$f" ] || f="out/${{ matrix.target.label }}/partial.json"
+          python3 ci/health/report.py "${{ matrix.target.label }}=$f" | tee "out/${{ matrix.target.label }}/REPORT.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-${{ matrix.target.label }}
+          path: out/
+
+  publish:
+    needs: health
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: health-*
+          path: res
+          merge-multiple: true
+      - name: Publish
+        run: |
+          cd res
+          git init -q -b r
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Health check ${{ github.run_id }}"
+          B="health-results-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:$B"
