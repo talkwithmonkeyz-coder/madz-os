@@ -219,6 +219,14 @@ def start_engine(cfg: dict, progress=None) -> bool:
     """Install (if missing) and start the local engine. Needs root once: uses
     sudo -n in the live session, otherwise a polkit password prompt."""
     progress = progress or PROGRESS_HOOK
+    # The engine ships in Madz OS and starts at boot: if it is just still starting, wait for it
+    # instead of asking for a password.
+    if shutil.which("ollama") and subprocess.run(["systemctl", "is-enabled", "--quiet", "ollama"]).returncode == 0:
+        subprocess.run(["systemctl", "start", "--no-block", "ollama"], capture_output=True)
+        for _ in range(40):
+            if ollama_up(cfg):
+                return True
+            time.sleep(0.5)
     setup = "/usr/local/bin/madz-ai-setup"
     if not os.path.exists(setup):
         return False
@@ -238,21 +246,79 @@ def start_engine(cfg: dict, progress=None) -> bool:
     return False
 
 
-def ensure_local_model(cfg: dict, model: str, progress=None) -> str | None:
-    """Make sure `model` (or a RAM-appropriate alternative) is installed. Returns
-    the model to use, or None if nothing could be downloaded."""
-    have = ollama_models(cfg)
-    if model in have:
-        return model
+BAKED_MODEL = "qwen2.5:1.5b"   # ships inside the ISO: Madz AI answers on the very first boot, offline
+
+
+def is_live_session() -> bool:
+    try:
+        return os.path.exists("/run/live/medium") or "boot=live" in Path("/proc/cmdline").read_text()
+    except OSError:
+        return False
+
+
+def _free_gb(path: str = "/usr/share/ollama") -> float:
+    try:
+        st = os.statvfs(path if os.path.exists(path) else "/")
+        return st.f_bavail * st.f_frsize / 1e9
+    except OSError:
+        return 0.0
+
+
+def background_pull(cfg: dict, model: str) -> bool:
+    """Download a better model WITHOUT making anyone wait: low priority, one at a
+    time, never in the live session (RAM disk) and only with room on disk."""
     if cfg.get("auto_download", "yes").lower() not in ("yes", "on", "true", "1"):
-        return have[0] if have else None
-    if pull_model(cfg, model, progress):
+        return False
+    if is_live_session() or _free_gb() < 12 or not shutil.which("ollama"):
+        return False
+    if subprocess.run(["pgrep", "-f", "ollama pull"], capture_output=True).returncode == 0:
+        return False   # one download at a time
+    try:
+        subprocess.Popen(["nice", "-n", "15", "ionice", "-c3", "ollama", "pull", model],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
+def best_installed(have: list[str], purpose: str) -> str | None:
+    """Pick the most suitable model that is ALREADY on this PC (never a vision-only one for text)."""
+    text = [m for m in have if not is_vision_model(m) and "embed" not in m]
+    if not text:
+        return None
+    pref = {"code": ("coder", "qwen3", "qwen2.5"), "fast": ("qwen2.5:1.5b", "qwen2.5:0.5b", "qwen2.5:3b", "qwen2.5"),
+            "chat": ("qwen3", "qwen2.5:3b", "qwen2.5", "llama", "gemma")}.get(purpose, ("qwen3", "qwen2.5"))
+    for p in pref:
+        for m in text:
+            if p in m:
+                return m
+    return text[0]
+
+
+def ensure_local_model(cfg: dict, model: str, progress=None) -> str | None:
+    """Make sure there is a model to answer with RIGHT NOW. If `model` is missing
+    but another one is installed (the ISO ships one), answer with that and fetch
+    the better one quietly in the background. Only blocks on a download when the
+    PC has no model at all."""
+    have = ollama_models(cfg)
+    if model in have or f"{model}:latest" in have:
         return model
-    if have:
-        return have[0]
-    # e.g. the live session (RAM disk) has no room for the big one: try the tiniest model
+    purpose = "code" if "coder" in model else "fast" if model == cfg.get("fast_model") else "chat"
+    now = best_installed(have, purpose)
+    if now:
+        background_pull(cfg, model)
+        return now
+    if cfg.get("auto_download", "yes").lower() not in ("yes", "on", "true", "1"):
+        return None
+    # nothing installed at all: the smallest good model first, so the user is not kept waiting long
+    first = BAKED_MODEL if is_live_session() or _free_gb() < 12 else model
+    if pull_model(cfg, first, progress):
+        if first != model:
+            background_pull(cfg, model)
+        return first
     tiny = "qwen2.5:0.5b"
-    if model != tiny and pull_model(cfg, tiny, progress):
+    if first != tiny and pull_model(cfg, tiny, progress):
         return tiny
     return None
 
@@ -361,6 +427,9 @@ def chat_stream(messages: list[dict], purpose: str = "chat", cfg: dict | None = 
         payload = {"model": model, "messages": messages, "stream": True,
                    "keep_alive": cfg.get("keep_alive", "30m"),
                    "options": {"temperature": temp, "num_ctx": int(cfg.get("num_ctx", 8192))}}
+        if model.startswith(("qwen3", "deepseek-r1")) and not model.startswith("qwen3-vl") \
+                and cfg.get("think", "off").lower() not in ("on", "yes", "true", "1"):
+            payload["think"] = False   # long hidden reasoning makes CPU replies feel stuck; answer directly
         for line in _post_stream(cfg["ollama_url"] + "/api/chat", payload, {"Content-Type": "application/json"}):
             data = json.loads(line)
             if "error" in data:

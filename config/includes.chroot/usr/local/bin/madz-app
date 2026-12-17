@@ -1,0 +1,223 @@
+#!/usr/bin/python3
+"""madz-app - open a Madz OS app; if it is not on this PC yet, install it first.
+
+  madz-app <flatpak-id> [args...]    open it (installs it from Flathub on first click)
+  madz-app --list                    the catalogue and what is installed
+  madz-app --install <id>            install only (no window)
+  madz-app --sync                    (root) hide menu entries of apps already installed system-wide
+
+Every app in the Start menu works on the first click: big apps (Steam, Zoom,
+VS Code...) are not downloaded at first boot any more, they install the moment
+you open them, with a progress window. Nothing to set up by hand.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CATALOGUE = Path("/usr/share/madz/apps.json")
+STUB_DIR = Path.home() / ".local/share/applications"
+
+
+def catalogue() -> dict:
+    try:
+        return {a["id"]: a for a in json.loads(CATALOGUE.read_text())}
+    except (OSError, ValueError):
+        return {}
+
+
+def installed(app: str) -> bool:
+    return subprocess.run(["flatpak", "info", app], capture_output=True).returncode == 0
+
+
+def live_session() -> bool:
+    return os.path.exists("/run/live/medium")
+
+
+def hide_stub(app: str) -> None:
+    """The real app is installed now: hide its 'install' entry from this user's menu."""
+    try:
+        STUB_DIR.mkdir(parents=True, exist_ok=True)
+        (STUB_DIR / f"madz-get.{app}.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=" + app + "\nExec=true\nHidden=true\nNoDisplay=true\n")
+    except OSError:
+        pass
+
+
+def install_cmds(app: str) -> list[list[str]]:
+    base = ["flatpak", "install", "-y", "--noninteractive"]
+    remote = ["flathub", app]
+    cmds = []
+    if not live_session():
+        cmds.append(base + ["--system"] + remote)
+    # live USB / no admin rights: a per-user install still works
+    cmds.append(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
+                 "https://dl.flathub.org/repo/flathub.flatpakrepo"])
+    cmds.append(base + ["--user"] + remote)
+    return cmds
+
+
+def install_cli(app: str) -> bool:
+    for c in install_cmds(app):
+        if c[1] == "remote-add":
+            subprocess.run(c, capture_output=True)
+            continue
+        if subprocess.run(c).returncode == 0:
+            hide_stub(app)
+            return True
+    return False
+
+
+def run(app: str, args: list[str]) -> None:
+    hide_stub(app)
+    os.execvp("flatpak", ["flatpak", "run", app] + args)
+
+
+def install_gui(app: str, info: dict) -> bool:
+    """Small Madz-styled window with live progress. Returns True when installed."""
+    try:
+        from PyQt6 import QtCore, QtWidgets
+    except ImportError:
+        return install_cli(app)
+    sys.path.insert(0, "/usr/lib/madz")
+    try:
+        import madz_style as S
+    except ImportError:
+        S = None
+    qapp = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    qapp.setApplicationName("Madz Apps")
+    qapp.setDesktopFileName("madz-app")
+    if S:
+        S.polish(qapp)
+    name = info.get("name", app)
+    w = QtWidgets.QWidget()
+    w.setWindowTitle(f"Getting {name}")
+    if S:
+        w.setStyleSheet(S.qss())
+    lay = QtWidgets.QVBoxLayout(w)
+    lay.setContentsMargins(24, 22, 24, 20)
+    lay.setSpacing(12)
+    title = QtWidgets.QLabel(f"<b style='font-size:17px'>{name}</b>")
+    sub = QtWidgets.QLabel(info.get("comment") or "Installing from Flathub (first time only)…")
+    sub.setWordWrap(True)
+    bar = QtWidgets.QProgressBar()
+    bar.setRange(0, 0)
+    status = QtWidgets.QLabel("Connecting…")
+    status.setObjectName("muted")
+    status.setWordWrap(True)
+    btn = QtWidgets.QPushButton("Cancel")
+    row = QtWidgets.QHBoxLayout()
+    row.addStretch(1)
+    row.addWidget(btn)
+    for x in (title, sub, bar, status):
+        lay.addWidget(x)
+    lay.addLayout(row)
+    if S:
+        S.fit(w, 460, 220)
+    else:
+        w.resize(460, 220)
+
+    cmds = install_cmds(app)
+    state = {"proc": None, "ok": False, "i": 0}
+
+    def start_next():
+        while state["i"] < len(cmds) and cmds[state["i"]][1] == "remote-add":
+            subprocess.run(cmds[state["i"]], capture_output=True)
+            state["i"] += 1
+        if state["i"] >= len(cmds):
+            status.setText("Could not install it. Check the internet connection and try again "
+                           "(or open Madz Store).")
+            bar.setRange(0, 1)
+            bar.setValue(0)
+            btn.setText("Close")
+            return
+        p = QtCore.QProcess(w)
+        p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+        p.readyRead.connect(lambda: on_out(p))
+        p.finished.connect(lambda code, _st: on_done(code))
+        state["proc"] = p
+        c = cmds[state["i"]]
+        state["i"] += 1
+        p.start(c[0], c[1:])
+
+    def on_out(p):
+        txt = bytes(p.readAll()).decode(errors="replace").replace("\r", "\n").strip().splitlines()
+        if not txt:
+            return
+        line = txt[-1].strip()
+        import re
+        m = re.search(r"(\d{1,3})%", line)
+        if m:
+            bar.setRange(0, 100)
+            bar.setValue(min(100, int(m.group(1))))
+        status.setText(line[:140])
+
+    def on_done(code):
+        if code == 0:
+            state["ok"] = True
+            hide_stub(app)
+            status.setText("Ready. Opening…")
+            bar.setRange(0, 100)
+            bar.setValue(100)
+            QtCore.QTimer.singleShot(500, qapp.quit)
+        else:
+            start_next()
+
+    def cancel():
+        if state["proc"] and state["proc"].state() != QtCore.QProcess.ProcessState.NotRunning:
+            state["proc"].kill()
+        state["i"] = len(cmds)
+        qapp.quit()
+
+    btn.clicked.connect(cancel)
+    w.show()
+    QtCore.QTimer.singleShot(50, start_next)
+    qapp.exec()
+    return state["ok"]
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    cat = catalogue()
+    if argv[0] == "--list":
+        for app, a in sorted(cat.items()):
+            print(f"{'✓' if installed(app) else ' '} {app:40} {a.get('name', '')}")
+        return 0
+    if not shutil.which("flatpak"):
+        print("flatpak is missing")
+        return 1
+    if argv[0] == "--sync":
+        hide = Path("/usr/local/share/applications")
+        hide.mkdir(parents=True, exist_ok=True)
+        for app in cat:
+            stub = hide / f"madz-get.{app}.desktop"
+            if subprocess.run(["flatpak", "info", "--system", app], capture_output=True).returncode == 0:
+                stub.write_text("[Desktop Entry]\nType=Application\nName=" + app + "\nExec=true\nHidden=true\nNoDisplay=true\n")
+            elif stub.exists():
+                stub.unlink()
+        return 0
+    if argv[0] == "--install-gui":   # install with the progress window, don't open the app
+        if installed(argv[1]):
+            return 0
+        return 0 if install_gui(argv[1], cat.get(argv[1], {})) else 1
+    if argv[0] == "--install":
+        return 0 if (installed(argv[1]) or install_cli(argv[1])) else 1
+    app, args = argv[0], argv[1:]
+    if installed(app):
+        run(app, args)
+    gui = bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")) and sys.stdin is not None \
+        and not os.isatty(0)
+    ok = install_gui(app, cat.get(app, {})) if gui else install_cli(app)
+    if ok:
+        run(app, args)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

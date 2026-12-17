@@ -40,6 +40,7 @@ apt-get -y -q autoremove --purge || true
 if command -v flatpak >/dev/null; then
   step "Flatpak apps"
   flatpak update -y --noninteractive || fail "flatpak"
+  /usr/local/bin/madz-app --sync >/dev/null 2>&1 || true
 fi
 
 if command -v fwupdmgr >/dev/null; then
