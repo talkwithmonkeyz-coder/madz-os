@@ -52,7 +52,8 @@ EOF
   for _ in $(seq 1 60); do curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done
   ok=0
   for _ in 1 2 3; do
-    if ollama pull "$BAKED_MODEL"; then ok=1; break; fi
+    if ollama pull "$BAKED_MODEL" >"$tmp/pull.log" 2>&1; then ok=1; break; fi
+    tail -c 600 "$tmp/pull.log"
     sleep 5
   done
   [ "$ok" = 1 ] || { echo "W: could not bake $BAKED_MODEL"; tail -20 "$tmp/serve.log"; }
