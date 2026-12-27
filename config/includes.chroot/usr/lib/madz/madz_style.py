@@ -55,21 +55,24 @@ SWING = {
     "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #E8263A, stop:1 #2F6BFF)",
 }
 
-FONT = "'Inter','Noto Sans','Lohit Tamil',sans-serif"
+# the colour emoji font is named so that symbol fonts do not draw emoji as code boxes
+FAMILIES = ["Inter", "Noto Sans", "Lohit Tamil", "Noto Color Emoji"]
+FONT = ",".join(f"'{f}'" for f in FAMILIES) + ",sans-serif"
 MONO = "'JetBrains Mono','Noto Sans Mono',monospace"
 
 # type scale (px)
 TYPE = dict(display=44, title=24, headline=18, body=14, callout=13, caption=12, overline=11)
-# radius scale (px)
-RADIUS = dict(xs=6, sm=10, md=14, lg=20, xl=28, pill=999)
+# radius scale (px). pill: Qt draws SQUARE corners when a radius is more than half the height,
+# so this must stay below half of a chip (about 28 px tall), not the usual 999.
+RADIUS = dict(xs=6, sm=10, md=14, lg=20, xl=28, pill=13)
 # spacing scale (px)
 SPACE = dict(xxs=4, xs=8, sm=12, md=16, lg=24, xl=32)
 
 PALETTES = {
     "dark": dict(
-        window="#0E1017",
-        card="rgba(20,22,30,0.94)",          # floating glass surfaces
-        card_solid="#151821",
+        window="#101219",
+        card="#14171F",                      # floating surfaces: solid, nothing bleeds through
+        card_solid="#171A23",
         border="rgba(255,255,255,0.10)",
         hairline="rgba(255,255,255,0.06)",
         tile="rgba(255,255,255,0.045)",
@@ -84,7 +87,7 @@ PALETTES = {
     ),
     "light": dict(
         window="#F4F6FB",
-        card="rgba(255,255,255,0.95)",
+        card="#FFFFFF",
         card_solid="#FFFFFF",
         border="rgba(15,23,42,0.09)",
         hairline="rgba(15,23,42,0.06)",
@@ -203,7 +206,7 @@ def swing() -> bool:
 if knight():
     RADIUS = dict(xs=2, sm=3, md=4, lg=6, xl=8, pill=4)
 elif swing():  # Swing: agile, tighter than Silk but still curved
-    RADIUS = dict(xs=4, sm=7, md=10, lg=14, xl=18, pill=999)
+    RADIUS = dict(xs=4, sm=7, md=10, lg=14, xl=18, pill=13)
 
 
 # ---------------------------------------------------------------- user prefs
@@ -345,6 +348,7 @@ QPushButton#primary {{ background:{a}; color:{p['on_accent']}; border:1px solid 
 QPushButton#primary:hover {{ background:{p['accent_line']}; border-color:{a}; }}
 QPushButton#primary:disabled {{ background:{p['tile']}; color:{p['text3']}; border-color:{p['tile_border']}; }}
 QPushButton#danger {{ background:{mix_hex(p['danger'], 0.14)}; color:{p['danger']}; border:1px solid {mix_hex(p['danger'], 0.35)}; }}
+QPushButton#danger:disabled {{ background:{p['tile']}; color:{p['text3']}; border-color:{p['tile_border']}; }}
 QPushButton#ghost {{ background:transparent; border:1px solid transparent; color:{p['text2']}; }}
 QPushButton#ghost:hover {{ background:{p['tile']}; color:{p['text']}; }}
 QPushButton#chip {{ border-radius:{RADIUS['pill']}px; padding:6px 14px; font-size:{TYPE['callout']}px; font-weight:500; }}
@@ -375,6 +379,7 @@ QCheckBox::indicator, QRadioButton::indicator {{ width:18px; height:18px; border
     background:{p['field']}; border-radius:5px; }}
 QRadioButton::indicator {{ border-radius:9px; }}
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background:{a}; border-color:{a}; }}
+QCheckBox::indicator:checked {{ image:url(/usr/share/madz/ui/check-{'light' if p['on_accent'] == '#FFFFFF' else 'dark'}.svg); }}
 
 QTabWidget::pane {{ border:none; }}
 QTabBar::tab {{ background:transparent; color:{p['text2']}; padding:8px 14px; margin-right:4px;
@@ -382,6 +387,7 @@ QTabBar::tab {{ background:transparent; color:{p['text2']}; padding:8px 14px; ma
 QTabBar::tab:selected {{ background:{p['tile_hover']}; color:{p['text']}; }}
 
 QScrollArea, QScrollArea > QWidget > QWidget {{ background:transparent; border:none; }}
+QAbstractScrollArea::corner {{ background:transparent; border:none; }}
 QScrollBar:vertical {{ width:10px; background:transparent; margin:4px 2px; }}
 QScrollBar:horizontal {{ height:10px; background:transparent; margin:2px 4px; }}
 QScrollBar::handle {{ background:{p['tile_hover']}; border-radius:3px; min-height:32px; min-width:32px; }}
@@ -478,10 +484,34 @@ def mix_hex(hex_colour: str, alpha: float) -> str:
 
 
 # ---------------------------------------------------------------- helpers
+def menu_qss() -> str:
+    """Just menus and tooltips, for apps that paint everything else themselves."""
+    p = palette()
+    return f"""
+QMenu {{ background:{p['card_solid']}; color:{p['text']}; border:1px solid {p['border']}; padding:6px;
+         font-family:{FONT}; font-size:{TYPE['callout']}px; }}
+QMenu::item {{ padding:7px 26px 7px 12px; border-radius:{RADIUS['xs']}px; }}
+QMenu::item:selected {{ background:{p['accent_soft']}; }}
+QMenu::separator {{ height:1px; background:{p['hairline']}; margin:5px 8px; }}
+QToolTip {{ background:{p['card_solid']}; color:{p['text']}; border:1px solid {p['border']}; padding:6px 9px; }}
+"""
+
+
+def own_look() -> None:
+    """Call right before QApplication(): Madz apps style themselves, so keep the system style out.
+
+    Kvantum (the desktop's Qt style) blurs the whole rectangle of every translucent window: a
+    see-through square layer around each rounded Madz card. It also made solid windows murky.
+    Set per process (not with QT_STYLE_OVERRIDE) so apps started from a Madz app keep the system style.
+    """
+    from PyQt6 import QtWidgets
+    QtWidgets.QApplication.setStyle("Fusion")
+
+
 def polish(app) -> None:
     """App-wide font + palette so native dialogs/menus match too."""
     from PyQt6 import QtGui
-    f = QtGui.QFont("Inter")
+    f = QtGui.QFont(FAMILIES)
     f.setPixelSize(TYPE["body"])
     f.setHintingPreference(QtGui.QFont.HintingPreference.PreferNoHinting)
     app.setFont(f)
@@ -502,12 +532,56 @@ def polish(app) -> None:
 
 def shadow(widget, blur: int = 40, dy: int = 10) -> None:
     """Soft, large, low-opacity shadow: the 'floating glass' depth cue."""
-    from PyQt6 import QtGui, QtWidgets
-    eff = QtWidgets.QGraphicsDropShadowEffect(widget)
-    eff.setBlurRadius(blur)
-    eff.setOffset(0, dy)
-    eff.setColor(QtGui.QColor(*palette()["shadow"]))
-    widget.setGraphicsEffect(eff)
+    from PyQt6 import QtCore, QtGui, QtWidgets
+
+    blur = min(blur, frameless_margin())        # the window ends there
+
+    # Drawn once behind the card and kept as a picture. A QGraphicsDropShadowEffect re-blurs the
+    # whole card on every small update (slow on old PCs) and leaves pale strips beside it.
+    class Shadow(QtWidgets.QWidget):
+        def __init__(self):
+            super().__init__()
+            self.pix = None
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+        def eventFilter(self, w, e):
+            T = QtCore.QEvent.Type
+            if e.type() in (T.ParentChange, T.Resize, T.Move, T.Show) and w.parentWidget() is not None:
+                if self.parentWidget() is not w.parentWidget():
+                    self.setParent(w.parentWidget())
+                self.setGeometry(w.geometry().adjusted(-blur, -blur, blur, blur))
+                self.stackUnder(w)
+                self.setVisible(not w.isHidden())
+            elif e.type() == T.Hide:
+                self.hide()
+            return False
+
+        def paintEvent(self, _):
+            dpr = self.devicePixelRatioF()
+            size = self.size() * dpr
+            if self.pix is None or self.pix.size() != size:
+                self.pix = QtGui.QPixmap(size)
+                self.pix.setDevicePixelRatio(dpr)
+                self.pix.fill(QtCore.Qt.GlobalColor.transparent)
+                q = QtGui.QPainter(self.pix)
+                q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+                q.setPen(QtCore.Qt.PenStyle.NoPen)
+                r, g, b, a = palette()["shadow"]
+                card = QtCore.QRectF(self.rect()).adjusted(blur, blur, -blur, -blur)
+                spread, steps = blur - dy, 24       # reaches the margin at the bottom, never past it
+                rest = 1.0                          # stacked layers: opacity rises smoothly to the card
+                for i in range(steps):
+                    want = 1 - a / 255 * 0.55 * ((i + 1) / steps) ** 2
+                    q.setBrush(QtGui.QColor(r, g, b, max(0, round(255 * (1 - want / rest)))))
+                    grow = spread * (1 - i / steps)
+                    q.drawRoundedRect(card.adjusted(-grow, dy - grow, grow, dy + grow),
+                                      RADIUS["lg"] + grow, RADIUS["lg"] + grow)
+                    rest *= 1 - round(255 * (1 - want / rest)) / 255
+                q.end()
+            QtGui.QPainter(self).drawPixmap(0, 0, self.pix)
+
+    widget.madz_shadow = Shadow()
+    widget.installEventFilter(widget.madz_shadow)
 
 
 def frameless_margin() -> int:
@@ -582,6 +656,15 @@ def scrollable(inner, *, horizontal: bool = False):
     sa.viewport().setAutoFillBackground(False)
     inner.setAutoFillBackground(False)
     return sa
+
+
+def tidy_list(lw, wrap: bool = False):
+    """Lists scroll up and down only: long names wrap or end in '…' instead of being cut by a sideways scrollbar."""
+    from PyQt6 import QtCore
+    lw.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    lw.setTextElideMode(QtCore.Qt.TextElideMode.ElideRight)
+    lw.setWordWrap(wrap)
+    return lw
 
 
 def label(text: str = "", role: str | None = None, wrap: bool = True):

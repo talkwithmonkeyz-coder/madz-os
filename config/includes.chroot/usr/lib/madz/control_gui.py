@@ -15,6 +15,7 @@ sys.path.insert(0, "/usr/lib/madz")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import madz_controls as mc  # noqa: E402
 import madz_ui as ui  # noqa: E402
+import screen_fit  # noqa: E402
 
 from PyQt6 import QtCore, QtGui, QtNetwork, QtWidgets  # noqa: E402
 
@@ -500,7 +501,7 @@ class ControlCenter(QtWidgets.QWidget):
     # ---- drawing
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
-        ui.glass(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), 22, QtGui.QColor(30, 32, 42, 246))
+        ui.glass(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), 22, QtGui.QColor(20, 22, 30))
 
     # ---- state
     def refresh(self):
@@ -608,7 +609,7 @@ class ControlCenter(QtWidgets.QWidget):
     def place(self):
         scr = QtGui.QGuiApplication.screenAt(QtGui.QCursor.pos()) or QtGui.QGuiApplication.primaryScreen()
         geo = scr.availableGeometry()
-        self.move(geo.right() - self.width() - 8, geo.top() + 6)
+        self.move(max(geo.left(), geo.right() - self.width() - 8), geo.top() + 6)
 
     def open(self):
         self.shown_at = time.monotonic()
@@ -617,7 +618,6 @@ class ControlCenter(QtWidgets.QWidget):
         self.show()
         self.raise_()
         self.activateWindow()
-        ui.blur_behind(self)
         self.refresh()
         self.poll.start()
 
@@ -665,6 +665,7 @@ def run(argv=None) -> int:
     argv = list(sys.argv if argv is None else argv)
     os.environ.setdefault("QT_QPA_PLATFORM", "xcb")   # XWayland: free positioning on Plasma Wayland
     daemon = "--daemon" in argv
+    ui.own_look()
     app = QtWidgets.QApplication(argv)
     if send("quit" if "--quit" in argv else ("ping" if daemon else "toggle")):
         return 0
@@ -692,6 +693,21 @@ def run(argv=None) -> int:
                 app.quit()
         c.readyRead.connect(ready)
     server.newConnection.connect(on_conn)
+
+    # keep the dock in proportion when the resolution or the monitor changes
+    fit = QtCore.QTimer(app, singleShot=True, interval=1500)
+    fit.timeout.connect(lambda: run_bg(screen_fit.apply, 8))
+    watched: set = set()
+
+    def watch(scr=None):
+        if scr is not None and scr not in watched:
+            watched.add(scr)
+            scr.geometryChanged.connect(lambda _g: fit.start())
+        fit.start()
+    for scr in app.screens():
+        watch(scr)
+    app.screenAdded.connect(watch)
+    app.screenRemoved.connect(lambda s: (watched.discard(s), fit.start()))
 
     if not daemon:
         cc.open()

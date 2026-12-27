@@ -32,8 +32,10 @@ ButtonsOnRight=
 [TabBox]
 LayoutName=thumbnail_grid
 
+# Night Light stays off until the user turns it on (Control Center): it tints the whole
+# desktop amber every evening, which made the UI look brown and muddy.
 [NightColor]
-Active=true
+Active=false
 Mode=Location
 NightTemperature=4500
 

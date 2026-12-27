@@ -371,6 +371,15 @@ def clause_step(clause: str) -> Step | None:
     if it.kind in ("ai", "none") or it.kind not in VI_TO_TOOL:
         return None
     tool, key = VI_TO_TOOL[it.kind]
+    if tool == "app.open" and len(it.arg.split()) > 2:
+        # "show the biggest folder in my home" is a question, not an app name: unless it really
+        # is an installed app, let the AI planner handle it
+        try:
+            known = vi.find_app(it.arg)
+        except Exception:  # noqa: BLE001
+            known = None
+        if not known:
+            return None
     args = {key: it.arg} if key else {}
     labels = {"app.open": "Open {}", "app.close": "Close {}", "folder.open": "Open {} folder",
               "file.find": "Find {}", "file.open": "Open file {}", "folder.create": "Create folder {}",

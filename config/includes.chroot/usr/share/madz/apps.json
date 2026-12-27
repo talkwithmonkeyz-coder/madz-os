@@ -1,0 +1,250 @@
+[
+ {
+  "id": "com.visualstudio.code",
+  "name": "VS Code",
+  "comment": "Code editor (Madz Editor uses it)",
+  "icon": "code",
+  "categories": "Development;IDE;",
+  "essential": true
+ },
+ {
+  "id": "com.brave.Browser",
+  "name": "Brave",
+  "comment": "Private web browser",
+  "icon": "brave-browser",
+  "categories": "Network;WebBrowser;",
+  "essential": false
+ },
+ {
+  "id": "org.telegram.desktop",
+  "name": "Telegram",
+  "comment": "Messaging",
+  "icon": "telegram",
+  "categories": "Network;Chat;InstantMessaging;",
+  "essential": false
+ },
+ {
+  "id": "com.discordapp.Discord",
+  "name": "Discord",
+  "comment": "Voice and text chat",
+  "icon": "discord",
+  "categories": "Network;Chat;",
+  "essential": false
+ },
+ {
+  "id": "org.signal.Signal",
+  "name": "Signal",
+  "comment": "Private messaging",
+  "icon": "signal-desktop",
+  "categories": "Network;Chat;",
+  "essential": false
+ },
+ {
+  "id": "us.zoom.Zoom",
+  "name": "Zoom",
+  "comment": "Video meetings",
+  "icon": "zoom",
+  "categories": "Network;VideoConference;",
+  "essential": false
+ },
+ {
+  "id": "com.spotify.Client",
+  "name": "Spotify",
+  "comment": "Music streaming",
+  "icon": "spotify-client",
+  "categories": "Audio;Music;Player;AudioVideo;",
+  "essential": false
+ },
+ {
+  "id": "md.obsidian.Obsidian",
+  "name": "Obsidian",
+  "comment": "Notes and knowledge base",
+  "icon": "obsidian",
+  "categories": "Office;TextEditor;",
+  "essential": false
+ },
+ {
+  "id": "org.onlyoffice.desktopeditors",
+  "name": "ONLYOFFICE",
+  "comment": "Word, Excel and PowerPoint files",
+  "icon": "onlyoffice-desktopeditors",
+  "categories": "Office;",
+  "essential": false
+ },
+ {
+  "id": "com.bitwarden.desktop",
+  "name": "Bitwarden",
+  "comment": "Password manager",
+  "icon": "bitwarden",
+  "categories": "Utility;Security;",
+  "essential": false
+ },
+ {
+  "id": "org.localsend.localsend_app",
+  "name": "LocalSend",
+  "comment": "Share files with your phone (Madz Share)",
+  "icon": "localsend",
+  "categories": "Network;FileTransfer;",
+  "essential": true
+ },
+ {
+  "id": "io.missioncenter.MissionCenter",
+  "name": "Mission Center",
+  "comment": "CPU, RAM, GPU and disk monitor",
+  "icon": "utilities-system-monitor",
+  "categories": "System;Monitor;",
+  "essential": false
+ },
+ {
+  "id": "com.usebottles.bottles",
+  "name": "Bottles",
+  "comment": "Run Windows apps",
+  "icon": "bottles",
+  "categories": "Utility;Emulator;",
+  "essential": false
+ },
+ {
+  "id": "com.rustdesk.RustDesk",
+  "name": "RustDesk",
+  "comment": "Remote desktop",
+  "icon": "rustdesk",
+  "categories": "Network;RemoteAccess;",
+  "essential": false
+ },
+ {
+  "id": "org.kde.krita",
+  "name": "Krita",
+  "comment": "Digital painting",
+  "icon": "krita",
+  "categories": "Graphics;2DGraphics;RasterGraphics;",
+  "essential": false
+ },
+ {
+  "id": "com.github.tchx84.Flatseal",
+  "name": "Flatseal",
+  "comment": "App permissions",
+  "icon": "preferences-system-privacy",
+  "categories": "Settings;Utility;",
+  "essential": false
+ },
+ {
+  "id": "app.zen_browser.zen",
+  "name": "Zen Browser",
+  "comment": "Calm, fast web browser",
+  "icon": "web-browser",
+  "categories": "Network;WebBrowser;",
+  "essential": false
+ },
+ {
+  "id": "net.nokyan.Resources",
+  "name": "Resources",
+  "comment": "System resources monitor",
+  "icon": "utilities-system-monitor",
+  "categories": "System;Monitor;",
+  "essential": false
+ },
+ {
+  "id": "org.gnome.Loupe",
+  "name": "Image Viewer",
+  "comment": "Fast photo viewer",
+  "icon": "image-viewer",
+  "categories": "Graphics;Viewer;",
+  "essential": false
+ },
+ {
+  "id": "com.github.PintaProject.Pinta",
+  "name": "Pinta",
+  "comment": "Simple image editor",
+  "icon": "applications-graphics",
+  "categories": "Graphics;2DGraphics;",
+  "essential": false
+ },
+ {
+  "id": "io.github.alainm23.planify",
+  "name": "Planify",
+  "comment": "To-do lists and tasks",
+  "icon": "view-task",
+  "categories": "Office;ProjectManagement;",
+  "essential": false
+ },
+ {
+  "id": "de.haeckerfelix.Fragments",
+  "name": "Fragments",
+  "comment": "Torrent downloads",
+  "icon": "folder-download",
+  "categories": "Network;FileTransfer;P2P;",
+  "essential": false
+ },
+ {
+  "id": "io.bassi.Amberol",
+  "name": "Amberol",
+  "comment": "Simple music player",
+  "icon": "multimedia-audio-player",
+  "categories": "Audio;Music;Player;AudioVideo;",
+  "essential": false
+ },
+ {
+  "id": "io.gitlab.adhami3310.Impression",
+  "name": "Impression",
+  "comment": "Write ISO images to USB",
+  "icon": "drive-removable-media",
+  "categories": "Utility;",
+  "essential": false
+ },
+ {
+  "id": "org.zaproxy.ZAP",
+  "name": "OWASP ZAP",
+  "comment": "Web app security scanner",
+  "icon": "security-high",
+  "categories": "Network;Security;",
+  "essential": false
+ },
+ {
+  "id": "org.ghidra_sre.Ghidra",
+  "name": "Ghidra",
+  "comment": "Reverse engineering",
+  "icon": "applications-development",
+  "categories": "Development;Security;",
+  "essential": false
+ },
+ {
+  "id": "net.werwolv.ImHex",
+  "name": "ImHex",
+  "comment": "Hex editor",
+  "icon": "accessories-text-editor",
+  "categories": "Development;Utility;",
+  "essential": false
+ },
+ {
+  "id": "com.valvesoftware.Steam",
+  "name": "Steam",
+  "comment": "Games",
+  "icon": "steam",
+  "categories": "Game;",
+  "essential": false
+ },
+ {
+  "id": "net.davidotek.pupgui2",
+  "name": "ProtonUp-Qt",
+  "comment": "Install Proton for games",
+  "icon": "applications-games",
+  "categories": "Game;Utility;",
+  "essential": false
+ },
+ {
+  "id": "com.heroicgameslauncher.hgl",
+  "name": "Heroic Games",
+  "comment": "Epic and GOG games",
+  "icon": "applications-games",
+  "categories": "Game;",
+  "essential": false
+ },
+ {
+  "id": "net.lutris.Lutris",
+  "name": "Lutris",
+  "comment": "Game launcher",
+  "icon": "lutris",
+  "categories": "Game;",
+  "essential": false
+ }
+]

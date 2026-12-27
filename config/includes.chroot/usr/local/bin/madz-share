@@ -12,8 +12,7 @@ note() {
 }
 
 if ! flatpak info "$APP" >/dev/null 2>&1; then
-  note "LocalSend innum install aagala - installing now (needs internet)..."
-  if ! flatpak install -y --noninteractive flathub "$APP" >/dev/null 2>&1; then
+  if ! /usr/local/bin/madz-app --install-gui "$APP"; then
     note "Install failed. Open Madz Store and install LocalSend, then try again."
     exit 1
   fi

@@ -516,7 +516,7 @@ class Hud(QWidget):
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.timer.start(16)
+        self.timer.start(33)   # 30 fps is smooth for the glow; 60 fps doubled CPU on software-drawn screens
         self.layout_children()
 
     # ---- layout / style
@@ -563,6 +563,10 @@ class Hud(QWidget):
         self._drag = None
 
     def tick(self):
+        # in the background (window not focused) the animation slows right down to save CPU
+        want = 33 if self.isActiveWindow() or self.state not in ("idle", "done") else 120
+        if self.timer.interval() != want:
+            self.timer.setInterval(want)
         self.update()
         self.core.update()
         self.steps.update()
@@ -775,6 +779,7 @@ class Hud(QWidget):
 
 def run(text: str = "", mode: str | None = None, dry_run: bool = False, auto_approve: bool = False,
         listen: bool = False) -> int:
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Madz NEXUS")
     app.setDesktopFileName("madz-nexus")
@@ -798,6 +803,7 @@ def run(text: str = "", mode: str | None = None, dry_run: bool = False, auto_app
 def render_demo(out_dir: str, fps: int = 30, mode: str = "overdrive", size=(1180, 680)) -> int:
     """Render a scripted run to PNG frames, without touching the system. Used for previews."""
     os.makedirs(out_dir, exist_ok=True)
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setFont(QFont("Inter", 11))
     _clock_offset[0] = 0.0

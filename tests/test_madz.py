@@ -104,10 +104,18 @@ class Tests(unittest.TestCase):
 
 
     # ---- first-use auto download
-    def test_auto_pulls_missing_model(self):
+    def test_missing_model_answers_now_and_downloads_in_background(self):
         cfg = dict(self.cfg, fast_model="qwen2.5:0.5b")
-        self.assertEqual(ai.pick_backend(cfg, "fast"), ("ollama", "qwen2.5:0.5b"))
-        self.assertIn("qwen2.5:0.5b", FakeOllama.pulled)
+        bg, orig = [], ai.background_pull
+        ai.background_pull = lambda c, m: bg.append(m) or True
+        try:
+            backend, model = ai.pick_backend(cfg, "fast")
+        finally:
+            ai.background_pull = orig
+        self.assertEqual(backend, "ollama")
+        self.assertIn(model, ai.ollama_models(cfg))       # something already installed, no waiting
+        self.assertEqual(bg, ["qwen2.5:0.5b"])
+        self.assertNotIn("qwen2.5:0.5b", FakeOllama.pulled)
 
     def test_no_auto_pull_when_disabled(self):
         cfg = dict(self.cfg, chat_model="llama3.2:1b", auto_download="no")

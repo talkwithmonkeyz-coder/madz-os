@@ -244,6 +244,7 @@ class CaptionBar(QtWidgets.QWidget):
 
 
 def run(args) -> int:
+    S.own_look()
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Captions")
     app.setDesktopFileName("madz-captions")

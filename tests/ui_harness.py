@@ -45,9 +45,9 @@ def _ai():
 
 def b_hub():
     import hub_gui as m
-    m.weather_allowed = lambda: False
+    m.mc.weather_allowed = lambda: False
     w = m.Hub()
-    w.weather.setText("28°  Partly cloudy · Chennai")
+    w.weather.setText("28°  Partly cloudy\nChennai")
     return [w]
 
 
@@ -172,12 +172,17 @@ def build(name):
     return ws
 
 
-def settle(ms=120):
+def settle(ms=120, rounds=40):
+    """Let every window finish its layout. A busy CI runner can give a wall-clock wait only a few
+    event-loop turns, so also flush pending layout requests and run a minimum number of rounds."""
     app = QtWidgets.QApplication.instance()
     end = QtCore.QTime.currentTime().addMSecs(ms)
-    while QtCore.QTime.currentTime() < end:
+    n = 0
+    while n < rounds or QtCore.QTime.currentTime() < end:
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.LayoutRequest)
         app.processEvents()
-        QtCore.QThread.msleep(10)
+        QtCore.QThread.msleep(5)
+        n += 1
 
 
 # ------------------------------------------------------------------ layout checks

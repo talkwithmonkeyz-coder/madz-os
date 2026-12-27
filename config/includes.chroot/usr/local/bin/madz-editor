@@ -10,9 +10,8 @@ code_run() { flatpak run "$APP" "$@"; }
 
 # Is the editor installed yet? (first boot installs flatpaks in the background)
 if ! flatpak info "$APP" >/dev/null 2>&1; then
-  command -v kdialog >/dev/null && kdialog --title "Madz Editor IDE" \
-    --msgbox "Madz Editor is still installing (first boot downloads it). Try again in a few minutes." &
-  exit 0
+  # not here yet (live USB, or first boot still busy): install it now with a progress window
+  /usr/local/bin/madz-app --install-gui "$APP" || exit 0
 fi
 
 # One-time AI setup: install Continue + point it at the local Madz AI models.

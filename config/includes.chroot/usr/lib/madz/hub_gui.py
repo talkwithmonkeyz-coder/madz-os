@@ -9,7 +9,6 @@ import os
 import subprocess
 import sys
 import time
-import urllib.request
 
 sys.path.insert(0, "/usr/lib/madz")
 try:
@@ -19,6 +18,7 @@ except Exception:
 
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
+import madz_controls as mc  # noqa: E402
 import madz_style as S  # noqa: E402  Madz Design System
 
 P = S.palette()
@@ -61,24 +61,12 @@ def read_disk():
     return int(100 * used / total), total // (1024**3)
 
 
-def weather_allowed() -> bool:
-    """Madz Setup > Privacy > 'Location for weather' ([privacy] weather = no turns it off)."""
-    import configparser
-    cp = configparser.ConfigParser()
-    cp.read(os.path.expanduser("~/.config/madz/madz.conf"))
-    return cp.get("privacy", "weather", fallback="yes").lower() not in ("no", "off", "false", "0")
-
-
 class Weather(QtCore.QThread):
     got = QtCore.pyqtSignal(str)
 
     def run(self):
-        try:
-            req = urllib.request.Request("https://wttr.in/?format=%c+%t+%l",
-                                         headers={"User-Agent": "curl/8"})
-            self.got.emit(urllib.request.urlopen(req, timeout=6).read().decode().strip())
-        except Exception:
-            self.got.emit("—  (offline)")
+        w = mc.weather()        # same source and cache as the desktop widget, so both always agree
+        self.got.emit(f"{w['temp']}°  {w['desc']}\n{w['place']}" if w else "—  (offline)")
 
 
 def greeting() -> str:
@@ -149,7 +137,7 @@ class Hub(QtWidgets.QWidget):
         g.addLayout(qrow, 4, 0, 1, 2)
 
         self.tick(); self.timer = QtCore.QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(2000)
-        if weather_allowed():
+        if mc.weather_allowed():
             self.w = Weather(); self.w.got.connect(self.weather.setText); self.w.start()
         else:
             self.weather.setText("Off  (Privacy: location)")
@@ -196,6 +184,7 @@ class Hub(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Hub")
     app.setDesktopFileName("madz-hub")

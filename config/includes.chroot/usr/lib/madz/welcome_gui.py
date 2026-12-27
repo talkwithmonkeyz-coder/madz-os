@@ -242,8 +242,9 @@ def css(look: str, accent: str) -> str:
 
 
 def _css(p: dict, accent: str) -> str:
+    import madz_style as S
     return f"""
-    * {{ font-family:'Inter','Noto Sans','Lohit Tamil',sans-serif; color:{p['text']}; }}
+    * {{ font-family:{S.FONT}; color:{p['text']}; }}
     #card {{ background:{p['card']}; border:1px solid {p['border']}; border-radius:28px; }}
     #title {{ font-size:30px; font-weight:800; }}
     #sub {{ color:{p['sub']}; font-size:15px; }}
@@ -1213,6 +1214,8 @@ def main(argv: list[str] | None = None) -> int:
         if a.startswith("--windowed="):
             w, h = a.split("=", 1)[1].lower().split("x")
             windowed = QtCore.QSize(int(w), int(h))
+    import madz_style
+    madz_style.own_look()
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("Madz Setup")
     app.setDesktopFileName("madz-setup")

@@ -74,7 +74,7 @@ class VpnPanel(QtWidgets.QWidget):
         yv = QtWidgets.QLabel("YOUR VPNS")
         yv.setObjectName("h")
         v.addWidget(yv)
-        self.list = QtWidgets.QListWidget()
+        self.list = S.tidy_list(QtWidgets.QListWidget())
         v.addWidget(self.list, 1)
 
         row = QtWidgets.QHBoxLayout()
@@ -180,6 +180,7 @@ class VpnPanel(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz VPN")
     app.setDesktopFileName("madz-vpn")

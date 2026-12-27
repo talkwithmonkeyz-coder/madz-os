@@ -171,6 +171,22 @@ def _konsole(scheme: str) -> None:
         cp.write(fh, space_around_delimiters=False)
 
 
+def _window_colour() -> str:
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    try:
+        cp.read(["/etc/xdg/kdeglobals", str(Path.home() / ".config" / "kdeglobals")])
+    except configparser.Error:
+        return ""
+    return cp.get("Colors:Window", "BackgroundNormal", fallback="")
+
+
+def _follow_look(before: str) -> None:
+    """Light <-> dark: repaint the desktop widgets, but only if the look really changed
+    (the day/night timer calls apply all the time). Control Center stays open: it is always dark."""
+    if _window_colour() != before:
+        _run("/usr/local/bin/madz-widgets", "--reload")
+
+
 def _restart_shell_apps() -> None:
     """Widgets and Control Center paint with the theme: restart them so they repaint."""
     for app, args in (("/usr/local/bin/madz-widgets", []), ("/usr/local/bin/madz-control", ["--daemon"])):
@@ -233,7 +249,9 @@ def main(argv) -> int:
         print(f"{m} (now {resolve(m, theme=t)}), theme {t}")
         return 0
     if cmd == "apply":
+        before = _window_colour()
         apply(resolve(saved_mode(), theme=saved_theme()))
+        _follow_look(before)
         return 0
     if cmd in THEMES:
         apply_theme(cmd)
@@ -245,7 +263,9 @@ def main(argv) -> int:
         save_mode(cmd)
         if saved_theme() in HERO:  # picking light/dark means leaving the Knight / Swing look
             apply_theme("silk")
+        before = _window_colour()
         apply(resolve(cmd))
+        _follow_look(before)
         _run("notify-send", "-i", "preferences-desktop-theme", "Madz appearance", f"{cmd.capitalize()} mode on")
         print(f"appearance: {cmd}")
         return 0

@@ -11,6 +11,9 @@ on:
       run_id:
         description: "Build Madz OS ISO run id to take the ISO from"
         required: true
+      only_screens:
+        description: "yes = only check different screen sizes (skip the full app tour)"
+        default: "no"
 
 permissions:
   contents: write
@@ -19,7 +22,7 @@ permissions:
 jobs:
   shots:
     # PR builds skip the ISO job, so they have no madz-os-iso artifact to boot
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    if: (github.event_name == 'workflow_dispatch' && inputs.only_screens != 'yes') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,3 +60,62 @@ jobs:
             B="screenshots-$(echo '${{ github.ref_name }}' | tr '/' '-')"
           fi
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:$B"
+
+  screens:
+    # The same desktop on a netbook, a laptop, Full HD and 4K: nothing cut off, nothing overlapping
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ["1024x600", "1360x768 1024x768", "1920x1080 1280x800", "3840x2160 1920x1080"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: madz-os-iso
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Install QEMU
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update -q
+          sudo apt-get install -y qemu-system-x86 python3-pil
+      - name: Boot at this size
+        env:
+          SIZE: ${{ matrix.size }}
+        run: |
+          # shellcheck disable=SC2086
+          python3 ci/screens_fit.py madz-os-amd64.iso shots $SIZE
+          echo "NAME=$(echo "$SIZE" | tr ' ' '-')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madz-os-screen-${{ env.NAME }}
+          path: shots/
+
+  publish-screens:
+    # Same as the full tour: a feature branch publishes to its own screenshots-<branch>
+    needs: screens
+    if: github.event_name == 'workflow_dispatch' && inputs.only_screens == 'yes' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: madz-os-screen-*
+          path: shots
+          merge-multiple: true
+      - name: Publish to this branch's screenshots branch
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+          RUN: ${{ inputs.run_id }}
+        run: |
+          cd shots
+          git init -q -b shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Screen sizes from run $RUN"
+          B="screenshots-$(echo "$REF" | tr '/' '-')"
+          git push -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$B"

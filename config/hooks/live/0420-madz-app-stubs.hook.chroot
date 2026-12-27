@@ -1,0 +1,17 @@
+#!/bin/sh
+# One Start-menu entry per optional app in /usr/share/madz/apps.json. Clicking it
+# opens the app, installing it from Flathub first if needed (madz-app). So every
+# icon works on the first click, even before (or without) the first-boot downloads.
+set -eu
+python3 - <<'PY'
+import json
+for a in json.load(open("/usr/share/madz/apps.json")):
+    with open(f"/usr/share/applications/madz-get.{a['id']}.desktop", "w") as f:
+        f.write("[Desktop Entry]\nType=Application\n"
+                f"Name={a['name']}\nGenericName={a['comment']}\n"
+                f"Comment={a['comment']} (installs on first open)\n"
+                f"Exec=/usr/local/bin/madz-app {a['id']} %U\nIcon={a['icon']}\n"
+                f"Categories={a['categories']}\nKeywords=install;{a['name'].lower()};\n"
+                "StartupNotify=true\nX-Madz-OnDemand=true\n")
+PY
+echo "Madz apps: $(ls /usr/share/applications/madz-get.*.desktop | wc -l) on-demand menu entries"

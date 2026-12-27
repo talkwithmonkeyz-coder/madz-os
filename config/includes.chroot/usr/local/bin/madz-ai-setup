@@ -6,6 +6,14 @@ if ! command -v ollama >/dev/null 2>&1; then
   echo "Installing the Ollama engine (free, local)…"
   curl -fsSL https://ollama.com/install.sh | sh || { echo "install failed (internet?)"; exit 1; }
 fi
-systemctl enable --now ollama >/dev/null 2>&1 || (nohup ollama serve >/var/log/ollama.log 2>&1 &)
+# Madz OS ships the engine + its service; older installs may only have the binary.
+systemctl enable --now ollama >/dev/null 2>&1 || {
+  # No service: run it with a real, writable home, or every download fails with "ssh: no key found"
+  export HOME=/usr/share/ollama
+  mkdir -p "$HOME/.ollama"
+  k="$HOME/.ollama/id_ed25519"
+  if [ -e "$k" ] && ! grep -q "PRIVATE KEY" "$k"; then rm -f "$k" "$k.pub"; fi
+  (nohup ollama serve >/var/log/ollama.log 2>&1 &)
+}
 for _ in $(seq 1 30); do curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && exit 0; sleep 1; done
 exit 1

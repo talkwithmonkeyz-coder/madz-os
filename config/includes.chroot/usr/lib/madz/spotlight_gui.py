@@ -366,6 +366,7 @@ class Spotlight(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Spotlight")
     app.setDesktopFileName("madz-spotlight")

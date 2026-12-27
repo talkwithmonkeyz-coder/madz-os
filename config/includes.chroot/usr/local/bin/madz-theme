@@ -51,6 +51,9 @@ def ask_gui():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print("usage: madz-theme <color|#hex|r,g,b>  (" + ", ".join(NAMED) + ")\n  no argument: pick from a list")
+        return 0
     if len(sys.argv) < 2:
         choice = ask_gui()
         if not choice:
