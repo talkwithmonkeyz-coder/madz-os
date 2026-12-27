@@ -94,3 +94,28 @@ jobs:
         with:
           name: madz-os-screen-${{ env.NAME }}
           path: shots/
+
+  publish-screens:
+    # Same as the full tour: a feature branch publishes to its own screenshots-<branch>
+    needs: screens
+    if: github.event_name == 'workflow_dispatch' && inputs.only_screens == 'yes' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: madz-os-screen-*
+          path: shots
+          merge-multiple: true
+      - name: Publish to this branch's screenshots branch
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+          RUN: ${{ inputs.run_id }}
+        run: |
+          cd shots
+          git init -q -b shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Screen sizes from run $RUN"
+          B="screenshots-$(echo "$REF" | tr '/' '-')"
+          git push -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$B"
