@@ -93,6 +93,30 @@ class Layout(unittest.TestCase):
                               ".map(function(s){return madzDock(s[0], s[1])})))"], capture_output=True, text=True)
         self.assertEqual(json.loads(out.stdout), [screen_fit.dock_height(*s) for s in SCREENS], out.stderr)
 
+    def test_clock_is_readable_on_every_monitor(self):
+        for w, h, mm in ((1920, 1080, (310, 174)), (1366, 768, (344, 193)), (1920, 1080, (531, 299)),
+                         (3840, 2160, (1210, 680)), (1920, 1080, (1210, 680)), (1280, 800, (0, 0))):
+            dpi = w / mm[0] * 25.4 if mm[0] else 100
+            px = round(screen_fit.clock_points(w, h, *mm) / 72 * dpi)      # what Plasma's clock does
+            self.assertTrue(12 <= px <= 16, (w, h, mm, px))
+
+    def test_clock_script_respects_the_user(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+
+        def run(size, ours, auto="false"):
+            js = (f"var gridUnit=18, C={{autoFontAndSize:'{auto}',fontSize:'{size}'}};"
+                  "var c={readConfig:function(k){return C[k]},writeConfig:function(k,v){C[k]=v},reloadConfig:function(){}};"
+                  "function panels(){return [{location:'top',screen:0,widgets:function(){return [c]}}]}"
+                  "function screenGeometry(){return {x:0,y:0,width:1920,height:1080}} var print=function(){}; "
+                  + screen_fit.script([], ours, [{"x": 0, "y": 0, "pt": 6}]) + ";console.log(C.fontSize)")
+            return int(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(run(10, []), 6)                 # our default
+        self.assertEqual(run(20, [20]), 6)               # we set 20 on the old monitor
+        self.assertEqual(run(15, [20]), 15)              # the user's own choice stays
+        self.assertEqual(run(10, [], "true"), 10)
+
     def test_dock_script_respects_the_user(self):
         node = shutil.which("node")
         if not node:

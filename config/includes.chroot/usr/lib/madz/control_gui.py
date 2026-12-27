@@ -501,7 +501,7 @@ class ControlCenter(QtWidgets.QWidget):
     # ---- drawing
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
-        ui.glass(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), 22, QtGui.QColor(20, 22, 30, 246))
+        ui.glass(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), 22, QtGui.QColor(20, 22, 30))
 
     # ---- state
     def refresh(self):
@@ -618,7 +618,6 @@ class ControlCenter(QtWidgets.QWidget):
         self.show()
         self.raise_()
         self.activateWindow()
-        ui.blur_behind(self, ui.card_path(QRectF(self.rect()).adjusted(1, 1, -1, -1), 22))
         self.refresh()
         self.poll.start()
 

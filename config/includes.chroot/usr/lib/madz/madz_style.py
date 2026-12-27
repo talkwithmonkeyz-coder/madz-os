@@ -55,7 +55,9 @@ SWING = {
     "gradient": "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #E8263A, stop:1 #2F6BFF)",
 }
 
-FONT = "'Inter','Noto Sans','Lohit Tamil',sans-serif"
+# the colour emoji font is named so that symbol fonts do not draw emoji as code boxes
+FAMILIES = ["Inter", "Noto Sans", "Lohit Tamil", "Noto Color Emoji"]
+FONT = ",".join(f"'{f}'" for f in FAMILIES) + ",sans-serif"
 MONO = "'JetBrains Mono','Noto Sans Mono',monospace"
 
 # type scale (px)
@@ -509,7 +511,7 @@ def own_look() -> None:
 def polish(app) -> None:
     """App-wide font + palette so native dialogs/menus match too."""
     from PyQt6 import QtGui
-    f = QtGui.QFont("Inter")
+    f = QtGui.QFont(FAMILIES)
     f.setPixelSize(TYPE["body"])
     f.setHintingPreference(QtGui.QFont.HintingPreference.PreferNoHinting)
     app.setFont(f)
@@ -530,12 +532,56 @@ def polish(app) -> None:
 
 def shadow(widget, blur: int = 40, dy: int = 10) -> None:
     """Soft, large, low-opacity shadow: the 'floating glass' depth cue."""
-    from PyQt6 import QtGui, QtWidgets
-    eff = QtWidgets.QGraphicsDropShadowEffect(widget)
-    eff.setBlurRadius(blur)
-    eff.setOffset(0, dy)
-    eff.setColor(QtGui.QColor(*palette()["shadow"]))
-    widget.setGraphicsEffect(eff)
+    from PyQt6 import QtCore, QtGui, QtWidgets
+
+    blur = min(blur, frameless_margin())        # the window ends there
+
+    # Drawn once behind the card and kept as a picture. A QGraphicsDropShadowEffect re-blurs the
+    # whole card on every small update (slow on old PCs) and leaves pale strips beside it.
+    class Shadow(QtWidgets.QWidget):
+        def __init__(self):
+            super().__init__()
+            self.pix = None
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+        def eventFilter(self, w, e):
+            T = QtCore.QEvent.Type
+            if e.type() in (T.ParentChange, T.Resize, T.Move, T.Show) and w.parentWidget() is not None:
+                if self.parentWidget() is not w.parentWidget():
+                    self.setParent(w.parentWidget())
+                self.setGeometry(w.geometry().adjusted(-blur, -blur, blur, blur))
+                self.stackUnder(w)
+                self.setVisible(not w.isHidden())
+            elif e.type() == T.Hide:
+                self.hide()
+            return False
+
+        def paintEvent(self, _):
+            dpr = self.devicePixelRatioF()
+            size = self.size() * dpr
+            if self.pix is None or self.pix.size() != size:
+                self.pix = QtGui.QPixmap(size)
+                self.pix.setDevicePixelRatio(dpr)
+                self.pix.fill(QtCore.Qt.GlobalColor.transparent)
+                q = QtGui.QPainter(self.pix)
+                q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+                q.setPen(QtCore.Qt.PenStyle.NoPen)
+                r, g, b, a = palette()["shadow"]
+                card = QtCore.QRectF(self.rect()).adjusted(blur, blur, -blur, -blur)
+                spread, steps = blur - dy, 24       # reaches the margin at the bottom, never past it
+                rest = 1.0                          # stacked layers: opacity rises smoothly to the card
+                for i in range(steps):
+                    want = 1 - a / 255 * 0.55 * ((i + 1) / steps) ** 2
+                    q.setBrush(QtGui.QColor(r, g, b, max(0, round(255 * (1 - want / rest)))))
+                    grow = spread * (1 - i / steps)
+                    q.drawRoundedRect(card.adjusted(-grow, dy - grow, grow, dy + grow),
+                                      RADIUS["lg"] + grow, RADIUS["lg"] + grow)
+                    rest *= 1 - round(255 * (1 - want / rest)) / 255
+                q.end()
+            QtGui.QPainter(self).drawPixmap(0, 0, self.pix)
+
+    widget.madz_shadow = Shadow()
+    widget.installEventFilter(widget.madz_shadow)
 
 
 def frameless_margin() -> int:

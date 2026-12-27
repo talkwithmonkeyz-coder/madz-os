@@ -45,9 +45,9 @@ def _ai():
 
 def b_hub():
     import hub_gui as m
-    m.weather_allowed = lambda: False
+    m.mc.weather_allowed = lambda: False
     w = m.Hub()
-    w.weather.setText("28°  Partly cloudy · Chennai")
+    w.weather.setText("28°  Partly cloudy\nChennai")
     return [w]
 
 

@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: ["1024x600", "1366x768 1024x768", "1920x1080 1280x720", "3840x2160 1920x1080"]
+        size: ["1024x600", "1360x768 1024x768", "1920x1080 1280x800", "3840x2160 1920x1080"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
