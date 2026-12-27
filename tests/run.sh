@@ -183,11 +183,27 @@ assert open(g, "rb").read(4) == b"glTF" and os.path.getsize(g) < 25 * 2**20, "ma
 cfg = json.load(open(d + "/madzu.json"))
 if cfg.get("rig") == "parts":
     assert "function partsRig" in open(d + "/madzu_glb.js").read(), "parts rig missing"
+if cfg.get("clips"):   # every mapped clip must exist in the model
+    import struct
+    raw = open(g, "rb").read()
+    n = struct.unpack("<I", raw[12:16])[0]
+    have = {a.get("name") for a in json.loads(raw[20:20 + n]).get("animations", [])}
+    for st, clip in cfg["clips"].items():
+        assert clip in have, f"madzu.json maps {st} -> {clip}, not in madzu.glb"
+    for st in ("idle", "walk", "sleep", "hi", "think", "point", "happy", "surprised"):
+        assert st in cfg["clips"], "pet action without a clip: " + st
+assert "act(name, secs)" in s, "scene madzu.act() missing"
 assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
 gui = open(R + "/usr/lib/madz/pet_gui.py").read()
 url = gui.split('SCENE_URL = "file://', 1)[1].split('"', 1)[0]
 assert os.path.exists(R + url), "SCENE_URL target missing: " + url
-print("3D pet scene ok:", cfg.get("rig"))
+# Madzu is the face of Madz AI: NEXUS, voice, Spotlight and the AI HUD make it act
+link = open(R + "/usr/lib/madz/madz_pet_link.py").read()
+assert "def react(" in link and "def outcome(" in link and "def step(" in link, "pet link api missing"
+assert "_start_link" in gui and "nexus_core" in gui, "pet does not listen / carry out commands"
+for f in ("nexus_core.py", "voice_intents.py", "spotlight_gui.py", "jarvis_gui.py"):
+    assert "madz_pet_link" in open(R + "/usr/lib/madz/" + f).read(), f + " does not drive Madzu"
+print("3D pet scene ok:", cfg.get("rig") or "clips", len(cfg.get("clips", {})), "actions")
 PY
 echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \

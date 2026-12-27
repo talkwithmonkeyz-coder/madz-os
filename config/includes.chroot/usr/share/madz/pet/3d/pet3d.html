@@ -103,6 +103,8 @@ const legFL=makeLeg(0.5,0.34,true), legFR=makeLeg(0.5,-0.34,true), legBL=makeLeg
 let state='idle', face=1, t=0, blinkT=0, jawOpen=0;
 let jumpVY=0, jumpY=0, jumpActive=false;
 let sayUntil=0;
+// AI reactions: madzu.act('think'|'point'|'happy'|'hi'|..., secs) plays that clip over the base state
+let actName=null, actUntil=0, actSeq=0;
 const pose={bodyY:0,sit:0,sleep:0,headPitch:0,pitch:0}, target={...pose};
 function setTargets(){ for(const k in target) target[k]=0;
   if(state==='sit'){ target.sit=1; target.headPitch=-0.1; }
@@ -114,6 +116,9 @@ window.madzu = {
     if(s && s!==state){ state=s; setTargets(); if(s==='jump'){ if(jumpY<=0){ jumpVY=0.17; jumpActive=true; } } } },
   setFace(f){ face = f<0?-1:1; },
   speak(txt, secs){ bubbleEl.textContent=txt||''; sayUntil = t + (secs||3)*60; },
+  act(name, secs){ if(!name || name==='none'){ actName=null; return; }
+    actName=name; actUntil = t + (secs||3)*60; actSeq++; },
+  states(){ return glbPet && glbPet.states ? glbPet.states : []; },
 };
 
 function animate(){
@@ -170,7 +175,12 @@ function animate(){
 
   bubbleEl.style.opacity = talking ? 1 : 0;
 
-  if(glbPet){ glbPet.update(state, { t, jumpY, talking }); glbPet.root.rotation.y = puppy.rotation.y; }
+  if(actName && t>=actUntil) actName=null;
+  const acting = !!(actName && glbPet && glbPet.has && glbPet.has(actName));
+  // a reaction (think/point/happy...) wins over the base state, except mid-air or asleep
+  // (the Qt side stops walking while Madzu acts, so it never slides)
+  const shown = (acting && state!=='jump' && state!=='sleep') ? actName : state;
+  if(glbPet){ glbPet.update(shown, { t, jumpY, talking, acting: shown===actName, actSeq }); glbPet.root.rotation.y = puppy.rotation.y; }
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
@@ -180,7 +190,9 @@ let glbPet = null;
 addEventListener('resize', resize); resize(); setTargets(); animate();
 import('./madzu_glb.js')
   .then(m => m.loadMadzu(scene, './madzu.glb', './madzu.json'))
-  .then(p => { glbPet = p; puppy.visible = false; window.__madzuModel = p.kind; })
+  .then(p => { glbPet = p; puppy.visible = false; window.__madzuModel = p.kind;
+    const cam = p.cfg && p.cfg.camera;      // per-model framing (big-headed models need more headroom)
+    if (cam) { camera.position.set(...cam.pos); camera.lookAt(0, cam.lookY, 0); } })
   .catch(e => { window.__madzuModel = 'procedural'; console.log('madzu.glb not used:', e && e.message); })
   .finally(() => { window.__madzuReady = true; });
 </script>

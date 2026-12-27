@@ -1,24 +1,31 @@
-"""Madz Pet — a cute mini desktop creature ("Madzu").
+"""Madz Pet — Madzu, the 3D robot face of Madz AI.
 
-Roams the desktop; walks, runs, jumps, sleeps; follows the mouse when told;
-wanders off to rest at random spots; reacts when you talk to it (Madz AI).
+Roams the desktop; walks, runs, jumps, lies down to sleep; follows the mouse
+when told. Above all it is the face of Madz AI: tell Madzu to do something
+("open firefox and set volume 40", "wifi off pannu", "enna time?") and it
+carries it out on the PC through Madz NEXUS, acting it out as it goes
+(thinking, pointing at the app it opens, happy when done, surprised on error).
+NEXUS, the voice assistant (Hey Madz), Spotlight and the Madz AI HUD also make
+Madzu act while they work, through madz_pet_link (a local Unix socket).
 
-Madzu is a real 3D robot companion (Muse): a frameless, translucent, always-on-top window hosts
-a QtWebEngine view that renders the Three.js puppy (/usr/share/madz/pet/3d/)
-with true articulated movement (legs actually walk/run, body bobs, ears flop,
-tail wags). Qt drives the behaviour (roaming, mouse-follow, talk) and tells the
-3D scene which action to play. If QtWebEngine is unavailable, Madzu falls back
-to an animated sprite so the pet always works.
+Madzu is the animated Madz Kavasam robot (madzu.glb, 17 artist-made clips):
+a frameless, translucent, always-on-top window hosts a QtWebEngine view that
+renders it with Three.js (/usr/share/madz/pet/3d/). Qt drives the behaviour and
+tells the 3D scene which clip to play. If QtWebEngine is unavailable, Madzu
+falls back to an animated sprite so the pet always works.
 
 Runs as an XWayland (xcb) client so global cursor position and free window
 placement work on KDE Plasma 6 Wayland.
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import random
+import re
 import sys
+import threading
 
 sys.path.insert(0, "/usr/lib/madz")
 try:
@@ -26,7 +33,7 @@ try:
 except Exception:
     ai = None
 
-from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtNetwork, QtWidgets  # noqa: E402
 
 # optional 3D backend
 try:
@@ -39,8 +46,13 @@ W, H = 300, 300         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
-SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # Muse robot GLB, styled like Dev's art (parts rig in madzu_glb.js)
+SCENE_URL = "file:///usr/share/madz/pet/3d/pet3d.html"   # Madz Kavasam robot GLB + its own animation clips
 SPRITE_PATH = "/usr/share/madz/pet/madzu.png"
+
+
+class _Bridge(QtCore.QObject):
+    """Carries a worker thread's result back to the UI thread."""
+    reply = QtCore.pyqtSignal(str, str)
 
 
 class PetBrain:
@@ -71,8 +83,11 @@ class Behaviour:
 
         self.anim = QtCore.QTimer(self); self.anim.timeout.connect(self.tick); self.anim.start(FPS)
         self.brain = QtCore.QTimer(self); self.brain.timeout.connect(self.think); self.brain.start(2600)
+        self.busy = False          # a request is being carried out
+        self._bridge = _Bridge(); self._bridge.reply.connect(self._on_reply)
+        self._start_link()
         self._place()
-        QtCore.QTimer.singleShot(900, lambda: self.say("Hi! Naan Madzu 🤖"))
+        QtCore.QTimer.singleShot(1500, lambda: self.act("hi", "Hi! Naan Madzu 🤖 Enna venum sollu!", 4))
 
     def cursor_global(self):
         return QtGui.QCursor.pos()
@@ -159,6 +174,68 @@ class Behaviour:
         self.say_text = text; self.say_until = self.t + int(secs * 1000 / FPS)
         self._render_say(text, secs)
 
+    # ---- the face of Madz AI ----
+    def act(self, name, text="", secs=3.0):
+        """Play a reaction clip (think/point/happy/hi/...) and optionally say something."""
+        secs = max(1.0, min(float(secs or 3), 30.0))
+        if name == "sleep":
+            self.sleep(); name = None
+        elif name == "jump":
+            self.jump(); name = None
+        elif name == "dance":
+            self.state = PetBrain.REST; self.vx = 0; self.target_x = None
+            self.rest_until = self.t + int(secs * 1000 / FPS)
+        elif name and name != "idle":
+            # stop and face the user while acting (wakes Madzu up too)
+            if self.state == PetBrain.SLEEP:
+                self.state = PetBrain.IDLE
+            if self.state in (PetBrain.WALK, PetBrain.RUN, PetBrain.IDLE, PetBrain.REST, PetBrain.SLEEP):
+                self.state = PetBrain.REST; self.vx = 0; self.target_x = None
+                self.rest_until = self.t + int(secs * 1000 / FPS)
+        if name:
+            self._render_act(name, secs)
+        if text:
+            self.say(text, min(max(secs, 2.5), 9.0))
+
+    def _render_act(self, name, secs):
+        pass  # sprite fallback has no clips
+
+    def _start_link(self):
+        """Local socket where NEXUS / voice / Spotlight / Madz AI ask Madzu to act (madz_pet_link)."""
+        try:
+            import madz_pet_link as pet
+            path = pet.socket_path()
+            os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        except Exception:
+            return
+        QtNetwork.QLocalServer.removeServer(path)
+        self.server = QtNetwork.QLocalServer(self)
+        self.server.setSocketOptions(QtNetwork.QLocalServer.SocketOption.UserAccessOption)
+        if not self.server.listen(path):
+            return
+        self.server.newConnection.connect(self._on_link)
+
+    def _on_link(self):
+        while self.server.hasPendingConnections():
+            c = self.server.nextPendingConnection()
+            c.readyRead.connect(lambda c=c: self._read_link(c))
+            c.disconnected.connect(c.deleteLater)
+
+    def _read_link(self, c):
+        while c.canReadLine():
+            try:
+                m = json.loads(bytes(c.readLine()).decode("utf-8", "replace"))
+                self.act(m.get("act"), str(m.get("say") or ""), m.get("secs") or 3)
+                if m.get("act") in ("happy", "surprised"):
+                    self.busy = False
+            except (ValueError, AttributeError):
+                pass
+
+    def _on_reply(self, act, text):
+        self.busy = False
+        if act or text:
+            self.act(act or None, text, max(3.0, min(9.0, len(text) / 14)))
+
     # ---- commands (also callable by AI) ----
     def set_follow(self, on):
         self.follow = on
@@ -180,7 +257,7 @@ class Behaviour:
             "stop": lambda: self.set_follow(False),
             "unfollow": lambda: self.set_follow(False),
             "come": self.come, "sleep": self.sleep, "wake": self.wake,
-            "jump": self.jump, "dance": self._dance,
+            "jump": self.jump, "dance": lambda: self.act("dance", "💃🕺", 6),
             "hide": lambda: (self.hide(), QtCore.QTimer.singleShot(6000, self.show)),
         }
         fn = table.get(a)
@@ -188,37 +265,77 @@ class Behaviour:
             fn(); return True
         return False
 
-    def _dance(self):
-        self.say("💃🕺")
-        for i in range(6):
-            QtCore.QTimer.singleShot(i * 180, self.jump)
-
     def talk(self):
-        text, ok = QtWidgets.QInputDialog.getText(self, "Talk to Madzu", "Sollu Madzu kitta:")
+        self.act("hi", "", 2)
+        text, ok = QtWidgets.QInputDialog.getText(
+            self, "Madzu — Madz AI", "Enna pannanum? (e.g. open firefox, volume 40, wifi off, enna time?)")
         if ok and text.strip():
             self.respond(text.strip())
 
+    def _voice(self):
+        """Push-to-talk: madz-voice listens and runs the command; Madzu acts it out via the link."""
+        self.act("think", "Kekkuren… 🎤", 6)
+        QtCore.QProcess.startDetached("madz-voice", [])
+
+    PET_CMDS = [
+        (r"\b(follow|pin ?thodar|pinnadi va|kooda va)\b", "follow"),
+        (r"\b(stop following|unfollow|follow venam|ni po)\b", "stop"),
+        (r"^(come|come here|inga va|va da|va)\b", "come"),
+        (r"\b(sleep|thoongu|thungu|go to sleep)\b", "sleep"),
+        (r"\b(wake up|ezhunthiru|ezhundhiru)\b", "wake"),
+        (r"^(jump|kudhi|kuthi)\b", "jump"),
+        (r"^(dance|aadu|aadu da|dance pannu)\b", "dance"),
+        (r"^(hide|olinjiko)\b", "hide"),
+        (r"^(hi|hello|hey|vanakkam|hai)( madzu)?[!. ]*$", "hi"),
+    ]
+
     def respond(self, text):
+        """Do what the user asked: pet tricks right here, everything else on the PC via NEXUS."""
+        t = text.lower().strip()
+        for pat, action in self.PET_CMDS:
+            if re.search(pat, t):
+                if action == "hi":
+                    self.act("hi", random.choice(["Vanakkam! 👋", "Hi boss! 👋", "Hello! Enna pannalam?"]), 3)
+                elif action == "dance":
+                    self.act("dance", "💃🕺", 6)
+                else:
+                    self.do_action(action)
+                return
+        if self.busy:
+            self.act("wink", "Wait boss, oru vela panitu iruken…", 3); return
+        self.busy = True
+        self.act("think", "Hmm… 🤔", 30)
+        threading.Thread(target=self._carry_out, args=(text,), daemon=True).start()
+
+    def _carry_out(self, text):
+        """Worker thread. NEXUS plans + runs the steps and makes Madzu act via the socket."""
+        try:
+            import nexus_core as nx
+        except Exception:
+            nx = None
+        if nx is not None:
+            try:
+                import voice_intents as vi
+                confirm = vi._confirm
+            except Exception:
+                confirm = None
+
+            class Hooks(nx.Hooks):
+                def confirm(self, step):
+                    lab = step.args.get("cmd") if step.tool == "shell" else step.say
+                    return bool(confirm) and confirm(f"Madzu wants to:\n\n{lab}\n\n({step.why}) Allow it?")
+            try:
+                plan = nx.run(text, Hooks())
+                linked = getattr(self, "server", None) is not None and self.server.isListening()
+                ok = not any(s.status in ("failed", "blocked") for s in plan.steps)
+                # NEXUS already told Madzu the outcome over the link; only report here without it
+                self._bridge.reply.emit("" if linked else ("happy" if ok else "surprised"),
+                                        "" if linked else (plan.reply or "Done boss!"))
+                return
+            except Exception:
+                pass
         reply = self._ai_reply(text)
-        action = None; low = reply.lower()
-        for key in ("act:", "action:"):
-            if key in low:
-                idx = low.index(key) + len(key)
-                rest = reply[idx:].split()
-                action = rest[0].strip(".,!") if rest else None
-                reply = reply[: low.index(key)].strip(); break
-        if action and self.do_action(action):
-            if reply:
-                self.say(reply)
-            return
-        t = text.lower()
-        if any(w in t for w in ("follow", "varu", "va ")):
-            self.set_follow(True); return
-        if any(w in t for w in ("sleep", "thoongu", "rest")):
-            self.sleep(); return
-        if any(w in t for w in ("stop", "venam", "ni po")):
-            self.set_follow(False); return
-        self.say(reply or "😊")
+        self._bridge.reply.emit("talk", reply)
 
     def _ai_reply(self, text):
         if ai is None:
@@ -226,10 +343,9 @@ class Behaviour:
         try:
             msgs = [
                 {"role": "system", "content":
-                 "You are Madzu, a tiny cute AI robot companion on Madz OS. Reply in ONE very short, "
-                 "warm, playful line (<=8 words), matching the user's language (Tamil/Tanglish/"
-                 "English). If the user clearly asks you to follow/stop/come/sleep/jump/dance/hide, "
-                 "append a tag like ' act:follow'. No markdown."},
+                 "You are Madzu, the cute 3D robot face of Madz AI on Madz OS. Reply in ONE short, "
+                 "warm, playful line (<=14 words), matching the user's language (Tamil/Tanglish/"
+                 "English). No markdown."},
                 {"role": "user", "content": text},
             ]
             out = ai.chat(msgs, purpose="fast")
@@ -260,13 +376,15 @@ class Behaviour:
         m = QtWidgets.QMenu()
         a_follow = m.addAction("🛑 Stop following" if self.follow else "🧲 Follow my mouse")
         a_come = m.addAction("👋 Come here"); a_sleep = m.addAction("😴 Sleep")
-        a_talk = m.addAction("💬 Talk to Madzu"); m.addSeparator()
+        a_talk = m.addAction("💬 Ask Madzu to do anything…")
+        a_voice = m.addAction("🎤 Speak to Madzu (voice)"); m.addSeparator()
         a_hide = m.addAction("🙈 Hide"); a_quit = m.addAction("❌ Quit")
         c = m.exec(pos)
         if c == a_follow: self.set_follow(not self.follow)
         elif c == a_come: self.come()
         elif c == a_sleep: self.sleep()
         elif c == a_talk: self.talk()
+        elif c == a_voice: self._voice()
         elif c == a_hide: self.hide(); QtCore.QTimer.singleShot(8000, self.show)
         elif c == a_quit: QtWidgets.QApplication.quit()
 
@@ -337,6 +455,9 @@ class PetWeb(Behaviour, QtWidgets.QWidget):
     def _render_say(self, text, secs):
         safe = text.replace("\\", "\\\\").replace("'", "\\'")
         self._js(f"window.madzu&&madzu.speak('{safe}',{float(secs)})")
+
+    def _render_act(self, name, secs):
+        self._js(f"window.madzu&&madzu.act&&madzu.act('{name}',{float(secs)})")
 
     def _render_tick(self):
         act = self.js_action()

@@ -19,6 +19,15 @@ const CLIP_KEYS = {
   sit:   ['sit'],
   sleep: ['sleep', 'lie', 'lay', 'rest'],
   talk:  ['wave', 'bark', 'talk', 'happy', 'wag'],
+  hi:    ['wave', 'hello', 'greet'],
+  think: ['think', 'ponder'],
+  point: ['point'],
+  happy: ['happy', 'cheer'],
+  excited: ['excit'],
+  surprised: ['surpris', 'shock'],
+  wink:  ['wink'],
+  fly:   ['fly', 'hover'],
+  land:  ['land'],
   dance: ['dance'],
   trot:  ['trot'],
 };
@@ -65,15 +74,21 @@ export async function loadMadzu(scene, url, cfgUrl) {
   if (cfg.rig === 'parts') return partsRig(root, model, cfg);
   // clips drive either a skeleton or a node hierarchy (rigid robot parts)
   if (gltf.animations.length && !cfg.forceAutoRig)
-    return clipDriver(root, model, gltf.animations);
+    return clipDriver(root, model, gltf.animations, cfg, norm);
   return cfg.rig === 'biped' ? bipedRig(root, norm, cfg) : autoRig(root, norm, cfg);
 }
 
 // ---------------------------------------------------------------- clip driver
-function clipDriver(root, model, clips) {
+function clipDriver(root, model, clips, cfg = {}, norm = null) {
   const mixer = new THREE.AnimationMixer(model);
   const byState = {};
+  // explicit map from madzu.json ("clips": {"hi": "Waving", ...}) wins over name guessing
+  for (const [st, name] of Object.entries(cfg.clips || {})) {
+    const clip = clips.find(cl => cl.name === name);
+    if (clip) byState[st] = mixer.clipAction(clip);
+  }
   for (const [st, keys] of Object.entries(CLIP_KEYS)) {
+    if (byState[st]) continue;
     const clip = clips.find(cl => keys.some(k => cl.name.toLowerCase().includes(k)));
     if (clip) byState[st] = mixer.clipAction(clip);
   }
@@ -81,19 +96,37 @@ function clipDriver(root, model, clips) {
   if (!byState.sleep && byState.sit) byState.sleep = byState.sit;
   if (!byState.sit && byState.sleep) byState.sit = byState.sleep;
   if (!byState.run) byState.run = byState.trot || null;
+  if (!byState.hi) byState.hi = byState.talk || null;
   const fallback = byState.idle || mixer.clipAction(clips[0]);
-  let cur = null; const clock = new THREE.Clock();
+  // one-shot reactions play once and hold their last pose until the state changes
+  for (const st of cfg.once || []) if (byState[st]) {
+    byState[st].setLoop(THREE.LoopOnce, 1); byState[st].clampWhenFinished = true; }
+  // "lay": lie the whole model down (e.g. sleep) when its clip only sleeps standing up
+  const lay = new THREE.Group();
+  if (norm && cfg.lieDown) { root.add(lay); lay.add(norm); }
+  const L = cfg.lieDown || {};
+  let lie = 0;
+  let cur = null, seq = 0; const clock = new THREE.Clock();
   return {
-    kind: 'clips', root, clips: clips.map(c => c.name),
+    kind: 'clips', root, cfg, clips: clips.map(c => c.name), states: Object.keys(byState),
+    has: st => !!byState[st],
     update(st, ctx) {
-      const key = (ctx.talking && st !== 'walk' && st !== 'run' && st !== 'sleep' && byState.talk) ? 'talk' : st;
+      const busy = st === 'walk' || st === 'run' || st === 'sleep' || st === 'jump';
+      const key = (ctx.talking && !busy && !ctx.acting && byState.talk) ? 'talk' : st;
       const want = byState[key] || (st === 'run' && byState.walk) || fallback;
       if (want !== cur) { want.reset().fadeIn(0.25).play(); if (cur) cur.fadeOut(0.25); cur = want; }
+      else if (ctx.actSeq !== seq && ctx.acting) want.reset().play();   // same reaction asked again
+      seq = ctx.actSeq;
       want.timeScale = st === 'sleep' && want === byState.sit ? 0.35 : 1;
-      mixer.update(clock.getDelta());
+      mixer.update(Math.min(clock.getDelta(), 0.1));
       // root motion extras that clips rarely include
-      root.position.y = ctx.jumpY;
+      root.position.y = ctx.jumpY * (cfg.jumpLift ?? 1);
       if (!byState.walk && (st === 'walk' || st === 'run')) root.position.y += Math.abs(Math.sin(ctx.t * 0.3)) * 0.08;
+      if (cfg.lieDown) {
+        lie += ((st === 'sleep' ? 1 : 0) - lie) * 0.06;
+        lay.rotation.set((L.x || 0) * lie, (L.y || 0) * lie, (L.z || 0) * lie);
+        lay.position.set((L.px || 0) * lie, (L.py || 0) * lie, (L.pz || 0) * lie);
+      }
     },
   };
 }

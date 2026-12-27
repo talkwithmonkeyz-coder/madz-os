@@ -672,9 +672,20 @@ def summarize(plan: Plan, chat: Callable | None = None) -> str:
     return chat(msgs).strip()
 
 
+def _pet(fn: str, *args) -> None:
+    """Madzu (the desktop robot) acts out what NEXUS is doing. No-op when the pet is not running."""
+    try:
+        import madz_pet_link as pet
+        getattr(pet, fn)(*args)
+    except Exception:  # noqa: BLE001 - the pet must never break NEXUS
+        pass
+
+
 def run(text: str, hooks: Hooks | None = None, dry_run: bool = False, auto_approve: bool = False,
         use_ai: bool = True, chat: Callable | None = None, max_rounds: int = 4) -> Plan:
     hooks = hooks or Hooks()
+    if not dry_run:
+        _pet("react", "think", "", 30)
     hooks.thinking(True)
     plan = make_plan(text, use_ai=use_ai, chat=chat)
     hooks.thinking(False)
@@ -698,6 +709,8 @@ def run(text: str, hooks: Hooks | None = None, dry_run: bool = False, auto_appro
                 continue
             s.status = "running"
             hooks.step(idx, s)
+            if not dry_run:
+                _pet("step", s.tool, s.say)
             try:
                 s.result = execute_step(s, dry_run=dry_run)
                 s.status = "done"
@@ -742,6 +755,8 @@ def run(text: str, hooks: Hooks | None = None, dry_run: bool = False, auto_appro
         final.reply = (plan.reply + " " + msg).strip() if plan.reply and plan.source == "ai" and rounds > 1 else msg
     elif not final.reply:
         final.reply = line(final.lang, "none")
+    if not dry_run:
+        _pet("outcome", not bad, final.reply)
     hooks.say(final.reply)
     _log(final)
     return final
