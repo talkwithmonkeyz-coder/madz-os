@@ -196,6 +196,7 @@ class Hub(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Hub")
     app.setDesktopFileName("madz-hub")

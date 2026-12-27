@@ -598,6 +598,7 @@ class PhoneLink(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Phone Link")
     app.setDesktopFileName("madz-phone")

@@ -14,6 +14,17 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 QPointF, QRectF = QtCore.QPointF, QtCore.QRectF
 Qt = QtCore.Qt
 
+
+
+def own_look() -> None:
+    """Call before QApplication(): Madz apps draw themselves, so keep the system style out.
+
+    Kvantum (the desktop's Qt style) blurs the whole rectangle of every translucent window,
+    which showed up as a see-through square layer around rounded Madz cards.
+    """
+    QtWidgets.QApplication.setStyle("Fusion")
+
+
 BLUE = QtGui.QColor("#0a84ff")      # macOS system blue (toggle on)
 KNIGHT = False
 SWING = False
@@ -170,6 +181,76 @@ def _knight_plate(p: QtGui.QPainter, r: QRectF, radius: float, grad) -> None:
     p.drawLine(QPointF(r.left() + c, r.top()), QPointF(r.left() + min(r.width() * 0.32, 120), r.top()))
 
 
+# ---- desktop card surface (widgets). One opaque material with a crisp 1px outer border: no
+# blur, no shadow and no see-through margin, so cards can sit edge to edge without a halo.
+def _css(c: str) -> QtGui.QColor:
+    """'#RRGGBB' or 'rgba(r,g,b,a)' -> QColor."""
+    if c.startswith("rgba"):
+        r, g, b, a = (float(x) for x in c[5:-1].split(","))
+        return QtGui.QColor(int(r), int(g), int(b), round(a * 255))
+    return QtGui.QColor(c)
+
+
+try:
+    LOOK = _S.look()
+    _P = _S.palette(LOOK)
+except Exception:  # noqa: BLE001  standalone preview without madz_style
+    LOOK, _P = "dark", {"text": "#F3F5FA", "text2": "#A6AEC0", "text3": "#8A92A6", "accent": "#3D9BFF",
+                        "success": "#34D399", "warning": "#FBBF24", "danger": "#F87171", "on_accent": "#FFFFFF"}
+LIGHT = LOOK in ("light", "hc")
+INK, INK2, INK3 = _css(_P["text"]), _css(_P["text2"]), _css(_P["text3"])
+ACCENT, ON_ACCENT = _css(_P["accent"]), _css(_P["on_accent"])
+OK_, WARN, BAD = _css(_P["success"]), _css(_P["warning"]), _css(_P["danger"])
+CARD_TOP, CARD_BOT = {"light": ("#FFFFFF", "#F5F7FB"), "hc": ("#FFFFFF", "#FFFFFF")}.get(LOOK, ("#191C25", "#11131A"))
+CARD_EDGE = {"light": QtGui.QColor(15, 23, 42, 40), "hc": QtGui.QColor(0, 0, 0)}.get(LOOK, QtGui.QColor(255, 255, 255, 38))
+TRACK = QtGui.QColor(15, 23, 42, 22) if LIGHT else QtGui.QColor(255, 255, 255, 24)
+
+
+def card_path(r: QRectF, radius: float = 22) -> QtGui.QPainterPath:
+    """The visible outline of a desktop card in the active theme."""
+    if KNIGHT:
+        return plate_path(r, radius * 0.7)
+    if SWING:
+        radius = max(6.0, radius * 0.65)
+    path = QtGui.QPainterPath()
+    path.addRoundedRect(r, radius, radius)
+    return path
+
+
+def card(p: QtGui.QPainter, r: QRectF, radius: float = 22) -> None:
+    if KNIGHT or SWING:
+        glass(p, r, radius)
+        return
+    path = card_path(r, radius)
+    g = QtGui.QLinearGradient(r.topLeft(), r.bottomLeft())
+    g.setColorAt(0, QtGui.QColor(CARD_TOP))
+    g.setColorAt(1, QtGui.QColor(CARD_BOT))
+    p.fillPath(path, g)
+    p.setPen(QtGui.QPen(CARD_EDGE, 1))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPath(path)
+
+
+def top_offset(path: QtGui.QPainterPath) -> float:
+    """How far along the outline its top-centre point is (0..1)."""
+    b = path.boundingRect()
+    top = QPointF(b.center().x(), b.top())
+    return min((i / 400 for i in range(400)),
+               key=lambda t: (path.pointAtPercent(t) - top).manhattanLength())
+
+
+def trace(p: QtGui.QPainter, path: QtGui.QPainterPath, start: float, frac: float, color: QtGui.QColor,
+          width: float = 2.0) -> None:
+    """Light up part of a card's outer border: `frac` of its length, clockwise from `start` (0..1)."""
+    if frac <= 0:
+        return
+    n = max(2, int(96 * min(1.0, frac)))
+    pts = [path.pointAtPercent((start + min(1.0, frac) * i / n) % 1.0) for i in range(n + 1)]
+    p.setPen(QtGui.QPen(color, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPolyline(QtGui.QPolygonF(pts))
+
+
 def font(px: float, weight: int = 400) -> QtGui.QFont:
     f = QtGui.QFont("Inter")
     f.setPixelSize(max(1, int(px)))
@@ -210,13 +291,37 @@ def glass(p: QtGui.QPainter, r: QRectF, radius: float = 22, color: QtGui.QColor 
     p.restore()
 
 
-def blur_behind(widget: QtWidgets.QWidget) -> None:
-    """Ask KWin to blur what is behind an X11 window (real macOS frosted glass)."""
+def blur_region(path: QtGui.QPainterPath, dpr: float = 1.0) -> list[int]:
+    """x,y,w,h list (device pixels) covering only the inside of `path`, for KWin's blur hint."""
+    scaled = QtGui.QTransform.fromScale(dpr, dpr).map(path)
+    region = QtGui.QRegion(scaled.toFillPolygon().toPolygon())
+    box = region.boundingRect()
+    out: list[list[int]] = []
+    for y in range(box.top(), box.bottom() + 1):       # panels are convex: one span per pixel row
+        row = region.intersected(QtCore.QRect(box.left(), y, box.width(), 1)).boundingRect()
+        if row.isEmpty():
+            continue
+        if out and out[-1][0] == row.x() and out[-1][2] == row.width():
+            out[-1][3] += 1
+        else:
+            out.append([row.x(), y, row.width(), 1])
+    return [v for r in out for v in r]
+
+
+def blur_behind(widget: QtWidgets.QWidget, path: QtGui.QPainterPath) -> None:
+    """Ask KWin to blur what is behind an X11 window, but only inside its visible shape.
+
+    (The region used to be "0" = the whole window rectangle, which left a frosted
+    square sticking out around every rounded panel.)
+    """
     if not shutil.which("xprop"):
+        return
+    region = blur_region(path, widget.devicePixelRatioF())
+    if not region:
         return
     try:
         subprocess.Popen(["xprop", "-id", str(int(widget.winId())), "-f", "_KDE_NET_WM_BLUR_BEHIND_REGION",
-                          "32c", "-set", "_KDE_NET_WM_BLUR_BEHIND_REGION", "0"],
+                          "32c", "-set", "_KDE_NET_WM_BLUR_BEHIND_REGION", ",".join(map(str, region))],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass
@@ -410,7 +515,7 @@ def weather_icon(p: QtGui.QPainter, kind: str, r: QRectF) -> None:
     p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
     w, h = r.width(), r.height()
 
-    def cloud(rect: QRectF, col=QtGui.QColor(245, 247, 252)):
+    def cloud(rect: QRectF, col=QtGui.QColor("#9FB1CC") if LIGHT else QtGui.QColor(245, 247, 252)):
         path = QtGui.QPainterPath()
         x, y, cw, ch = rect.left(), rect.top(), rect.width(), rect.height()
         path.addRoundedRect(QRectF(x, y + ch * 0.45, cw, ch * 0.55), ch * 0.27, ch * 0.27)
@@ -433,7 +538,7 @@ def weather_icon(p: QtGui.QPainter, kind: str, r: QRectF) -> None:
         o.addEllipse(rect)
         c = QtGui.QPainterPath()
         c.addEllipse(rect.translated(rect.width() * 0.32, -rect.height() * 0.18))
-        p.fillPath(o.subtracted(c), QtGui.QColor("#f5f0d0"))
+        p.fillPath(o.subtracted(c), QtGui.QColor("#D9A928" if LIGHT else "#f5f0d0"))
 
     p.setPen(Qt.PenStyle.NoPen)
     if kind == "sun":
@@ -460,7 +565,7 @@ def weather_icon(p: QtGui.QPainter, kind: str, r: QRectF) -> None:
             p.drawPolygon(_pts(r, [(0.52, 0.60), (0.36, 0.82), (0.50, 0.82), (0.42, 0.98), (0.66, 0.74),
                                    (0.52, 0.74), (0.60, 0.60)]))
         else:
-            p.setBrush(WHITE)
+            p.setBrush(QtGui.QColor("#7FA3D8") if LIGHT else WHITE)
             for i in range(3):
                 p.drawEllipse(QPointF(r.left() + w * (0.28 + i * 0.22), r.top() + h * (0.80 + (i % 2) * 0.08)),
                               w * 0.05, w * 0.05)

@@ -37,7 +37,7 @@ QListWidget {{ background:{P['tile']}; border:1px solid {P['tile_border']}; bord
 QListWidget::item {{ padding:8px 10px; }}
 QTextEdit#cmd {{ background:{P['card_solid']}; font-family:{S.MONO}; font-size:13px; color:{P['text']}; }}
 QPushButton#run {{ background:{P['accent']}; border:1px solid {P['accent']}; color:#FFFFFF; }}
-QPushButton#next {{ border-radius:999px; padding:6px 14px; font-weight:500; }}
+QPushButton#next {{ border-radius:{S.RADIUS['pill']}px; padding:6px 14px; font-weight:500; }}
 """
 
 
@@ -103,7 +103,7 @@ class Hackpad(QtWidgets.QWidget):
         self.search.setPlaceholderText("Search tasks or tools…")
         self.search.textChanged.connect(self.refilter)
         left.addWidget(self.search)
-        self.list = QtWidgets.QListWidget()
+        self.list = S.tidy_list(QtWidgets.QListWidget())
         self.list.currentRowChanged.connect(self.on_select)
         left.addWidget(self.list, 1)
         lw = QtWidgets.QWidget()
@@ -320,6 +320,7 @@ class Hackpad(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Hackpad")
     app.setDesktopFileName("madz-hackpad")

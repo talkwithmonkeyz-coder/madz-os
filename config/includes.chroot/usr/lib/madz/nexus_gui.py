@@ -779,6 +779,7 @@ class Hud(QWidget):
 
 def run(text: str = "", mode: str | None = None, dry_run: bool = False, auto_approve: bool = False,
         listen: bool = False) -> int:
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Madz NEXUS")
     app.setDesktopFileName("madz-nexus")
@@ -802,6 +803,7 @@ def run(text: str = "", mode: str | None = None, dry_run: bool = False, auto_app
 def render_demo(out_dir: str, fps: int = 30, mode: str = "overdrive", size=(1180, 680)) -> int:
     """Render a scripted run to PNG frames, without touching the system. Used for previews."""
     os.makedirs(out_dir, exist_ok=True)
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setFont(QFont("Inter", 11))
     _clock_offset[0] = 0.0

@@ -1,28 +1,31 @@
-"""Madz Widgets - macOS-style desktop widgets.
+"""Madz Widgets 3 - desktop widgets.
 
 Clock, Calendar, Weather, System and Madz AI widgets that sit on the desktop
-under your windows. Drag to move (positions are remembered), right-click to add
-or remove widgets. `madz-widgets --toggle` shows/hides them, `--reset` restores
+under your windows. Each window is exactly its card: one solid surface with a 1px
+outer border, no see-through layer around it. The set scales to the screen, snaps
+to an even gap and never overlaps, and follows resolution changes. Drag to move
+(positions are remembered), right-click to add or remove widgets. `madz-widgets --toggle` shows/hides them, `--reset` restores
 the default layout. Config: ~/.config/madz/widgets.json
 """
 from __future__ import annotations
 
 import calendar
-import html
 import datetime
 import json
-import math
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/madz")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import madz_controls as mc  # noqa: E402
 import madz_ui as ui  # noqa: E402
+import screen_fit  # noqa: E402
 
 try:
     import madz_ai as ai
@@ -36,11 +39,43 @@ QRectF, QPointF = QtCore.QRectF, QtCore.QPointF
 CONF = Path.home() / ".config" / "madz" / "widgets.json"
 SERVER = f"madz-widgets-{os.getuid()}"
 DEMO = os.environ.get("MADZ_WIDGETS_DEMO") == "1"   # sample data for previews
-S = 164                  # small widget (macOS "small")
-GAP = 16
+S = 164                  # small widget, in design units (scaled to the screen by fit_scale)
+GAP = 14
 M = 2 * S + GAP          # medium widget width
-PAD = 12                 # transparent margin for the soft shadow
-DANGER = re.compile(r"\brm\s+-[a-z]*r[a-z]*f?\s+(/|~|\$HOME)(\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\{|>\s*/dev/sd|\bchmod\s+-R\s+777\s+/")
+RAD = 24
+LEFT, RIGHT, CENTER, VCENTER = (Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight,
+                                Qt.AlignmentFlag.AlignHCenter, Qt.AlignmentFlag.AlignVCenter)
+PERF = Path("/run/madz/perf.json")
+
+
+def px_size(size: tuple, k: float) -> tuple[int, int]:
+    """Whole pixels, with a medium widget exactly as wide as two small ones plus the gap."""
+    s = round(S * k)
+    return (s if size[0] == S else 2 * s + round(GAP * k)), s
+
+
+def light_pc() -> bool:
+    """True on a low-end PC (madz-perf "light" tier): fewer repaints, same widgets."""
+    try:
+        return json.loads(PERF.read_text()).get("tier") == "light"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+HOME_WIPE = re.compile(r"\b(rm|find|shred)\b[^;&|]*\s[\"']?(~|\$HOME|\$\{HOME\}|/home(/[\w.-]+)?|/)[\"']?/?\.?\*?[\"']?(\s|$|[;&|])")
+
+
+def dangerous(cmd: str) -> bool:
+    """Commands the AI may suggest but this widget never runs: wiping the home folder, disk or system."""
+    m = HOME_WIPE.search(cmd)
+    if m and (m.group(1) != "find" or "-delete" in cmd or "rm" in cmd):
+        return True
+    try:
+        import nexus_core as nx
+        return nx.classify_shell(cmd)[0] == nx.BLOCKED
+    except Exception:
+        return True          # cannot check it: do not run it
+
 
 DEMO_WEATHER = {"place": "Chennai", "temp": 29, "feels": 33, "desc": "Partly cloudy", "kind": "partly",
                 "hi": 31, "lo": 24, "updated": 0,
@@ -54,54 +89,118 @@ class DeskWidget(QtWidgets.QWidget):
     wid = "base"
     title = "Widget"
     size_ = (S, S)
+    tick_ms = 0              # repeating timer; runs only while the widget is on screen
+    app = ""                 # opened by a click (without dragging)
 
     def __init__(self, mgr: "Manager"):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnBottomHint | Qt.WindowType.NoDropShadowWindowHint)
         self.mgr = mgr
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.k = 1.0
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)   # only for the rounded corners
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowTitle(f"Madz Widget - {self.title}")
-        self.setFixedSize(self.size_[0] + 2 * PAD, self.size_[1] + 2 * PAD)
         self.drag = None
+        self.dragged = False
+        self._card = None                                 # cached card surface
+        self._path = ui.card_path(self.edge(), RAD)
+        self._top = ui.top_offset(self._path)
+        self.timer = QtCore.QTimer(self)
+        self.timer.timeout.connect(self.tick)
+        self.set_scale(mgr.k)
 
     def card(self) -> QRectF:
-        return QRectF(PAD, PAD, self.size_[0], self.size_[1])
+        return QRectF(0, 0, *self.size_)
+
+    def edge(self) -> QRectF:
+        """The border line, kept fully inside the window so it is never cut."""
+        return self.card().adjusted(1, 1, -1, -1)
+
+    def set_scale(self, k: float):
+        self.k = k
+        self._card = None
+        w, h = px_size(self.size_, k)
+        self.sx, self.sy = w / self.size_[0], h / self.size_[1]     # fill whole pixels exactly
+        self.setFixedSize(w, h)
+        self.update()
+
+    def tick(self):
+        self.update()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if self.tick_ms:
+            self.tick()
+            self.timer.start(self.tick_ms)
+
+    def hideEvent(self, e):
+        self.timer.stop()
+        super().hideEvent(e)
+
+    def surface(self) -> QtGui.QPixmap:
+        """The card itself never changes, so it is painted once and reused."""
+        dpr = self.devicePixelRatioF()
+        if self._card is None or self._card.devicePixelRatio() != dpr:
+            pm = QtGui.QPixmap(round(self.width() * dpr), round(self.height() * dpr))
+            pm.setDevicePixelRatio(dpr)
+            pm.fill(Qt.GlobalColor.transparent)
+            p = QtGui.QPainter(pm)
+            p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            p.scale(self.sx, self.sy)
+            self.background(p, self.edge())
+            p.end()
+            self._card = pm
+        return self._card
 
     def background(self, p: QtGui.QPainter, r: QRectF):
-        ui.glass(p, r, 22, grad=("#2c2e38", "#1b1c24"))
+        ui.card(p, r, RAD)
 
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
+        p.drawPixmap(0, 0, self.surface())
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
-        r = self.card()
-        for i in range(PAD, 0, -2):            # soft drop shadow
-            path = QtGui.QPainterPath()
-            path.addRoundedRect(r.adjusted(-i / 2, -i / 2 + 3, i / 2, i / 2 + 3), 22 + i / 2, 22 + i / 2)
-            p.fillPath(path, QtGui.QColor(0, 0, 0, int(26 * (1 - i / PAD)) + 2))
-        self.background(p, r)
-        self.draw(p, r)
+        p.scale(self.sx, self.sy)
+        self.draw(p, self.card())
 
     def draw(self, p: QtGui.QPainter, r: QRectF):
         pass
 
-    # drag to move, right-click menu
+    def text(self, p, x, y, w, h, s, px, weight=400, color=None, align=LEFT, elide=False):
+        p.setPen(color or ui.INK)
+        p.setFont(ui.font(px, weight))
+        if elide:
+            s = p.fontMetrics().elidedText(s, Qt.TextElideMode.ElideRight, int(w))
+        p.drawText(QRectF(x, y, w, h), align | VCENTER, s)
+
+    # drag to move, click to open, right-click menu
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
             self.drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            self.press_at, self.dragged = e.globalPosition().toPoint(), False
         elif e.button() == Qt.MouseButton.RightButton:
             self.mgr.menu(self, e.globalPosition().toPoint())
 
     def mouseMoveEvent(self, e):
-        if self.drag is not None and e.buttons() & Qt.MouseButton.LeftButton:
-            self.move(e.globalPosition().toPoint() - self.drag)
+        if self.drag is None or not e.buttons() & Qt.MouseButton.LeftButton:
+            return
+        at = e.globalPosition().toPoint()
+        if self.dragged or (at - self.press_at).manhattanLength() > 6:
+            self.dragged = True
+            self.move(at - self.drag)
 
     def mouseReleaseEvent(self, e):
-        if self.drag is not None:
-            self.drag = None
-            pos = self.pos()
-            self.move(round(pos.x() / 4) * 4, round(pos.y() / 4) * 4)
-            self.mgr.save()
+        if self.drag is None or e.button() != Qt.MouseButton.LeftButton:
+            return
+        self.drag = None
+        if self.dragged:
+            self.mgr.dropped(self)
+        else:
+            self.clicked(e.position() / self.k)
+
+    def clicked(self, at: QPointF):
+        if self.app:
+            mc.spawn(self.app)
 
     def extra_actions(self, menu: QtWidgets.QMenu):
         pass
@@ -109,116 +208,121 @@ class DeskWidget(QtWidgets.QWidget):
 
 # ------------------------------------------------------------------ Clock
 class ClockWidget(DeskWidget):
-    wid, title = "clock", "Clock"
+    """Big time; the card's own outer border fills up once a minute as the seconds pass."""
+    wid, title, app = "clock", "Clock", "org.kde.kclock || kclock"
+    tick_ms = 1000
 
     def __init__(self, mgr):
-        super().__init__(mgr)
-        self.timer = QtCore.QTimer(self, interval=1000)
-        self.timer.timeout.connect(self.update)
-        self.timer.start()
+        self.calm = light_pc()
         tz = os.environ.get("TZ") or ""
         if not tz:
             try:
                 tz = os.path.realpath("/etc/localtime").split("zoneinfo/")[1]
             except IndexError:
                 tz = time.tzname[0]
-        self.city = tz.split("/")[-1].replace("_", " ")[:3].upper() or "LOC"
+        self.city = tz.split("/")[-1].replace("_", " ") or "Local time"
+        self.ampm = "AP" in QtCore.QLocale().timeFormat(QtCore.QLocale.FormatType.ShortFormat).upper()
+        self.shown = None
+        super().__init__(mgr)
 
-    def background(self, p, r):
-        ui.glass(p, r, 22, grad=("#f4f5f8", "#dcdfe6"))
+    def now(self):
+        return time.struct_time((2026, 12, 27, 10, 46, 38, 6, 361, 0)) if DEMO else time.localtime()
+
+    def tick(self):
+        t = self.now()
+        # low-end PC: the border moves every 5 s instead of every second
+        key = (t.tm_hour, t.tm_min, t.tm_sec // 5 if self.calm else t.tm_sec)
+        if key != self.shown:
+            self.shown = key
+            self.update()
 
     def draw(self, p, r):
-        c = r.center()
-        rad = r.width() * 0.43
-        p.setPen(Qt.PenStyle.NoPen)
-        face = QtGui.QRadialGradient(c, rad)
-        face.setColorAt(0, QtGui.QColor("#24262e"))
-        face.setColorAt(1, QtGui.QColor("#16171c"))
-        p.setBrush(face)
-        p.drawEllipse(c, rad, rad)
-        for i in range(60):                                  # ticks
-            a = math.radians(i * 6 - 90)
-            major = i % 5 == 0
-            r1 = rad * (0.86 if major else 0.90)
-            p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 230 if major else 90), 1.6 if major else 0.8,
-                                cap=Qt.PenCapStyle.RoundCap))
-            p.drawLine(QPointF(c.x() + math.cos(a) * r1, c.y() + math.sin(a) * r1),
-                       QPointF(c.x() + math.cos(a) * rad * 0.95, c.y() + math.sin(a) * rad * 0.95))
-        p.setFont(ui.font(rad * 0.2, 600))
-        p.setPen(ui.WHITE)
-        for n in range(1, 13):
-            a = math.radians(n * 30 - 90)
-            pt = QPointF(c.x() + math.cos(a) * rad * 0.68, c.y() + math.sin(a) * rad * 0.68)
-            p.drawText(QRectF(pt.x() - 12, pt.y() - 9, 24, 18), Qt.AlignmentFlag.AlignCenter, str(n))
-        p.setPen(ui.ORANGE)
-        p.setFont(ui.font(rad * 0.15, 700))
-        p.drawText(QRectF(c.x() - 30, c.y() - rad * 0.42, 60, 14), Qt.AlignmentFlag.AlignCenter, self.city)
-        t = time.localtime()
-
-        def hand(angle, length, width, color, tail=0.0):
-            a = math.radians(angle - 90)
-            p.setPen(QtGui.QPen(color, width, cap=Qt.PenCapStyle.RoundCap))
-            p.drawLine(QPointF(c.x() - math.cos(a) * tail, c.y() - math.sin(a) * tail),
-                       QPointF(c.x() + math.cos(a) * length, c.y() + math.sin(a) * length))
-        hand((t.tm_hour % 12 + t.tm_min / 60) * 30, rad * 0.50, 5, ui.WHITE)
-        hand((t.tm_min + t.tm_sec / 60) * 6, rad * 0.78, 3.6, ui.WHITE)
-        hand(t.tm_sec * 6, rad * 0.84, 1.3, ui.ORANGE, rad * 0.16)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(ui.ORANGE)
-        p.drawEllipse(c, 3.2, 3.2)
-        p.setBrush(QtGui.QColor("#16171c"))
-        p.drawEllipse(c, 1.3, 1.3)
+        t = self.now()
+        self.text(p, 18, 18, r.width() - 36, 16, self.city, 12, 600, ui.INK2, elide=True)
+        hour = (t.tm_hour % 12 or 12) if self.ampm else t.tm_hour
+        s = f"{hour}:{t.tm_min:02d}" if self.ampm else f"{hour:02d}:{t.tm_min:02d}"
+        f = ui.font(47, 600)
+        f.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, -1.6)
+        p.setFont(f)
+        p.setPen(ui.INK)
+        p.drawText(QRectF(16, 48, r.width() - 26, 58), LEFT | VCENTER, s)
+        if self.ampm:
+            self.text(p, 18, 18, r.width() - 36, 16, "AM" if t.tm_hour < 12 else "PM", 12, 700, ui.ACCENT, RIGHT)
+        self.text(p, 18, 112, r.width() - 36, 16, time.strftime("%A", t), 13, 600)
+        self.text(p, 18, 129, r.width() - 36, 16, time.strftime("%-d %B", t), 12, 500, ui.INK2)
+        ui.trace(p, self._path, self._top, (t.tm_sec or 60) / 60, ui.ACCENT)
 
 
 # ------------------------------------------------------------------ Calendar
 class CalendarWidget(DeskWidget):
+    """This month; scroll or click the arrows for other months, click the name to come back."""
     wid, title = "calendar", "Calendar"
+    tick_ms = 30_000
 
     def __init__(self, mgr):
+        self.offset = 0
+        self.day = None
+        self.wheel = 0
         super().__init__(mgr)
-        self.timer = QtCore.QTimer(self, interval=60_000)
-        self.timer.timeout.connect(self.update)
-        self.timer.start()
-        self.today = datetime.date.today()
+
+    def today(self):
+        return datetime.date(2026, 12, 27) if DEMO else datetime.date.today()
+
+    def tick(self):
+        if self.day != self.today():
+            self.day = self.today()
+            self.offset = 0
+            self.update()
+
+    def month(self) -> tuple[int, int]:
+        t = self.today()
+        m = t.year * 12 + t.month - 1 + self.offset
+        return m // 12, m % 12 + 1
+
+    def turn(self, by: int):
+        self.offset = max(-1200, min(1200, self.offset + by)) if by else 0
+        self.update()
+
+    def clicked(self, at):
+        if at.y() < 36:
+            self.turn(-1 if self.size_[0] - 50 <= at.x() < self.size_[0] - 28 else
+                      1 if at.x() >= self.size_[0] - 28 else 0)
+
+    def wheelEvent(self, e):
+        self.wheel += e.angleDelta().y()
+        while abs(self.wheel) >= 120:
+            step = 120 if self.wheel > 0 else -120
+            self.wheel -= step
+            self.turn(-1 if step > 0 else 1)
 
     def draw(self, p, r):
-        today = self.today if DEMO else datetime.date.today()
-        x, y = r.left() + 14, r.top() + 12
-        p.setPen(ui.TODAY)
-        p.setFont(ui.font(11.5, 700))
-        p.drawText(QRectF(x, y, 90, 15), Qt.AlignmentFlag.AlignVCenter, today.strftime("%B").upper())
-        p.setPen(ui.DIM)
-        p.setFont(ui.font(11, 600))
-        p.drawText(QRectF(r.right() - 74, y, 60, 15), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                   today.strftime("%a %-d"))
+        today = self.today()
+        year, month = self.month()
+        name = calendar.month_name[month] if year == today.year else f"{calendar.month_abbr[month]} {year}"
+        self.text(p, 16, 13, 96, 18, name, 13.5, 700)
+        p.setPen(QtGui.QPen(ui.INK2, 1.6, cap=Qt.PenCapStyle.RoundCap, join=Qt.PenJoinStyle.RoundJoin))
+        for x, d in ((r.width() - 38, -1), (r.width() - 19, 1)):
+            p.drawPolyline(QtGui.QPolygonF([QPointF(x - 2 * d, 18), QPointF(x + 2 * d, 22), QPointF(x - 2 * d, 26)]))
         cw = (r.width() - 24) / 7
-        gy = y + 21
-        p.setFont(ui.font(9.5, 700))
         for i, d in enumerate("SMTWTFS"):
-            p.setPen(QtGui.QColor(255, 255, 255, 110))
-            p.drawText(QRectF(r.left() + 12 + i * cw, gy, cw, 12), Qt.AlignmentFlag.AlignCenter, d)
-        cal = calendar.Calendar(firstweekday=6)
-        weeks = cal.monthdayscalendar(today.year, today.month)
-        rh = min(17.5, (r.bottom() - gy - 22) / len(weeks))
+            self.text(p, 12 + i * cw, 36, cw, 12, d, 9.5, 700, ui.INK3, CENTER)
+        weeks = calendar.Calendar(firstweekday=6).monthdayscalendar(year, month)
+        rh = min(19.0, (r.height() - 52 - 11) / len(weeks))
         for wi, week in enumerate(weeks):
             for di, day in enumerate(week):
                 if not day:
                     continue
-                cell = QRectF(r.left() + 12 + di * cw, gy + 16 + wi * rh, cw, rh)
-                if day == today.day:
+                cell = QRectF(12 + di * cw, 51 + wi * rh, cw, rh)
+                now = self.offset == 0 and day == today.day
+                if now:
                     p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(ui.TODAY)
-                    if ui.KNIGHT:  # square-cut "today" plate, black on amber
-                        p.drawPath(ui.plate_path(QRectF(cell.center().x() - rh * 0.55, cell.center().y() - rh * 0.5,
-                                                        rh * 1.1, rh), rh * 0.4))
-                        p.setPen(QtGui.QColor("#0A0B0D"))
+                    p.setBrush(ui.ACCENT)
+                    if ui.KNIGHT:       # square-cut "today" plate
+                        p.drawPath(ui.plate_path(QRectF(cell.center().x() - 9.5, cell.center().y() - 8.5, 19, 17), 6))
                     else:
-                        p.drawEllipse(cell.center(), rh * 0.52, rh * 0.52)
-                        p.setPen(ui.WHITE)
-                    p.setFont(ui.font(10.5, 700))
-                else:
-                    p.setPen(QtGui.QColor(255, 255, 255, 140 if di in (0, 6) else 225))
-                    p.setFont(ui.font(10.5, 500))
+                        p.drawEllipse(cell.center(), 9.2, 9.2)
+                p.setPen(ui.ON_ACCENT if now else ui.INK2 if di in (0, 6) else ui.INK)
+                p.setFont(ui.font(10.5, 700 if now else 500))
                 p.drawText(cell, Qt.AlignmentFlag.AlignCenter, str(day))
 
 
@@ -230,94 +334,76 @@ class WeatherFetch(QtCore.QThread):
         self.got.emit(DEMO_WEATHER if DEMO else mc.weather())
 
 
-GRADS = {
-    "sun": ("#2f7fe0", "#5fb6f2"), "partly": ("#3f78c4", "#79a9d6"), "cloud": ("#566a80", "#8297ad"),
-    "rain": ("#3b4a60", "#5f7189"), "thunder": ("#2c3345", "#4a556b"), "snow": ("#6d7f96", "#a3b3c6"),
-    "fog": ("#69778a", "#97a3b3"), "moon": ("#0d1733", "#25356a"), "partly-night": ("#121d3c", "#2c3b66"),
-}
-
-
 class WeatherWidget(DeskWidget):
-    wid, title = "weather", "Weather"
+    """Now, and the next hours as one silk thread that rises and falls with the temperature."""
+    wid, title, app = "weather", "Weather", "kweather"
     size_ = (M, S)
 
     def __init__(self, mgr):
-        super().__init__(mgr)
         self.data = None
         self.loading = True
-        self.timer = QtCore.QTimer(self, interval=30 * 60_000)
-        self.timer.timeout.connect(self.fetch)
-        self.timer.start()
+        self.th = None
+        super().__init__(mgr)
+        self.again = QtCore.QTimer(self, singleShot=True)
+        self.again.timeout.connect(self.fetch)
         self.fetch()
 
     def fetch(self):
-        self.th = WeatherFetch()
+        if self.th is not None and self.th.isRunning():
+            return
+        self.th = WeatherFetch(self)
         self.th.got.connect(self.got)
         self.th.start()
 
     def got(self, d):
         self.loading = False
         self.data = d
+        # no internet yet: look again every minute, so it fills in soon after Wi-Fi connects
+        self.again.start(30 * 60_000 if d or not mc.weather_allowed() else 60_000)
         self.update()
-
-    def background(self, p, r):
-        if not self.data:   # waiting/offline: calm night-blue glass, not a flat grey slab
-            ui.glass(p, r, 22, grad=GRADS["partly-night"])
-            return
-        kind = self.data.get("kind", "cloud")
-        ui.glass(p, r, 22, grad=GRADS.get(kind, GRADS["cloud"]))
 
     def draw(self, p, r):
         d = self.data
-        x, y = r.left() + 16, r.top() + 13
+        w = r.width()
         if not d:
-            p.setPen(ui.WHITE)
-            p.setFont(ui.font(15, 600))
-            p.drawText(QRectF(x, y, r.width() - 32, 22), Qt.AlignmentFlag.AlignVCenter, "Weather")
-            p.setPen(QtGui.QColor(255, 255, 255, 200))
-            p.setFont(ui.font(12))
-            msg = ("Loading…" if self.loading else
-                   "Turned off in Madz Setup › Privacy" if not mc.weather_allowed() else
-                   "Offline. Connect to the internet and it updates by itself.")
-            p.setFont(ui.font(40, 300))
-            p.setPen(QtGui.QColor(255, 255, 255, 120))
-            p.drawText(QRectF(x - 2, y + 16, 140, 50), Qt.AlignmentFlag.AlignVCenter, "—°")
-            p.setPen(QtGui.QColor(255, 255, 255, 190))
-            p.setFont(ui.font(12))
-            p.drawText(QRectF(x, r.top() + 92, r.width() - 32, r.height() - 100), Qt.TextFlag.TextWordWrap, msg)
-            ui.weather_icon(p, "partly-night", QRectF(r.right() - 48, y, 30, 30))
-            if self.loading:   # skeleton bars hint at the forecast row while it loads
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QtGui.QColor(255, 255, 255, 30))
-                colw = (r.width() - 32) / 6
-                for i in range(6):
-                    p.drawRoundedRect(QRectF(x + i * colw + colw / 2 - 12, r.top() + 116, 24, 24), 8, 8)
+            self.text(p, 18, 14, w - 36, 18, "Weather", 13.5, 600)
+            ui.weather_icon(p, "partly", QRectF(w - 50, 14, 32, 32))
+            msg = ("Getting your forecast…" if self.loading else
+                   "Weather is off. Turn it on in Madz Setup › Privacy." if not mc.weather_allowed() else
+                   "No internet right now. This fills in by itself when you connect.")
+            p.setPen(ui.INK2)
+            p.setFont(ui.font(12.5))
+            p.drawText(QRectF(18, 62, w - 36, 60), Qt.TextFlag.TextWordWrap, msg)
             return
-        p.setPen(ui.WHITE)
-        p.setFont(ui.font(13.5, 600))
-        p.drawText(QRectF(x, y, 200, 18), Qt.AlignmentFlag.AlignVCenter, d["place"])
-        p.setFont(ui.font(40, 300))
-        p.drawText(QRectF(x - 2, y + 16, 140, 50), Qt.AlignmentFlag.AlignVCenter, f"{d['temp']}°")
-        ui.weather_icon(p, d["kind"], QRectF(r.right() - 48, y, 30, 30))
-        p.setFont(ui.font(12, 600))
-        p.drawText(QRectF(r.right() - 186, y + 34, 170, 16),
-                   Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, d["desc"])
-        p.drawText(QRectF(r.right() - 186, y + 50, 170, 16),
-                   Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, f"H:{d['hi']}°  L:{d['lo']}°")
-        hours = d.get("hours") or []
-        if hours:
-            p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 50), 1))
-            p.drawLine(QPointF(x, r.top() + 84), QPointF(r.right() - 16, r.top() + 84))
-            colw = (r.width() - 32) / len(hours)
-            for i, h in enumerate(hours):
-                cx = x + i * colw
-                p.setPen(QtGui.QColor(255, 255, 255, 215))
-                p.setFont(ui.font(11, 600))
-                p.drawText(QRectF(cx, r.top() + 90, colw, 14), Qt.AlignmentFlag.AlignCenter, h["label"][:2])
-                ui.weather_icon(p, h["kind"], QRectF(cx + colw / 2 - 11, r.top() + 107, 22, 22))
-                p.setPen(ui.WHITE)
-                p.setFont(ui.font(12.5, 600))
-                p.drawText(QRectF(cx, r.top() + 133, colw, 16), Qt.AlignmentFlag.AlignCenter, f"{h['temp']}°")
+        self.text(p, 18, 14, 180, 18, d["place"], 13.5, 600, elide=True)
+        self.text(p, 16, 32, 110, 46, f"{d['temp']}°", 40, 500)
+        ui.weather_icon(p, d["kind"], QRectF(w - 48, 12, 30, 30))
+        self.text(p, w - 208, 44, 190, 16, d["desc"], 12, 600, align=RIGHT, elide=True)
+        self.text(p, w - 208, 60, 190, 16, f"{d['hi']}° high   {d['lo']}° low", 12, 500, ui.INK2, RIGHT)
+        hours = (d.get("hours") or [])[:5]
+        if len(hours) < 2:
+            return
+        lo, hi = min(h["temp"] for h in hours), max(h["temp"] for h in hours)
+        colw = (w - 36) / len(hours)
+        pts = [QPointF(18 + (i + 0.5) * colw, 125 - 17 * ((h["temp"] - lo) / (hi - lo) if hi > lo else 0.5))
+               for i, h in enumerate(hours)]
+        thread = QtGui.QPainterPath(QPointF(18, pts[0].y()))
+        for a, b in zip([QPointF(18, pts[0].y())] + pts, pts + [QPointF(w - 18, pts[-1].y())]):
+            mid = (a.x() + b.x()) / 2
+            thread.cubicTo(QPointF(mid, a.y()), QPointF(mid, b.y()), b)
+        g = QtGui.QLinearGradient(18, 0, w - 18, 0)
+        g.setColorAt(0, ui.CYAN)
+        g.setColorAt(1, ui.MAGENTA)
+        p.setPen(QtGui.QPen(QtGui.QBrush(g), 2.4, cap=Qt.PenCapStyle.RoundCap))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(thread)
+        for i, (h, pt) in enumerate(zip(hours, pts)):
+            x = 18 + i * colw
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(ui.INK)
+            p.drawEllipse(pt, 2.6, 2.6)
+            self.text(p, x, pt.y() - 21, colw, 15, f"{h['temp']}°", 12, 600, align=CENTER)
+            self.text(p, x, 136, colw, 14, h["label"], 10.5, 500, ui.INK2, CENTER)
 
     def extra_actions(self, menu):
         menu.addAction("Refresh Weather", lambda: (mc.CACHE.joinpath("weather.json").unlink(missing_ok=True),
@@ -326,91 +412,107 @@ class WeatherWidget(DeskWidget):
 
 # ------------------------------------------------------------------ System
 class StatsWidget(DeskWidget):
-    wid, title = "stats", "System"
+    wid, title, app = "stats", "System", "plasma-systemmonitor"
     size_ = (M, S)
 
     def __init__(self, mgr):
+        self.tick_ms = 4000 if light_pc() else 2000
+        self.rings: list = []
+        self.up = ""
         super().__init__(mgr)
-        self.vals = {"cpu": 0, "mem": 0, "disk": 0, "extra": None}
-        self.extra_kind = "battery"
-        self.timer = QtCore.QTimer(self, interval=2000)
-        self.timer.timeout.connect(self.tick)
-        self.timer.start()
-        self.tick()
+
+    def read(self) -> tuple[str, list]:
+        """(uptime, [(label, percent for the ring, text inside)])"""
+        if DEMO:
+            return "up 2h 14m", [("CPU", 23, "23%"), ("Memory", 41, "41%"), ("Disk", 37, "37%"), ("Battery", 86, "86%")]
+        rings = [(n, v, f"{v}%") for n, v in (("CPU", mc.cpu_percent()), ("Memory", mc.mem_percent()[0]),
+                                              ("Disk", mc.disk_percent()[0]))]
+        bat, temp = mc.battery(), None
+        if bat:
+            rings.append(("Charging" if bat[1] else "Battery", bat[0], f"{bat[0]}%"))
+        else:
+            temp = mc.cpu_temp()
+            if temp is not None:
+                rings.append(("CPU heat", min(100, temp), f"{temp}°"))
+            else:                    # desktops/VMs without a sensor: show something that is really there
+                kb = mc.net_down_kb()
+                rings.append(("Download", min(100, round(kb / 125)), f"{kb}K" if kb < 1000 else f"{kb / 1024:.1f}M"))
+        return mc.uptime_text(), rings
 
     def tick(self):
-        if DEMO:
-            self.vals = {"cpu": 23, "mem": 41, "disk": 37, "extra": (86, True)}
-            self.extra_kind = "battery"
-            self.mem_total, self.disk_total, self.up = 15.5, 476, "up 2h 14m"
-        else:
-            try:
-                self.vals["cpu"] = mc.cpu_percent()
-                self.vals["mem"], self.mem_total = mc.mem_percent()
-                self.vals["disk"], self.disk_total = mc.disk_percent()
-                bat = mc.battery()
-                if bat:
-                    self.extra_kind, self.vals["extra"] = "battery", bat
-                else:
-                    self.extra_kind, self.vals["extra"] = "temp", mc.cpu_temp()
-                self.up = mc.uptime_text()
-            except Exception:
-                pass
-        self.update()
+        try:
+            new = self.read()
+        except Exception:
+            return
+        if new != (self.up, self.rings):     # nothing moved: no repaint
+            self.up, self.rings = new
+            self.update()
 
-    def ring(self, p, c: QPointF, rad, pct, color, label, text):
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 28), 7, cap=Qt.PenCapStyle.RoundCap))
-        p.drawEllipse(c, rad, rad)
-        if pct:
-            p.setPen(QtGui.QPen(color, 7, cap=Qt.PenCapStyle.RoundCap))
-            p.drawArc(QRectF(c.x() - rad, c.y() - rad, 2 * rad, 2 * rad), 90 * 16, -int(360 * 16 * min(pct, 100) / 100))
-        p.setPen(ui.WHITE)
-        p.setFont(ui.font(13, 700))
-        p.drawText(QRectF(c.x() - rad, c.y() - 9, 2 * rad, 18), Qt.AlignmentFlag.AlignCenter, text)
-        p.setPen(ui.DIM)
-        p.setFont(ui.font(11, 600))
-        p.drawText(QRectF(c.x() - rad - 10, c.y() + rad + 9, 2 * rad + 20, 14), Qt.AlignmentFlag.AlignCenter, label)
+    def colour(self, label, pct):
+        if label == "Battery":
+            return ui.BAD if pct <= 15 else ui.WARN if pct <= 30 else ui.OK_
+        if label in ("Charging", "Download"):
+            return ui.OK_ if label == "Charging" else ui.CYAN
+        return ui.BAD if pct >= 92 else ui.WARN if pct >= 80 else ui.ACCENT
 
     def draw(self, p, r):
-        x, y = r.left() + 16, r.top() + 13
-        p.setPen(ui.WHITE)
-        p.setFont(ui.font(13.5, 600))
-        p.drawText(QRectF(x, y, 160, 18), Qt.AlignmentFlag.AlignVCenter, "System")
-        p.setPen(ui.DIM)
-        p.setFont(ui.font(11, 500))
-        p.drawText(QRectF(r.right() - 176, y, 160, 18), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                   getattr(self, "up", ""))
-        v = self.vals
-        cols = (r.width() - 32) / 4
-        cy = r.top() + 78
-        rad = 27
-        self.ring(p, QPointF(x + cols * 0.5, cy), rad, v["cpu"], ui.CYAN, "CPU", f"{v['cpu']}%")
-        self.ring(p, QPointF(x + cols * 1.5, cy), rad, v["mem"], ui.MAGENTA, "Memory", f"{v['mem']}%")
-        self.ring(p, QPointF(x + cols * 2.5, cy), rad, v["disk"], ui.STEEL if ui.KNIGHT else ui.GREEN, "Disk", f"{v['disk']}%")
-        ex = v["extra"]
-        if self.extra_kind == "battery" and ex:
-            self.ring(p, QPointF(x + cols * 3.5, cy), rad, ex[0], ui.YELLOW if ex[0] > 20 else ui.RED,
-                      "Charging" if ex[1] else "Battery", f"{ex[0]}%")
-        else:
-            t = ex if isinstance(ex, int) else None
-            self.ring(p, QPointF(x + cols * 3.5, cy), rad, min(100, t or 0), ui.ORANGE, "CPU Temp",
-                      f"{t}°" if t is not None else "–")
-
-    def mouseDoubleClickEvent(self, _):
-        mc.spawn("plasma-systemmonitor")
+        self.text(p, 18, 14, 160, 18, "System", 13.5, 600)
+        self.text(p, r.width() - 178, 14, 160, 18, self.up, 12, 500, ui.INK2, RIGHT)
+        cols, rad = (r.width() - 28) / 4, 29
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for i, (label, pct, inside) in enumerate(self.rings):
+            c = QPointF(14 + cols * (i + 0.5), 84)
+            box = QRectF(c.x() - rad, c.y() - rad, 2 * rad, 2 * rad)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QtGui.QPen(ui.TRACK, 5.5))
+            p.drawEllipse(box)
+            if pct:
+                p.setPen(QtGui.QPen(self.colour(label, pct), 5.5, cap=Qt.PenCapStyle.RoundCap))
+                p.drawArc(box, 90 * 16, -int(5760 * min(pct, 100) / 100))
+            self.text(p, box.left(), c.y() - 10, 2 * rad, 20, inside, 13.5, 700, align=CENTER)
+            self.text(p, c.x() - cols / 2, 126, cols, 16, label, 11.5, 500, ui.INK2, CENTER)
 
 
 # ------------------------------------------------------------------ Madz AI
+def pc_check() -> str:
+    """Instant, offline answer for the 'PC check' chip."""
+    mem, total = mc.mem_percent()
+    disk, dtotal = mc.disk_percent()
+    state = "Memory is nearly full, close an app or two." if mem >= 88 else \
+        "Disk is nearly full, time to clean up." if disk >= 90 else "All good."
+    return f"CPU {mc.cpu_percent()}%, memory {mem}% of {total:.0f} GB, disk {disk}% of {dtotal:.0f} GB. {state}"
+
+
 class AskWorker(QtCore.QThread):
     done = QtCore.pyqtSignal(str)
 
-    def __init__(self, prompt):
-        super().__init__()
+    def __init__(self, prompt, parent=None):
+        super().__init__(parent)
         self.prompt = prompt
+
+    def quick(self) -> str | None:
+        """Things Madz can do or answer at once, without waiting for the AI model."""
+        if self.prompt == AIWidget.CHIPS[0]:
+            return pc_check()
+        try:
+            import nexus_core as nx
+            steps = nx.rule_plan(self.prompt)
+        except Exception:
+            return None
+        if not steps or any(nx.classify(s).risk != nx.SAFE for s in steps):
+            return None          # needs the AI, or a yes from the user first
+        return " ".join((nx.execute_step(s) or s.say).strip() for s in steps) or "Done."
 
     def run(self):
         if DEMO:
             self.done.emit("Your CPU is cool at 23% and memory is 41% used. All good, Dev!")
+            return
+        try:
+            out = self.quick()
+        except Exception as e:
+            out = f"That did not work: {str(e)[:80]}"
+        if out:
+            self.done.emit(out)
             return
         if ai is None:
             self.done.emit("Madz AI is not installed on this system.")
@@ -426,73 +528,81 @@ class AskWorker(QtCore.QThread):
             self.done.emit(f"Madz AI is getting ready ({str(e)[:60]}). Try again in a minute.")
 
 
-AI_CSS = """
-QLineEdit { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16); border-radius: 15px;
-            padding: 5px 36px 5px 12px; color: #ffffff; font-family: Inter; font-size: 12.5px;
-            selection-background-color: #0a84ff; }
-QLineEdit:focus { border: 1px solid rgba(0,216,255,0.65); }
-QPushButton#chip { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12); border-radius: 11px;
-                   padding: 3px 10px; color: #dfe8ff; font-family: Inter; font-size: 11px; font-weight: 600; }
-QPushButton#chip:hover { background: rgba(0,216,255,0.22); }
-QPushButton#run { background: #0a84ff; border: none; border-radius: 11px; padding: 3px 10px; color: white;
-                  font-family: Inter; font-size: 11px; font-weight: 700; }
-QLabel#answer { color: rgba(240,245,255,0.92); font-family: Inter; font-size: 12px; }
+def ai_css(k: float) -> str:
+    """Input, chips and answer in the card's own colours, at the widget's scale."""
+    def c(q: QtGui.QColor, a: int | None = None) -> str:
+        return f"rgba({q.red()},{q.green()},{q.blue()},{q.alpha() if a is None else a})"
+    r = 3 if ui.KNIGHT else 9 if ui.SWING else 15
+    px = lambda v: f"{max(1, round(v * k))}px"  # noqa: E731
+    return f"""
+QWidget {{ font-family: Inter; color: {c(ui.INK)}; background: transparent; }}
+QLineEdit {{ background: {c(ui.TRACK)}; border: 1px solid {c(ui.CARD_EDGE)}; border-radius: {px(r)};
+    padding: 0 {px(36)} 0 {px(12)}; font-size: {px(12.5)}; min-height: {px(30)}; max-height: {px(30)};
+    selection-background-color: {c(ui.ACCENT, 110)}; }}
+QLineEdit:focus {{ border: 1px solid {c(ui.ACCENT)}; }}
+QPushButton {{ font-size: {px(11.5)}; font-weight: 600; border-radius: {px(min(r, 12))};
+    padding: 0 {px(11)}; min-height: {px(24)}; max-height: {px(24)}; }}
+QPushButton#chip {{ background: {c(ui.TRACK)}; border: 1px solid {c(ui.CARD_EDGE)}; }}
+QPushButton#chip:hover, QPushButton#chip:focus {{ border-color: {c(ui.ACCENT)}; }}
+QPushButton#run {{ background: {c(ui.ACCENT)}; border: 1px solid {c(ui.ACCENT)}; color: {c(ui.ON_ACCENT)}; }}
+QLabel#answer {{ font-size: {px(12)}; color: {c(ui.INK2)}; }}
 """
 
 
-if ui.KNIGHT:  # Madz Knight: square-cut fields, amber signal instead of system blue
-    AI_CSS = (AI_CSS.replace("border-radius: 15px", "border-radius: 3px").replace("border-radius: 11px", "border-radius: 2px")
-              .replace("#0a84ff; border: none", "#FFB81C; border: none").replace("color: white;", "color: #0A0B0D;")
-              .replace("selection-background-color: #0a84ff", "selection-background-color: rgba(255,184,28,0.45)")
-              .replace("rgba(0,216,255,0.65)", "rgba(255,184,28,0.75)").replace("rgba(0,216,255,0.22)", "rgba(255,184,28,0.22)")
-              .replace("color: #dfe8ff", "color: #E6E8EC"))
-
-if ui.SWING:  # Madz Swing: crimson send button, electric-blue focus
-    AI_CSS = (AI_CSS.replace("#0a84ff; border: none", "#E8263A; border: none")
-              .replace("selection-background-color: #0a84ff", "selection-background-color: rgba(232,38,58,0.45)")
-              .replace("rgba(0,216,255,0.65)", "rgba(47,107,255,0.85)").replace("rgba(0,216,255,0.22)", "rgba(232,38,58,0.25)"))
-
-
 class AIWidget(DeskWidget):
+    """Ask or tell Madz. While it thinks, a light runs around the card's outer border."""
     wid, title = "ai", "Madz AI"
     size_ = (M, S)
-    CHIPS = ("RAM check", "Clean up disk", "Dark mode on")
+    CHIPS = ("PC check", "Dark mode on" if ui.LIGHT else "Light mode on", "Screenshot")
 
     def __init__(self, mgr):
-        super().__init__(mgr)
-        self.setStyleSheet(AI_CSS)
         self.worker = None
         self.cmd = ""
-        lay = QtWidgets.QVBoxLayout(self)
-        lay.setContentsMargins(PAD + 14, PAD + 42, PAD + 14, PAD + 12)
-        lay.setSpacing(7)
-        self.entry = QtWidgets.QLineEdit()
-        self.entry.setPlaceholderText("Ask anything… Tamil, Tanglish, English")
+        self.full = ""
+        self.run_at = 0.0
+        super().__init__(mgr)
+        self.spin = QtCore.QTimer(self, interval=100 if light_pc() else 40)
+        self.spin.timeout.connect(self.spin_step)
+        self.entry = QtWidgets.QLineEdit(self)
+        self.entry.setPlaceholderText("Ask or tell Madz… Tamil, Tanglish, English")
         self.entry.returnPressed.connect(self.ask)
-        lay.addWidget(self.entry)
-        self.answer = QtWidgets.QLabel(self.tip())
+        self.entry.textChanged.connect(lambda _t: self.update())
+        self.answer = QtWidgets.QLabel(self)
         self.answer.setObjectName("answer")
         self.answer.setWordWrap(True)
+        self.answer.setTextFormat(Qt.TextFormat.PlainText)
+        self.answer.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.answer.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        self.answer.setFixedHeight(34)
-        lay.addWidget(self.answer)
-        row = QtWidgets.QHBoxLayout()
-        row.setSpacing(6)
         self.chips = []
         for txt in self.CHIPS:
-            b = QtWidgets.QPushButton(txt)
+            b = QtWidgets.QPushButton(txt, self)
             b.setObjectName("chip")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _c, t=txt: self.ask(t))
-            row.addWidget(b)
             self.chips.append(b)
-        self.run_btn = QtWidgets.QPushButton("▶ Run")
+        self.run_btn = QtWidgets.QPushButton("Run it", self)
         self.run_btn.setObjectName("run")
         self.run_btn.clicked.connect(self.run_cmd)
         self.run_btn.hide()
-        row.addWidget(self.run_btn)
-        row.addStretch(1)
-        lay.addLayout(row)
+        self.full = self.tip()
+        self.set_scale(self.k)
+
+    def set_scale(self, k):
+        super().set_scale(k)
+        if not hasattr(self, "run_btn"):
+            return
+        self.setStyleSheet(ai_css(k))
+        w = self.size_[0]
+        self.entry.setGeometry(QtCore.QRect(round(16 * k), round(44 * k), round((w - 32) * k), round(32 * k)))
+        self.answer.setGeometry(QtCore.QRect(round(18 * k), round(84 * k), round((w - 36) * k), round(34 * k)))
+        x = round(16 * k)
+        for b in (*self.chips, self.run_btn):
+            b.ensurePolished()
+            b.adjustSize()
+            b.move(x, round(124 * k))
+            x += b.width() + round(7 * k) if b is not self.run_btn else 0
+        self.run_btn.move(self.chips[0].pos())
+        self.say(self.full)
 
     def tip(self) -> str:
         if ai is not None and not DEMO:
@@ -502,24 +612,27 @@ class AIWidget(DeskWidget):
                     return tips[0]
             except Exception:
                 pass
-        return "Hi! I run locally on your PC. Ask me or tell me what to do."
+        return "Runs on your PC, private. Try “volume 40” or “firefox open pannu”."
 
-    def background(self, p, r):
-        ui.glass(p, r, 22, grad=("#1a1f3d", "#2b1840"))
-        glow = QtGui.QRadialGradient(QPointF(r.right() - 30, r.top() + 10), r.width() * 0.6)
-        hot = (255, 150, 30) if ui.KNIGHT else (232, 38, 58) if ui.SWING else (217, 70, 239)
-        glow.setColorAt(0, QtGui.QColor(*hot, 46))
-        glow.setColorAt(1, QtGui.QColor(*hot, 0))
-        path = ui.shape_path(r, 22)
-        p.fillPath(path, glow)
-        glow2 = QtGui.QRadialGradient(QPointF(r.left() + 20, r.bottom()), r.width() * 0.5)
-        glow2.setColorAt(0, QtGui.QColor(255, 184, 28, 30) if ui.KNIGHT else QtGui.QColor(61, 155, 255, 40))
-        glow2.setColorAt(1, QtGui.QColor(61, 155, 255, 0))
-        p.fillPath(path, glow2)
+    def say(self, text: str):
+        """Two lines on the card; the whole answer is in the tooltip and one click away."""
+        self.full = text
+        one = " ".join(text.split())
+        fm, width = self.answer.fontMetrics(), self.answer.width()
+        fits = lambda s: fm.boundingRect(QtCore.QRect(0, 0, width, 9999),  # noqa: E731
+                                         Qt.TextFlag.TextWordWrap, s).height() <= fm.lineSpacing() * 2 + 2
+        shown = one
+        while shown and not fits(shown + ("…" if shown != one else "")):
+            shown = shown[:-4].rstrip()
+        self.answer.setText(shown + ("…" if shown != one else ""))
+        self.setToolTip(text if shown != one else "")
+
+    def spin_step(self):
+        self.run_at = (self.run_at + (0.022 if self.spin.interval() > 50 else 0.009)) % 1.0
+        self.update()
 
     def draw(self, p, r):
-        x, y = r.left() + 14, r.top() + 12
-        orb = QRectF(x, y, 22, 22)
+        orb = QRectF(16, 13, 22, 22)
         g = QtGui.QLinearGradient(orb.topLeft(), orb.bottomRight())
         g.setColorAt(0, ui.CYAN)
         g.setColorAt(1, ui.MAGENTA)
@@ -527,101 +640,142 @@ class AIWidget(DeskWidget):
         p.setBrush(g)
         p.drawEllipse(orb)
         ui.glyph(p, "sparkle", orb.adjusted(4, 4, -4, -4), ui.WHITE)
-        p.setPen(ui.WHITE)
-        p.setFont(ui.font(13.5, 600))
-        p.drawText(QRectF(x + 30, y + 2, 140, 18), Qt.AlignmentFlag.AlignVCenter, "Madz AI")
-        p.setPen(ui.DIM)
-        p.setFont(ui.font(10.5, 600))
-        p.drawText(QRectF(r.right() - 150, y + 2, 136, 18), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                   "● local · private")
-        e = self.entry.geometry()                        # send arrow inside the input
-        b = QRectF(e.right() - 26, e.top() + (e.height() - 22) / 2, 22, 22)
-        p.setBrush(ui.BLUE if self.entry.text() else QtGui.QColor(255, 255, 255, 40))
-        p.drawEllipse(b)
-        ui.glyph(p, "send", b.adjusted(5, 5, -5, -5), ui.WHITE)
+        self.text(p, 46, 15, 140, 18, "Madz AI", 13.5, 600)
+        self.text(p, r.width() - 156, 15, 140, 18, "Thinking…" if self.spin.isActive() else "On this PC",
+                  11.5, 500, ui.INK2, RIGHT)
+        if self.spin.isActive():
+            ui.trace(p, self._path, self.run_at, 0.22, ui.ACCENT, 2.4)
 
     def ask(self, text: str | None = None):
         q = (text or self.entry.text()).strip()
         if not q or (self.worker and self.worker.isRunning()):
             return
         self.entry.setText(q)
-        self.answer.setText("Thinking…")
-        self.run_btn.hide()
-        self.worker = AskWorker(q)
+        self.show_run(False)
+        self.say("")
+        self.spin.start()
+        self.worker = AskWorker(q, self)
         self.worker.done.connect(self.on_answer)
         self.worker.start()
 
+    def show_run(self, on: bool):
+        self.run_btn.setVisible(on)
+        for b in self.chips:
+            b.setVisible(not on)
+
     def on_answer(self, out: str):
+        self.spin.stop()
         if out.startswith("cmd:"):
             self.cmd = out[4:].strip()
-            self.answer.setText(f"I can do that: <code>{html.escape(self.cmd[:90])}</code>")
-            self.answer.setTextFormat(Qt.TextFormat.RichText)
-            self.run_btn.show()
+            self.say(f"I can do that with: {self.cmd}")
+            self.show_run(True)
         else:
             self.cmd = ""
-            self.answer.setTextFormat(Qt.TextFormat.PlainText)
-            fm = self.answer.fontMetrics()
-            self.answer.setText(fm.elidedText(out.replace("\n", " "), Qt.TextElideMode.ElideRight,
-                                              self.answer.width() * 2 - 20))
+            self.entry.clear()
+            self.say(out)
         self.update()
 
     def run_cmd(self):
-        cmd = self.cmd
+        cmd, self.cmd = self.cmd, ""
+        self.show_run(False)
         if not cmd:
             return
-        if DANGER.search(cmd):
-            self.answer.setText("That command looks destructive, so I blocked it.")
-            self.run_btn.hide()
+        if dangerous(cmd):
+            self.say("That command looks destructive, so I blocked it.")
             return
-        safe = cmd.replace("'", "'\\''")
-        subprocess.Popen(["konsole", "--separate", "-e", "sh", "-c",
-                          f"echo '$ {safe}'; {cmd}; echo; read -n1 -r -p 'Press any key to close…'"],
+        subprocess.Popen(["konsole", "--separate", "-e", "bash", "-c",
+                          f"echo {shlex.quote('$ ' + cmd)}; {cmd}\necho; read -n1 -r -p 'Press any key to close…'"],
                          start_new_session=True)
-        self.run_btn.hide()
+        self.entry.clear()
 
-    def mousePressEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton and self.childAt(e.position().toPoint()) is None:
-            # clicking the send arrow asks; anywhere else drags
-            g = self.entry.geometry()
-            if QtCore.QRect(g.right() - 30, g.top(), 30, g.height()).contains(e.position().toPoint()):
-                self.ask()
-                return
-        super().mousePressEvent(e)
+    def clicked(self, at):
+        if at.y() < 40 or 82 < at.y() < 122:
+            mc.spawn("/usr/local/bin/jarvis")
 
     def extra_actions(self, menu):
         menu.addAction("Open Madz AI Terminal", lambda: mc.spawn("konsole --profile Madz -e madz"))
 
 
-# ------------------------------------------------------------------ manager
+# ------------------------------------------------------------------ layout (pure functions, tested)
 KINDS = {k.wid: k for k in (ClockWidget, CalendarWidget, WeatherWidget, StatsWidget, AIWidget)}
 ORDER = ("clock", "calendar", "weather", "stats", "ai")
+STACK = 4 * S + 3 * GAP          # height of the whole set in one column
 
 
-def default_positions(geo: QtCore.QRect, enabled) -> dict:
-    """macOS-style stack in columns from the top-right (keeps the left free for desktop icons
-    and the bottom free for the dock)."""
-    top, bottom = geo.top() + 18, geo.bottom() - 92
-    col_right = geo.right() - 24
-    x_right, y = col_right, top
-    pos, half = {}, None
-    for wid in ORDER:
-        if wid not in enabled:
-            continue
-        w, h = KINDS[wid].size_
-        if w == S and half is not None:                       # second small widget of a row
-            pos[wid] = [half[0] + S + GAP - PAD, half[1] - PAD]
+def work_area(geo: QtCore.QRect) -> QtCore.QRect:
+    """Where widgets may go: the screen minus the bars and room for the auto-hiding dock."""
+    top = 16
+    return geo.adjusted(18, top, -18, -(screen_fit.dock_height(geo.width(), geo.height()) + 26))
+
+
+def fit_scale(geo: QtCore.QRect, text: float = 1.0) -> float:
+    """One size for all widgets so the set fits this screen: smaller on a netbook, bigger on 4K."""
+    a = work_area(geo)
+    want = max(1.0, geo.height() / 1080) * text
+    k = min(want, a.height() / STACK)
+    k = max(k, min(want, 0.84 * text))       # stay readable: wrap to a second column instead
+    k = min(k, a.width() / M, a.height() / S)
+    one_column = k * STACK <= a.height() + 0.5
+    k = int(k * 1000) / 1000
+    while one_column and 4 * round(S * k) + 3 * round(GAP * k) > a.height():     # rounding must not add a column
+        k -= 0.001
+    return round(k, 3)
+
+
+def sizes(k: float) -> dict:
+    return {wid: px_size(c.size_, k) for wid, c in KINDS.items()}
+
+
+def default_positions(geo: QtCore.QRect, enabled, k: float = 1.0) -> dict:
+    """Columns from the top-right (keeps the left free for desktop icons)."""
+    a, gap, dim = work_area(geo), round(GAP * k), sizes(k)
+    s, m = px_size((S, S), k)[0], px_size((M, S), k)[0]
+    right, y, half, pos = a.right() + 1, a.top(), None, {}
+    for wid in (w for w in ORDER if w in enabled):
+        w, h = dim[wid]
+        if w == s and half is not None:                  # second small widget of a row
+            pos[wid] = [right - s, half]
             half = None
             continue
-        if y + h > bottom:                                    # next column to the left
-            x_right -= M + GAP
-            y = top
-        x = x_right - M
-        pos[wid] = [x - PAD, y - PAD]
-        half = (x, y) if w == S else None
-        y += h + GAP
+        if y + h > a.bottom() + 1 and y > a.top():       # next column to the left
+            right -= m + gap
+            y = a.top()
+        pos[wid] = [right - m, y]
+        half = y if w == s else None
+        y += h + gap
     return pos
 
 
+def settle(rect: QtCore.QRect, others: list, area: QtCore.QRect, gap: int) -> QtCore.QPoint:
+    """Where a dropped widget lands: on the screen, lined up with its neighbours, never on top of one."""
+    w, h = rect.width(), rect.height()
+    max_x, max_y = max(area.left(), area.right() + 1 - w), max(area.top(), area.bottom() + 1 - h)
+
+    def clamp(x, y):
+        return min(max(x, area.left()), max_x), min(max(y, area.top()), max_y)
+
+    def free(x, y):
+        me = QtCore.QRect(x, y, w, h).adjusted(-gap, -gap, gap, gap)
+        return not any(me.intersects(o) for o in others)
+
+    x0, y0 = clamp(rect.x(), rect.y())
+    xs, ys = {area.left(), max_x}, {area.top(), max_y}
+    for o in others:
+        xs |= {o.left(), o.right() + 1 - w, o.right() + 1 + gap, o.left() - gap - w}
+        ys |= {o.top(), o.bottom() + 1 - h, o.bottom() + 1 + gap, o.top() - gap - h}
+    near = 14
+    snap_x = min((x for x in xs if abs(x - x0) <= near), key=lambda x: abs(x - x0), default=x0)
+    snap_y = min((y for y in ys if abs(y - y0) <= near), key=lambda y: abs(y - y0), default=y0)
+    spots = [clamp(snap_x, snap_y), (x0, y0)]
+    spots += sorted({clamp(x, y) for x in xs | {x0} for y in ys | {y0}},
+                    key=lambda c: (c[0] - x0) ** 2 + (c[1] - y0) ** 2)
+    for x, y in spots:
+        if free(x, y):
+            return QtCore.QPoint(x, y)
+    return QtCore.QPoint(x0, y0)             # screen completely full
+
+
+# ------------------------------------------------------------------ manager
 class Manager(QtCore.QObject):
     def __init__(self, app):
         super().__init__()
@@ -629,15 +783,58 @@ class Manager(QtCore.QObject):
         self.cfg = self.load()
         self.widgets: dict[str, DeskWidget] = {}
         self.visible = not self.cfg.get("hidden", False)
+        self.k = 1.0
+        self.relayout = QtCore.QTimer(self, singleShot=True, interval=350)
+        self.relayout.timeout.connect(self.arrange)
+        self.screen = None
+        app.primaryScreenChanged.connect(self.watch_screen)
+        self.watch_screen()
+        self.k = self.scale()
 
-    def load(self) -> dict:
+    # ---- screen
+    def watch_screen(self, *_):
+        scr = QtGui.QGuiApplication.primaryScreen()
+        if scr is None or scr is self.screen:
+            return
+        if self.screen is not None:
+            try:
+                self.screen.availableGeometryChanged.disconnect(self.screen_changed)
+            except (TypeError, RuntimeError):      # that monitor is already gone
+                pass
+        self.screen = scr
+        scr.availableGeometryChanged.connect(self.screen_changed)
+        self.relayout.start()
+
+    def screen_changed(self, *_):
+        self.relayout.start()
+
+    def geo(self) -> QtCore.QRect:
+        return QtGui.QGuiApplication.primaryScreen().availableGeometry()
+
+    def scale(self) -> float:
         try:
-            return json.loads(CONF.read_text())
+            import madz_style
+            text = madz_style.text_scale()
+        except Exception:
+            text = 1.0
+        return fit_scale(self.geo(), text)
+
+    # ---- config: only widgets the user moved are stored, as a share of the free space, so they
+    # land in the same corner on any screen. (Older configs held raw pixels: start fresh.)
+    def load(self) -> dict:
+        cfg = {}
+        try:
+            cfg = json.loads(CONF.read_text())
         except (OSError, ValueError):
-            return {"enabled": list(ORDER), "pos": {}}
+            pass
+        if not isinstance(cfg, dict):
+            cfg = {}
+        en = cfg.get("enabled")
+        return {"v": 3, "enabled": [k for k in ORDER if k in en] if isinstance(en, list) else list(ORDER),
+                "hidden": bool(cfg.get("hidden")),
+                "at": dict(cfg.get("at") or {}) if cfg.get("v") == 3 else {}}
 
     def save(self):
-        self.cfg["pos"] = {k: [w.x(), w.y()] for k, w in self.widgets.items()}
         self.cfg["enabled"] = [k for k in ORDER if k in self.widgets]
         self.cfg["hidden"] = not self.visible
         try:
@@ -646,43 +843,72 @@ class Manager(QtCore.QObject):
         except OSError:
             pass
 
-    def geo(self) -> QtCore.QRect:
-        return QtGui.QGuiApplication.primaryScreen().availableGeometry()
-
+    # ---- layout
     def build(self):
-        enabled = [k for k in self.cfg.get("enabled", ORDER) if k in KINDS]
-        defaults = default_positions(self.geo(), enabled)
-        for wid in enabled:
-            self.add(wid, self.cfg.get("pos", {}).get(wid) or defaults[wid])
+        for wid in self.cfg["enabled"]:
+            self.widgets[wid] = KINDS[wid](self)
+        self.arrange()
         if self.visible:
             self.show_all()
 
-    def add(self, wid, pos=None):
-        if wid in self.widgets:
-            return
-        w = KINDS[wid](self)
-        if pos is None:
-            pos = default_positions(self.geo(), [k for k in ORDER if k in self.widgets or k == wid])[wid]
-        w.move(*pos)
-        self.widgets[wid] = w
-        if self.visible:
-            self.show_one(w)
+    def arrange(self):
+        """Size and place everything for the current screen."""
+        self.k = self.scale()
+        geo = self.geo()
+        area, gap, dim = work_area(geo), round(GAP * self.k), sizes(self.k)
+        pos = default_positions(geo, list(self.widgets), self.k)
+        placed: list = []
+        order = sorted(self.widgets, key=lambda w: w not in self.cfg["at"])      # the user's own spots first
+        for wid in order:
+            w = self.widgets[wid]
+            if w.k != self.k:
+                w.set_scale(self.k)
+            x, y = pos[wid]
+            at = self.cfg["at"].get(wid)
+            if at:
+                x = area.left() + round(at[0] * max(0, area.width() - dim[wid][0]))
+                y = area.top() + round(at[1] * max(0, area.height() - dim[wid][1]))
+            rect = QtCore.QRect(x, y, *dim[wid])
+            grown = rect.adjusted(1 - gap, 1 - gap, gap - 1, gap - 1)
+            if at or any(grown.intersects(o) for o in placed):
+                rect.moveTopLeft(settle(rect, placed, area, gap))
+            w.move(rect.topLeft())
+            placed.append(rect)
 
-    def show_one(self, w):
-        w.show()
-        ui.blur_behind(w)
+    def dropped(self, w: DeskWidget):
+        area, gap = work_area(self.geo()), round(GAP * self.k)
+        others = [QtCore.QRect(o.pos(), o.size()) for o in self.widgets.values() if o is not w]
+        pt = settle(QtCore.QRect(w.pos(), w.size()), others, area, gap)
+        w.move(pt)
+        # keep the rest exactly where they are now, also after a restart
+        for wid, o in self.widgets.items():
+            fx = (o.x() - area.left()) / max(1, area.width() - o.width())
+            fy = (o.y() - area.top()) / max(1, area.height() - o.height())
+            self.cfg["at"][wid] = [round(fx, 5), round(fy, 5)]
+        self.save()
+
+    def add(self, wid):
+        if wid in self.widgets or wid not in KINDS:
+            return
+        self.widgets[wid] = KINDS[wid](self)
+        self.arrange()
+        if self.visible:
+            self.widgets[wid].show()
+        self.save()
 
     def remove(self, wid):
         w = self.widgets.pop(wid, None)
+        self.cfg["at"].pop(wid, None)
         if w:
             w.close()
             w.deleteLater()
+        self.arrange()
         self.save()
 
     def show_all(self):
         self.visible = True
         for w in self.widgets.values():
-            self.show_one(w)
+            w.show()
 
     def hide_all(self):
         self.visible = False
@@ -694,11 +920,11 @@ class Manager(QtCore.QObject):
         self.save()
 
     def reset(self):
-        pos = default_positions(self.geo(), list(ORDER))
+        self.cfg["at"] = {}
         for wid in ORDER:
             if wid not in self.widgets:
-                self.add(wid, pos[wid])
-            self.widgets[wid].move(*pos[wid])
+                self.widgets[wid] = KINDS[wid](self)
+        self.arrange()
         self.show_all()
         self.save()
 
@@ -712,7 +938,7 @@ class Manager(QtCore.QObject):
             a = edit.addAction(KINDS[wid].title)
             a.setCheckable(True)
             a.setChecked(wid in self.widgets)
-            a.toggled.connect(lambda on, k=wid: self.add(k) or self.save() if on else self.remove(k))
+            a.toggled.connect(lambda on, k=wid: self.add(k) if on else self.remove(k))
         m.addAction(f"Remove “{w.title}”", lambda: self.remove(w.wid))
         m.addAction("Reset Layout", self.reset)
         m.addSeparator()
@@ -730,6 +956,8 @@ class Manager(QtCore.QObject):
             self.save()
         elif msg == "reset":
             self.reset()
+        elif msg == "reload":            # new colours: start over in place (same process, no gap)
+            QtCore.QTimer.singleShot(250, lambda: os.execv(sys.executable, [sys.executable, *sys.argv[:1]]))
         elif msg == "quit":
             self.app.quit()
 
@@ -749,18 +977,26 @@ def send(cmd: str) -> bool:
 def run(argv=None) -> int:
     argv = list(sys.argv if argv is None else argv)
     os.environ.setdefault("QT_QPA_PLATFORM", "xcb")   # XWayland: keep-below + free positioning on Plasma Wayland
-    cmd = next((a[2:] for a in argv[1:] if a in ("--toggle", "--show", "--hide", "--reset", "--quit")), "")
+    cmd = next((a[2:] for a in argv[1:] if a in ("--toggle", "--show", "--hide", "--reset", "--reload", "--quit")), "")
+    sys.excepthook = lambda *e: traceback.print_exception(*e)   # one failed action must not close the widgets
+    ui.own_look()
     app = QtWidgets.QApplication(argv)
     if send(cmd or "ping"):
         return 0
-    if cmd == "quit":
+    if cmd in ("quit", "reload"):
         return 0
     app.setApplicationName("Madz Widgets")
     app.setDesktopFileName("madz-widgets")
     app.setQuitOnLastWindowClosed(False)
+    try:
+        import madz_style
+        madz_style.polish(app)               # menus and tooltips match the cards
+        app.setStyleSheet(madz_style.menu_qss())
+    except Exception:
+        pass
     mgr = Manager(app)
     if cmd == "reset":
-        mgr.cfg = {"enabled": list(ORDER), "pos": {}}
+        mgr.cfg.update(enabled=list(ORDER), at={})
     if cmd in ("toggle", "show"):
         mgr.visible = True
     elif cmd == "hide":

@@ -430,6 +430,7 @@ class VisionPanel(QWidget):
 
 
 def run(mode: str = "full", question: str = "", shot: Path | None = None, auto_ask: bool = True) -> int:
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Madz Vision")
     app.setDesktopFileName("madz-vision")

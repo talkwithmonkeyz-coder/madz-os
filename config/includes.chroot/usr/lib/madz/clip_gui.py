@@ -163,7 +163,7 @@ def run_panel() -> int:
             v.addWidget(self.search)
 
             split = QtWidgets.QHBoxLayout(); split.setSpacing(S.GAP["base"])
-            self.list = QtWidgets.QListWidget()
+            self.list = S.tidy_list(QtWidgets.QListWidget())
             self.list.currentRowChanged.connect(self.select)
             self.list.itemActivated.connect(lambda _: self.paste_selected())
             self.list.setMinimumWidth(260)
@@ -259,6 +259,7 @@ def run_panel() -> int:
             else:
                 super().keyPressEvent(e)
 
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Clipboard")
     app.setDesktopFileName("madz-clip")

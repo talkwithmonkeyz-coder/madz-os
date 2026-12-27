@@ -1213,6 +1213,8 @@ def main(argv: list[str] | None = None) -> int:
         if a.startswith("--windowed="):
             w, h = a.split("=", 1)[1].lower().split("x")
             windowed = QtCore.QSize(int(w), int(h))
+    import madz_style
+    madz_style.own_look()
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("Madz Setup")
     app.setDesktopFileName("madz-setup")

@@ -328,6 +328,7 @@ class Hud(QWidget):
 
 
 def run(persona_fn) -> int:
+    S.own_look()
     app = QApplication.instance() or QApplication([])
     app.setApplicationName("Madz AI")
     app.setDesktopFileName("madz-jarvis")

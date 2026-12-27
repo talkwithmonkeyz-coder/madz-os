@@ -33,11 +33,27 @@ clock.writeConfig("showDate", "true");
 clock.writeConfig("dateDisplayFormat", "BesideTime");
 clock.writeConfig("customDateFormat", "ddd d MMM");
 clock.writeConfig("dateFormat", "custom");
+// same size as the rest of the bar (automatic sizing stretched it to the full bar height)
+clock.writeConfig("autoFontAndSize", "false");
+clock.writeConfig("fontFamily", "Inter");
+clock.writeConfig("fontWeight", "600");
+clock.writeConfig("fontSize", "10");
+// a little air, so the time does not touch the screen edge
+var edge = top.addWidget("org.kde.plasma.panelspacer");
+edge.currentConfigGroup = ["General"];
+edge.writeConfig("expanding", "false");
+edge.writeConfig("length", "8");
 
 // ---- floating glass dock (macOS) with Start + search (Windows 11)
 var dock = new Panel();
 dock.location = "bottom";
-dock.height = Math.round(gridUnit * 3.6);
+// in proportion to this screen: netbook 40, Full HD 64, 4K 91. screen_fit.py uses the same
+// formula to follow later resolution changes.
+function madzDock(w, h) {
+    return Math.round(Math.max(40, Math.min(Math.max(40, h * 0.062), Math.max(64, h * 0.042), w / 21)));
+}
+var scr = screenGeometry(dock.screen);
+dock.height = scr && scr.width >= 100 ? madzDock(scr.width, scr.height) : Math.round(gridUnit * 3.6);
 dock.floating = true;
 dock.opacity = "adaptive";
 dock.lengthMode = "fit";
@@ -82,7 +98,7 @@ tasks.writeConfig("launchers", [
     "applications:systemsettings.desktop",
     "applications:madz-easy.desktop"
 ]);
-tasks.writeConfig("iconSpacing", "3");
+tasks.writeConfig("iconSpacing", "1");
 tasks.writeConfig("maxStripes", "1");
 tasks.writeConfig("indicateAudioStreams", "true");
 dock.addWidget("org.kde.plasma.marginsseparator");

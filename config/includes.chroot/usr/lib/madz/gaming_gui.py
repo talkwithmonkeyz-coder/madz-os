@@ -11,26 +11,18 @@ import madz_style as S  # noqa: E402  Madz Design System
 
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-CSS = """
-* { font-family:'Inter','Noto Sans',sans-serif; color:#eaf2ff; }
-#card { background:rgba(12,15,26,0.95); border:1px solid rgba(255,255,255,0.12); border-radius:22px; }
-#tile { background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.07); border-radius:16px; }
-#title { font-size:22px; font-weight:800; }
-#sub { color:#8fa1bd; font-size:13px; }
-#h { color:#7f8ca3; font-size:12px; font-weight:700; letter-spacing:1px; }
-#k { color:#9fb2cc; font-size:13px; }
-#v { font-size:13px; font-weight:700; }
-#big { border-radius:60px; font-size:17px; font-weight:800; min-width:120px; min-height:120px;
-       max-width:120px; max-height:120px; }
-#big[on="false"] { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.45); color:#bfefff; }
-#big[on="true"]  { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #00f0ff,stop:1 #ff2bd6);
-                   border:2px solid rgba(255,255,255,0.55); color:#0b0e18; }
-QCheckBox { font-size:13px; spacing:8px; }
-QCheckBox::indicator { width:18px; height:18px; border-radius:5px; border:1px solid rgba(255,255,255,0.3); }
-QCheckBox::indicator:checked { background:#00c8ff; border:1px solid #00c8ff; }
-QPushButton#app { background:rgba(0,200,255,0.10); border:1px solid rgba(0,200,255,0.25);
-                  border-radius:12px; padding:9px 12px; font-weight:700; }
-QPushButton#app:hover { background:rgba(0,200,255,0.20); }
+P = S.palette()
+CSS = S.qss() + f"""
+#sub {{ color:{P['text2']}; font-size:{S.TYPE['callout']}px; }}
+#k {{ color:{P['text2']}; font-size:{S.TYPE['callout']}px; }}
+#v {{ font-size:{S.TYPE['callout']}px; font-weight:700; }}
+#v[good="true"] {{ color:{P['success']}; }}
+#big {{ border-radius:60px; font-size:{S.TYPE['headline']}px; font-weight:800; padding:0;
+       min-width:118px; min-height:118px; max-width:118px; max-height:118px; }}
+#big[on="false"] {{ background:{P['tile']}; border:1px solid {P['border']}; }}
+#big[on="false"]:hover {{ border-color:{P['accent']}; }}
+#big[on="true"] {{ background:{P['accent']}; border:1px solid {P['accent']}; color:{P['on_accent']}; }}
+QPushButton#app {{ padding:9px 10px; }}
 """
 
 OPTIONS = [
@@ -158,13 +150,14 @@ class GameCenter(QtWidgets.QWidget):
         self.vals["power"].setText(s["power"])
         self.vals["dnd"].setText("muted" if s["dnd"] else "on")
         self.vals["overlay"].setText(("on" if s["overlay"] else "off") if s["mangohud"] else "not installed")
-        cyan = "#00f0ff"
         for key, good in (("gamemode", s["gamemode"] == "active"), ("governor", s["governor"] == "performance"),
                           ("power", s["power"] == "performance"), ("dnd", s["dnd"])):
-            self.vals[key].setStyleSheet(f"color:{cyan if good else '#eaf2ff'}")
+            self.vals[key].setProperty("good", "true" if good else "false")
+            self.vals[key].style().unpolish(self.vals[key]); self.vals[key].style().polish(self.vals[key])
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Gaming")
     app.setDesktopFileName("madz-gaming")

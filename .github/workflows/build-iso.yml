@@ -193,6 +193,8 @@ jobs:
           # apps read their data (Hackpad dictionary, help, icons) from /usr/share/madz
           sudo mkdir -p /usr/share/madz && sudo cp -r config/includes.chroot/usr/share/madz/. /usr/share/madz/
           python3 tests/test_ui_layout.py
+      - name: Desktop widgets (no halo, no overlap, every screen, every button)
+        run: QT_QPA_PLATFORM=offscreen python3 tests/test_widgets.py
 
   iso:
     needs: [check, voice, captions, face, ui, update-bundle]

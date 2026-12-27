@@ -112,28 +112,13 @@ def cli(cmd: str) -> int:
 
 
 # --------------------------------------------------------------------- GUI
-CSS = """
-* { font-family:'Inter','Noto Sans',sans-serif; color:#eaf2ff; font-size:14px; }
-QWidget#root { background:#0d131d; }
-#card { background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.08); border-radius:18px; }
-#title { font-size:26px; font-weight:800; }
-#sub, #muted { color:#8fa3bf; }
-#status { font-size:18px; font-weight:700; }
-#h { color:#7f8ca3; font-size:12px; font-weight:700; letter-spacing:1px; }
-#cam { background:#05080d; border:1px solid rgba(0,240,255,0.25); border-radius:18px; }
-#banner { background:rgba(255,43,214,0.12); border:1px solid rgba(255,43,214,0.35); border-radius:12px; padding:10px; }
-QPushButton { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px 18px; font-weight:700; }
-QPushButton:hover { background:rgba(255,255,255,0.13); }
-QPushButton:disabled { color:#5b6a80; }
-QPushButton#primary { background:#00b8f0; border:none; color:#04121c; }
-QPushButton#primary:hover { background:#36d1ff; }
-QPushButton#primary:disabled { background:#24404f; color:#6b8496; }
-QPushButton#danger { color:#ff7aa8; }
-QPushButton#danger:disabled { color:#5b6a80; }
-QCheckBox { spacing:10px; font-weight:600; }
-QCheckBox::indicator { width:18px; height:18px; }
-QProgressBar { background:rgba(255,255,255,0.08); border:none; border-radius:7px; height:14px; text-align:center; font-size:11px; }
-QProgressBar::chunk { background:qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #00c8ff, stop:1 #ff2bd6); border-radius:7px; }
+P = S.palette()
+CSS = S.qss() + f"""
+QWidget#root {{ background:{P['window']}; }}
+#sub {{ color:{P['text2']}; }}
+#status {{ font-size:{S.TYPE['headline']}px; font-weight:700; }}
+#cam {{ background:#05070B; color:#F3F5FA; border:1px solid {P['border']}; border-radius:{S.RADIUS['lg']}px; }}
+#banner {{ background:{S.mix(P['accent'], 0.12)}; border:1px solid {P['accent_line']}; border-radius:{S.RADIUS['sm']}px; }}
 """
 
 
@@ -250,7 +235,9 @@ def run_gui(argv: list[str]) -> int:
                 ["konsole", "-e", "/usr/local/bin/madz-faceunlock", "finger"], start_new_session=True))
             c.addWidget(fp)
             card.setMinimumWidth(280)
-            body.addWidget(S.scrollable(card), 2)  # tall settings scroll on small screens
+            side = S.scrollable(card)
+            side.setMinimumWidth(292)          # the card plus its border: never cut at the edge
+            body.addWidget(side, 2)  # tall settings scroll on small screens
             v.addLayout(body, 1)
 
             self.timer = QtCore.QTimer(self)
@@ -427,6 +414,7 @@ def run_gui(argv: list[str]) -> int:
                 self.cap.release()
             super().closeEvent(e)
 
+    S.own_look()
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(argv)
     app.setApplicationName("Madz Face Unlock")
     app.setDesktopFileName("madz-faceunlock")

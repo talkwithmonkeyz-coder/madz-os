@@ -412,6 +412,8 @@ def run_gui(argv: list[str]) -> int:
             if key == "channel":
                 self.check()
 
+    import madz_style
+    madz_style.own_look()
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(argv)
     app.setApplicationName("Madz Update")
     app.setDesktopFileName("madz-update")

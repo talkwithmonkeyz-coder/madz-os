@@ -321,6 +321,27 @@ def cpu_temp() -> int | None:
     return best
 
 
+_last_net: list[float] = []
+
+
+def net_down_kb() -> int:
+    """Download speed in KB/s since the previous call (0 on the first one)."""
+    global _last_net
+    total = 0
+    try:
+        for ln in Path("/proc/net/dev").read_text().splitlines()[2:]:
+            name, rest = ln.split(":", 1)
+            if name.strip().startswith(("en", "eth", "wl", "ww", "usb")):   # real links, not lo/docker/vpn
+                total += int(rest.split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0
+    now, prev = time.monotonic(), _last_net
+    _last_net = [now, total]
+    if not prev or now <= prev[0] or total < prev[1]:
+        return 0
+    return round((total - prev[1]) / 1024 / (now - prev[0]))
+
+
 def uptime_text() -> str:
     try:
         sec = int(float(open("/proc/uptime").read().split()[0]))

@@ -203,6 +203,7 @@ class Box(QtWidgets.QWidget):
 
 
 def run() -> int:
+    S.own_look()
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Madz Box")
     app.setDesktopFileName("madz-box")
