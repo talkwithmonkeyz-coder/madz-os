@@ -246,5 +246,13 @@
   "icon": "lutris",
   "categories": "Game;",
   "essential": false
+ },
+ {
+  "id": "dev.zed.Zed",
+  "name": "Zed",
+  "comment": "Fast, collaborative code editor",
+  "icon": "madz-zed",
+  "categories": "Development;IDE;TextEditor;",
+  "essential": false
  }
 ]

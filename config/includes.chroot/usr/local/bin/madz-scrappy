@@ -1,0 +1,19 @@
+#!/bin/bash
+# madz-scrappy - ScrapPY: turn a PDF (manuals, reports, leaked docs) into a targeted wordlist
+# for brute-force / forced-browsing tools (Hydra, Dirb, ffuf). Offline. Authorised testing only.
+set -eu
+
+if [ ! -t 1 ] && [ -z "${MADZ_SCRAPPY_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz ScrapPY" -e env MADZ_SCRAPPY_TERM=1 /usr/local/bin/madz-scrappy "$@"
+fi
+
+CY=$'\033[38;5;51m'; OFF=$'\033[0m'
+if [ "$#" -gt 0 ]; then
+  exec python3 /usr/lib/madz/scrappy.py "$@"
+fi
+printf '%s\n' "${CY}Madz ScrapPY${OFF} - make a wordlist from a PDF.  (authorised testing only)"
+printf '%s\n' "Usage:  madz-scrappy -f file.pdf [-m word-frequency|full|metadata|entropy] [-o out.txt]"
+read -r -p "PDF file (blank = shell): " f || true
+[ -z "${f:-}" ] && exec "${SHELL:-/bin/zsh}"
+python3 /usr/lib/madz/scrappy.py -f "$f" || true
+exec "${SHELL:-/bin/zsh}"

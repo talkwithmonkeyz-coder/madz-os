@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 R=config/includes.chroot
 echo "== python syntax"
 python3 -m py_compile $R/usr/lib/madz/*.py $R/usr/local/bin/madz $R/usr/local/bin/jarvis $R/usr/local/bin/madz-hackpad $R/usr/local/bin/madz-vpn $R/usr/local/bin/madz-spotlight $R/usr/local/bin/madz-voice $R/usr/local/bin/madz-wake $R/usr/local/bin/madz-theme $R/usr/local/bin/madz-vision $R/usr/local/bin/madz-hub $R/usr/local/bin/madz-update-center $R/usr/local/bin/madz-welcome $R/usr/local/bin/madz-appearance $R/usr/local/bin/madz-game $R/usr/local/bin/madz-index $R/usr/local/bin/madz-captions $R/usr/local/bin/madz-phone $R/usr/local/bin/madz-faceunlock $R/usr/libexec/madz-face-pam $R/usr/libexec/madz-face-admin $R/usr/local/bin/madz-control $R/usr/local/bin/madz-widgets $R/usr/local/bin/madz-easy $R/usr/local/bin/madz-nexus $R/usr/local/bin/madz-pentest $R/usr/local/bin/madz-box $R/usr/local/bin/madz-clip
-python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py ci/health/guest_health.py ci/health/report.py ci/screens_fit.py $R/usr/local/bin/madz-app
+python3 -m py_compile $R/usr/local/bin/madz-perf $R/usr/local/bin/madz-warm ci/perf/bench.py ci/perf/guest_bench.py ci/perf/compare.py ci/health/guest_health.py ci/health/report.py ci/screens_fit.py $R/usr/local/bin/madz-app $R/usr/lib/madz/scrappy.py
 echo "== hack-commands.json valid"
 python3 -c "import json; d=json.load(open('$R/usr/share/madz/hack-commands.json')); ids={t['id'] for t in d['tasks']}; bad=[n for t in d['tasks'] for n in t.get('next',[]) if n not in ids]; assert not bad, 'dangling next: '+str(bad); print(len(d['tasks']),'tasks ok')"
 echo "== live wallpaper plugin valid"
@@ -170,7 +170,8 @@ echo "== shellcheck"
 shellcheck -S warning auto/* build.sh tests/run.sh cloud/start.sh cloud/deploy.sh config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary \
   ci/make_update_bundle.sh $R/usr/local/bin/madz-update $R/usr/local/bin/madz-firstboot $R/usr/local/bin/madz-lazy $R/usr/local/bin/proxychains4 $R/usr/lib/systemd/system-generators/madz-perf-generator $R/usr/local/bin/madz-persist $R/usr/local/bin/madz-say $R/usr/local/bin/madz-ai-setup $R/usr/local/bin/madz-editor \
   $R/usr/local/bin/madz-timemachine $R/usr/local/bin/madz-android $R/usr/local/bin/madz-mesh $R/usr/local/bin/madz-wallpaper $R/usr/local/bin/madz-read \
-  $R/usr/local/bin/madz-recon $R/usr/local/bin/madz-caido $R/usr/local/bin/madz-ctf $R/usr/local/bin/madz-share $R/etc/profile.d/madz.sh
+  $R/usr/local/bin/madz-recon $R/usr/local/bin/madz-caido $R/usr/local/bin/madz-ctf $R/usr/local/bin/madz-share $R/etc/profile.d/madz.sh \
+  $R/usr/local/bin/madz-crypto $R/usr/local/bin/madz-koi $R/usr/local/bin/madz-rekono $R/usr/local/bin/madz-scrappy $R/usr/local/bin/madz-rdp $R/usr/local/bin/madz-photo-info config/hooks/live/0050-madz-kernel.hook.chroot
 echo "== unit tests"
 python3 tests/test_madz.py
 python3 tests/test_updater.py
@@ -280,6 +281,50 @@ pk = open("config/package-lists/madz.list.chroot").read().split()
 for pkg in ("distrobox", "podman", "unzip", "wl-clipboard"):
     assert pkg in pk, "missing package " + pkg
 print("modern tools wiring ok:", len(bins), "tools")
+PY
+echo "== Kali 2026.4 parity (5 new tools, Zed, kernel, remote desktop, photo details)"
+python3 - "$R" <<'PY'
+import configparser, json, os, sys
+R = sys.argv[1]
+def entry(path):
+    cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+    cp.read(path); return cp["Desktop Entry"]
+# The five Kali 2026.4 tools as Madz launchers (cryptolyzer, koi, rekono, scrappy; zed = Flathub app)
+sec = ["madz-crypto", "madz-koi", "madz-rekono", "madz-scrappy"]
+for b in sec:
+    assert os.access(f"{R}/usr/local/bin/{b}", os.X_OK), b + " not executable"
+    d = entry(f"{R}/usr/share/applications/{b}.desktop")
+    assert d["Exec"].rstrip("%F %U ").strip().endswith(b), b + " desktop Exec"
+    assert os.path.exists(f"{R}/usr/share/madz/icons/{b.replace('madz-','madz-')}.svg") or \
+           os.path.exists(f"{R}/usr/share/icons/hicolor/scalable/apps/{d['Icon']}.svg"), b + " icon"
+    assert "X-Madz-Security" in d["Categories"], b + " not in Security menu"
+# scrappy offline engine present and self-contained (no PyPDF2/pandas/scipy hard dep)
+sc = open(f"{R}/usr/lib/madz/scrappy.py").read()
+assert "pypdf" in sc and "RoseSecurity" in sc, "scrappy engine/attribution"
+# Zed editor (zeditor parity) in the on-demand catalogue + flatpak list
+apps = json.load(open(f"{R}/usr/share/madz/apps.json"))
+assert any(a["id"] == "dev.zed.Zed" for a in apps), "Zed missing from apps.json"
+assert "dev.zed.Zed" in open(f"{R}/etc/madz/flatpaks.list").read(), "Zed missing from flatpaks.list"
+# Kernel 7.x from backports, shipped alongside 6.12 (NVIDIA fallback), repo kept on installed system
+hook = open("config/hooks/live/0050-madz-kernel.hook.chroot").read()
+assert "trixie-backports linux-image-amd64 linux-headers-amd64" in hook, "backports kernel not installed"
+for a in ("madz-backports.list.chroot", "madz-backports.list.binary"):
+    assert "trixie-backports" in open(f"config/archives/{a}").read(), a
+# NVIDIA proprietary driver guarded off on 7.x (it cannot build there yet)
+upd = open(f"{R}/usr/local/bin/madz-update").read()
+assert 'kmaj' in upd and 'nouveau' in upd, "madz-update must skip NVIDIA proprietary on 7.x"
+# nouveau shipped so NVIDIA cards light up on 7.x
+assert "xserver-xorg-video-nouveau" in open("config/package-lists/madz.list.chroot").read()
+# Remote desktop (GNOME 51 parity): krdp/krdc + launcher
+for pkg in ("krdp", "krdc", "podman-compose", "python3-pypdf", "pipx"):
+    assert pkg in open("config/package-lists/madz.list.chroot").read().split(), "missing package " + pkg
+assert os.access(f"{R}/usr/local/bin/madz-rdp", os.X_OK)
+assert entry(f"{R}/usr/share/applications/madz-rdp.desktop")["Exec"].endswith("madz-rdp")
+# Photo details (GNOME 51 image-metadata parity): Dolphin service menu + exiftool viewer
+sm = open(f"{R}/usr/share/kio/servicemenus/madz-photo-info.desktop").read()
+assert "Photo details" in sm and "madz-photo-info" in sm
+assert os.access(f"{R}/usr/local/bin/madz-photo-info", os.X_OK)
+print("kali 2026.4 parity ok:", len(sec) + 1, "tools")
 PY
 QT_QPA_PLATFORM=offscreen python3 tests/test_nexus.py
 echo "== polkit policy valid"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Rekono
+GenericName=Attack surface discovery
+Comment=Automated recon that chains tools and collects findings in one place (authorised testing)
+Exec=/usr/local/bin/madz-rekono
+Icon=madz-rekono
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=recon;attack;surface;rekono;automation;scan;pentest;

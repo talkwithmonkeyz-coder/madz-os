@@ -98,6 +98,7 @@ btop
 fastfetch
 neovim
 python3-pip
+pipx
 python3-venv
 nodejs
 npm
@@ -115,6 +116,9 @@ firmware-nvidia-graphics
 mesa-vulkan-drivers
 mesa-va-drivers
 intel-media-va-driver
+# Open NVIDIA driver (nouveau): gives NVIDIA cards a working accelerated display on the
+# 7.x kernel, where the proprietary driver cannot build yet
+xserver-xorg-video-nouveau
 # laptop sound + Wi-Fi/Bluetooth chips
 firmware-sof-signed
 firmware-intel-sound
@@ -173,6 +177,9 @@ wireplumber
 pipewire-audio
 kdeconnect
 sshfs
+# Madz Remote Desktop (GNOME 51 parity): RDP server (krdp) + client (krdc), smart card/Kerberos
+krdp
+krdc
 
 # ---- Everyday apps (Windows-style "out of the box" set) ----
 # Office & documents
@@ -209,6 +216,9 @@ kasts
 unzip
 distrobox
 podman
+podman-compose
+# Madz ScrapPY: read PDFs offline (wordlist generator)
+python3-pypdf
 # Thumbnails in the file manager
 ffmpegthumbs
 kdegraphics-thumbnailers

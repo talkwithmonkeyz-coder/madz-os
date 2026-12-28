@@ -1,0 +1,31 @@
+#!/bin/bash
+# madz-koi - Koi: handle several reverse-shell sessions at once (list, switch, upgrade to a
+# full PTY, run post-exploitation modules). Installs on first use. For authorised testing only.
+set -eu
+
+if [ ! -t 1 ] && [ -z "${MADZ_KOI_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz Koi" -e env MADZ_KOI_TERM=1 /usr/local/bin/madz-koi "$@"
+fi
+
+CY=$'\033[38;5;51m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+export PATH="$HOME/.local/bin:$PATH"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+if ! have koi; then
+  printf '%s\n' "${YEL}Installing Koi (one time, needs internet)...${OFF}"
+  if have pipx; then
+    pipx install koi-handler >/dev/null 2>&1 || pipx install koi-handler || true
+  fi
+  if ! have koi; then
+    python3 -m pip install --user --break-system-packages koi-handler >/dev/null 2>&1 \
+      || python3 -m pip install --user koi-handler >/dev/null 2>&1 || true
+  fi
+fi
+if ! have koi; then
+  printf '%s\n' "${YEL}Could not install automatically. Try: pipx install koi-handler${OFF}"
+  exec "${SHELL:-/bin/zsh}"
+fi
+
+printf '%s\n' "${CY}Madz Koi${OFF} - multi-session reverse shell handler.  (authorised testing only)"
+printf '%s\n\n' "Default listener: 0.0.0.0:4010.  Inside, type 'help'.  Ctrl+Z backgrounds a session."
+exec koi "$@"

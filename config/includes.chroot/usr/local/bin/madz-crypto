@@ -1,0 +1,68 @@
+#!/bin/bash
+# madz-crypto - CryptoLyzer: analyse a server's TLS/SSL (and SSH, DNSSEC) configuration and
+# report weak protocols, ciphers and certificate problems. It talks only to the host you point
+# it at. For your own / authorised targets only.
+#
+# CryptoLyzer's upstream depends on a fragile crypto backend, so if it will not run on this
+# system Madz CryptoLyzer falls back to the proven testssl.sh / sslscan (both shipped) for the
+# same analysis - you always get a result.
+set -eu
+
+if [ ! -t 1 ] && [ -z "${MADZ_CRYPTO_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz CryptoLyzer" -e env MADZ_CRYPTO_TERM=1 /usr/local/bin/madz-crypto "$@"
+fi
+
+CY=$'\033[38;5;51m'; AZ=$'\033[38;5;75m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+export PATH="$HOME/.local/bin:$PATH"
+have() { command -v "$1" >/dev/null 2>&1; }
+# cryptolyze is usable only if it both exists and actually imports (its backend often fails)
+crypto_ok() { have cryptolyze && cryptolyze --version >/dev/null 2>&1; }
+
+if ! crypto_ok; then
+  printf '%s\n' "${YEL}Setting up CryptoLyzer (one time, needs internet)...${OFF}"
+  if have pipx; then
+    pipx install cryptolyzer >/dev/null 2>&1 || true
+    # Known OpenSSL-3 fix for the oscrypto backend.
+    pipx inject --force cryptolyzer "oscrypto @ git+https://github.com/wbond/oscrypto.git" >/dev/null 2>&1 || true
+  fi
+fi
+
+run_fallback() {
+  target="$1"
+  if have testssl.sh || have testssl; then
+    bin=testssl.sh; have "$bin" || bin=testssl
+    printf '%s\n\n' "${AZ}> ${bin} ${target}  (CryptoLyzer backend unavailable, using testssl.sh)${OFF}"
+    "$bin" --color 3 "$target" || true
+  elif have sslscan; then
+    printf '%s\n\n' "${AZ}> sslscan ${target}  (CryptoLyzer backend unavailable, using sslscan)${OFF}"
+    sslscan "$target" || true
+  else
+    printf '%s\n' "${YEL}No TLS scanner available. Install with: sudo apt install testssl.sh${OFF}"
+    return 1
+  fi
+}
+
+printf '%s\n' "${CY}Madz CryptoLyzer${OFF} - TLS/SSL configuration analysis.  (authorised targets only)"
+proto="${1:-}"; target="${2:-}"
+if [ -z "${target:-}" ] && [ -n "${proto:-}" ]; then target="$proto"; proto=""; fi
+if [ -z "${target:-}" ]; then
+  read -r -p "Host to check (e.g. example.com or example.com:443), blank = shell: " target || true
+fi
+if [ -z "${target:-}" ]; then
+  if crypto_ok; then
+    printf '%s\n' "${CY}Run it yourself, e.g.:${OFF}  cryptolyze tls all example.com"
+  else
+    printf '%s\n' "${CY}Run it yourself, e.g.:${OFF}  testssl.sh example.com   |   sslscan example.com"
+  fi
+  exec "${SHELL:-/bin/zsh}"
+fi
+
+: "${proto:=tls}"
+if crypto_ok; then
+  printf '\n%s\n\n' "${AZ}> cryptolyze ${proto} all ${target}${OFF}"
+  cryptolyze "${proto}" all "${target}" || run_fallback "$target"
+else
+  run_fallback "$target"
+fi
+printf '\n%s\n' "${CY}Done. Explain it with Madz AI:  madz-pentest${OFF}"
+exec "${SHELL:-/bin/zsh}"

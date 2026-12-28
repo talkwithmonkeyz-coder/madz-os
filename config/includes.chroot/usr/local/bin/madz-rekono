@@ -1,0 +1,54 @@
+#!/bin/bash
+# madz-rekono - Rekono: automated attack-surface discovery. Chains recon tools so each tool's
+# findings feed the next, and collects everything in one web interface. Runs as a local
+# container stack (Podman), fetched on first use. For your own / authorised targets only.
+set -eu
+
+if [ ! -t 1 ] && [ -z "${MADZ_REKONO_TERM:-}" ]; then
+  exec konsole --separate -p tabtitle="Madz Rekono" -e env MADZ_REKONO_TERM=1 /usr/local/bin/madz-rekono "$@"
+fi
+
+CY=$'\033[38;5;51m'; AZ=$'\033[38;5;75m'; YEL=$'\033[38;5;221m'; OFF=$'\033[0m'
+DIR="$HOME/.local/share/madz/rekono"
+URL="https://127.0.0.1"
+
+ENGINE=podman; command -v podman >/dev/null 2>&1 || ENGINE=docker
+compose() {
+  if command -v podman-compose >/dev/null 2>&1; then podman-compose "$@";
+  elif $ENGINE compose version >/dev/null 2>&1; then $ENGINE compose "$@";
+  else return 127; fi
+}
+
+cmd="${1:-start}"
+case "$cmd" in
+  stop)
+    [ -d "$DIR" ] && ( cd "$DIR" && compose down ) || true
+    printf '%s\n' "${CY}Rekono stopped.${OFF}"; exit 0 ;;
+  status)
+    [ -d "$DIR" ] && ( cd "$DIR" && compose ps ) || printf '%s\n' "Not set up yet."; exit 0 ;;
+esac
+
+if ! command -v podman-compose >/dev/null 2>&1 && ! $ENGINE compose version >/dev/null 2>&1; then
+  printf '%s\n' "${YEL}Needs podman-compose. Install with: sudo apt install podman-compose${OFF}"
+  exec "${SHELL:-/bin/zsh}"
+fi
+
+if [ ! -f "$DIR/docker-compose.yml" ]; then
+  printf '%s\n' "${YEL}Fetching Rekono (one time, needs internet)...${OFF}"
+  mkdir -p "$(dirname "$DIR")"
+  rm -rf "$DIR"
+  if ! git clone -q --depth 1 https://github.com/pablosnt/rekono "$DIR"; then
+    printf '%s\n' "${YEL}Download failed. Check the internet connection.${OFF}"
+    exec "${SHELL:-/bin/zsh}"
+  fi
+fi
+
+printf '%s\n' "${CY}Madz Rekono${OFF} - automated attack-surface discovery.  (authorised targets only)"
+printf '%s\n\n' "${AZ}Starting the container stack (first run downloads images, give it a few minutes)...${OFF}"
+cd "$DIR"
+compose up -d --scale executions-worker=3 || { printf '%s\n' "${YEL}Could not start the stack.${OFF}"; exec "${SHELL:-/bin/zsh}"; }
+printf '\n%s\n' "${CY}Rekono is starting at ${URL}${OFF}"
+printf '%s\n' "First login: ${CY}rekono / rekono${OFF} - change the password immediately."
+printf '%s\n' "Stop it later with:  ${CY}madz-rekono stop${OFF}"
+( sleep 8; xdg-open "$URL" >/dev/null 2>&1 || true ) &
+exec "${SHELL:-/bin/zsh}"

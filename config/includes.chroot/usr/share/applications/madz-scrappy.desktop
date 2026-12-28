@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz ScrapPY
+GenericName=PDF wordlist generator
+Comment=Build a targeted wordlist from a PDF for brute-force tools (authorised testing)
+Exec=/usr/local/bin/madz-scrappy
+Icon=madz-scrappy
+Terminal=false
+Categories=X-Madz-Security;Utility;Security;
+Keywords=wordlist;pdf;scrappy;hydra;dirb;password;brute;

@@ -1,0 +1,21 @@
+#!/bin/bash
+# madz-photo-info - show a photo's details (camera, lens, settings, date, author, copyright,
+# software, location) in a Madz-styled window. Uses exiftool. Right-click a photo -> Photo details.
+set -eu
+f="${1:-}"
+[ -n "$f" ] || { echo "usage: madz-photo-info IMAGE"; exit 1; }
+if ! command -v exiftool >/dev/null 2>&1; then
+  kdialog --error "exiftool is not installed." 2>/dev/null || echo "exiftool missing"; exit 1
+fi
+info=$(exiftool -s -G \
+  -Make -Model -LensModel -FocalLength -FNumber -ExposureTime -ISO \
+  -DateTimeOriginal -ImageSize -Megapixels \
+  -Artist -Creator -Copyright -Rights -OwnerName \
+  -Software -GPSLatitude -GPSLongitude -GPSPosition \
+  "$f" 2>/dev/null)
+[ -n "$info" ] || info="No metadata found in this image."
+title="Photo details - $(basename "$f")"
+if command -v kdialog >/dev/null 2>&1; then
+  exec kdialog --title "$title" --geometry 460x420 --textbox <(printf '%s\n' "$info")
+fi
+printf '%s\n' "$info"

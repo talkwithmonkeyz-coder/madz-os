@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=image/jpeg;image/png;image/tiff;image/x-canon-cr2;image/x-nikon-nef;image/heif;image/webp;
+Actions=madzPhotoInfo;
+X-KDE-Priority=TopLevel
+
+[Desktop Action madzPhotoInfo]
+Name=Photo details
+Icon=document-properties
+Exec=/usr/local/bin/madz-photo-info %f
