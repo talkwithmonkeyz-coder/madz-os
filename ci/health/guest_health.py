@@ -377,6 +377,8 @@ def cpu_by_proc(seconds: float) -> list:
 
 def system_phase() -> dict:
     return {
+        "kernel": sh("uname -r").strip(),
+        "kernels_installed": sh("ls /boot/vmlinuz-* 2>/dev/null | sed 's@.*/vmlinuz-@@'").strip().splitlines(),
         "failed_system": sh("systemctl --failed --no-legend --plain 2>&1").strip().splitlines(),
         "failed_user": sh("systemctl --user --failed --no-legend --plain 2>&1").strip().splitlines(),
         "errors": sh("journalctl -b -p err --no-pager -o short-monotonic 2>/dev/null | tail -120").strip().splitlines(),

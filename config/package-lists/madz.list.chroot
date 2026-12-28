@@ -180,6 +180,10 @@ sshfs
 # Madz Remote Desktop (GNOME 51 parity): RDP server (krdp) + client (krdc), smart card/Kerberos
 krdp
 krdc
+# Smart card support (GNOME 51 parity): PC/SC daemon + middleware for login/auth tokens
+pcscd
+opensc
+opensc-pkcs11
 
 # ---- Everyday apps (Windows-style "out of the box" set) ----
 # Office & documents
