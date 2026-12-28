@@ -28,6 +28,8 @@ ap.add_argument("--cpus", default="2")
 ap.add_argument("--sweep", default="")
 ap.add_argument("--guest", default="", help="guest script to serve (default: guest_bench.py next to this file)")
 ap.add_argument("--minutes", type=int, default=0, help="how long to wait for the guest result")
+ap.add_argument("--boot-entry", type=int, default=0, help="down-presses at the boot menu before Enter (0 = default/newest kernel)")
+ap.add_argument("--guest-env", default="", help="prepended to the guest command, e.g. MADZ_HEALTH_QUICK=1")
 args = ap.parse_args()
 OUT = args.out
 os.makedirs(OUT, exist_ok=True)
@@ -127,7 +129,8 @@ def type_text(text: str) -> None:
 
 def start_guest() -> None:
     key("alt-spc", 3)
-    type_text('sh -c "curl -s 10.0.2.2:8080/g | python3 - >/tmp/madz-bench.log 2>&1"')
+    env = (args.guest_env + " ") if args.guest_env else ""
+    type_text(env + 'sh -c "curl -s 10.0.2.2:8080/g | python3 - >/tmp/madz-bench.log 2>&1"')
     time.sleep(3)
     key("ret", 2)
 
@@ -135,6 +138,8 @@ def start_guest() -> None:
 t_boot = time.monotonic()
 try:
     time.sleep(12 * SLOW)
+    for _ in range(args.boot_entry):  # pick a non-default boot entry (e.g. the 6.12 fallback kernel)
+        key("down", 1)
     key("ret")                       # boot menu -> live
     time.sleep(150 * SLOW)           # kernel -> SDDM autologin -> Plasma settles
     key("esc", 2)                    # close a first-login popup if any

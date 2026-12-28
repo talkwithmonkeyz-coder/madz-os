@@ -60,7 +60,8 @@ jobs:
       - name: Health check (4 GB RAM, 2 CPUs)
         run: |
           python3 ci/perf/bench.py madz-os-amd64.iso "out/${{ matrix.target.label }}" --mem 4096 --cpus 2 \
-            --guest ci/health/guest_health.py --minutes 120
+            --guest ci/health/guest_health.py --minutes ${{ matrix.target.minutes || 120 }} \
+            --boot-entry ${{ matrix.target.boot_entry || 0 }} ${{ matrix.target.guest_env && format('--guest-env {0}', matrix.target.guest_env) || '' }}
       - name: Summary
         if: always()
         run: |
