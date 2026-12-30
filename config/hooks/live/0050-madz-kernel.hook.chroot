@@ -1,0 +1,17 @@
+#!/bin/sh
+# Madz OS kernel: ship the newer Linux 7.x from trixie-backports (Kali 2026.4 parity) as the
+# default boot kernel, while KEEPING the Debian 6.12 LTS kernel installed as a fallback boot
+# entry. NVIDIA's proprietary driver does not build on 7.x yet, so those users can boot 6.12;
+# everyone else gets newer hardware, Wi-Fi and security support. Open nouveau works on 7.x.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q || true
+# Install the backports kernel + headers alongside the base kernel (installed by --linux-flavours).
+if apt-get install -y -q -t trixie-backports linux-image-amd64 linux-headers-amd64; then
+  echo "Madz kernel: added $(dpkg-query -W -f='${Version}' linux-image-amd64 2>/dev/null) from backports"
+else
+  echo "W: backports kernel not installed, staying on the Debian 6.12 kernel" >&2
+fi
+# GRUB (on installed systems) defaults to the highest-versioned kernel, i.e. 7.x, with 6.12
+# available under "Advanced options". Nothing else to do here.
+exit 0

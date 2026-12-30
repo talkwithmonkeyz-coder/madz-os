@@ -12,6 +12,7 @@ reaches the host as 10.0.2.2). Writes OUTDIR/result.json + screenshots.
 import argparse
 import http.server
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -28,6 +29,9 @@ ap.add_argument("--cpus", default="2")
 ap.add_argument("--sweep", default="")
 ap.add_argument("--guest", default="", help="guest script to serve (default: guest_bench.py next to this file)")
 ap.add_argument("--minutes", type=int, default=0, help="how long to wait for the guest result")
+ap.add_argument("--boot-entry", type=int, default=0, help="down-presses at the boot menu before Enter (0 = default/newest kernel)")
+ap.add_argument("--guest-env", default="", help="prepended to the guest command, e.g. MADZ_HEALTH_QUICK=1")
+ap.add_argument("--uefi", action="store_true", help="boot via OVMF/UEFI so the GRUB menu (with per-kernel entries) is used")
 args = ap.parse_args()
 OUT = args.out
 os.makedirs(OUT, exist_ok=True)
@@ -76,6 +80,21 @@ kvm = os.access("/dev/kvm", os.W_OK)
 cmd = ["qemu-system-x86_64", "-m", args.mem, "-smp", args.cpus, "-cdrom", args.iso, "-boot", "d",
        "-vga", "virtio", "-display", "none", "-nic", "user,model=virtio-net-pci",
        "-monitor", f"unix:{MON},server,nowait"]
+if args.uefi:
+    # Boot through OVMF so GRUB (which has per-kernel entries) runs instead of isolinux.
+    code = next((p for p in ["/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_CODE.fd",
+                             "/usr/share/ovmf/OVMF.fd"] if os.path.exists(p)), None)
+    varsrc = next((p for p in ["/usr/share/OVMF/OVMF_VARS_4M.fd", "/usr/share/OVMF/OVMF_VARS.fd"]
+                   if os.path.exists(p)), None)
+    if not code:
+        sys.exit("OVMF firmware not found; install the ovmf package")
+    if varsrc:
+        vfd = "/tmp/ovmf_vars.fd"
+        shutil.copy(varsrc, vfd)
+        cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={code}",
+                "-drive", f"if=pflash,format=raw,file={vfd}"]
+    else:
+        cmd += ["-bios", code]
 if kvm:
     cmd += ["-enable-kvm", "-cpu", "host"]
 print("KVM:", kvm, " ".join(cmd), flush=True)
@@ -127,15 +146,27 @@ def type_text(text: str) -> None:
 
 def start_guest() -> None:
     key("alt-spc", 3)
-    type_text('sh -c "curl -s 10.0.2.2:8080/g | python3 - >/tmp/madz-bench.log 2>&1"')
+    env = (args.guest_env + " ") if args.guest_env else ""
+    type_text(env + 'sh -c "curl -s 10.0.2.2:8080/g | python3 - >/tmp/madz-bench.log 2>&1"')
     time.sleep(3)
     key("ret", 2)
 
 
 t_boot = time.monotonic()
 try:
-    time.sleep(12 * SLOW)
-    key("ret")                       # boot menu -> live
+    if args.uefi:
+        # OVMF POSTs, then GRUB shows a short-timeout menu. Tap "up" a few times
+        # (stays on entry 0, no wrap) to catch and cancel the countdown, then navigate.
+        for _ in range(6):
+            key("up", 2)
+        for _ in range(args.boot_entry):
+            key("down", 1)
+        key("ret")
+    else:
+        time.sleep(12 * SLOW)
+        for _ in range(args.boot_entry):  # pick a non-default boot entry (e.g. the 6.12 fallback kernel)
+            key("down", 1)
+        key("ret")                   # boot menu -> live
     time.sleep(150 * SLOW)           # kernel -> SDDM autologin -> Plasma settles
     key("esc", 2)                    # close a first-login popup if any
     shot("01-desktop")

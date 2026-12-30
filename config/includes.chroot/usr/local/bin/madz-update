@@ -81,8 +81,17 @@ for m in "${installed[@]}" "${wanted[@]}"; do
 done
 
 if grep -qi 'vga.*nvidia\|3d.*nvidia' <<<"$(lspci 2>/dev/null)" && ! dpkg -s nvidia-driver >/dev/null 2>&1; then
-  step "NVIDIA GPU detected: installing driver for GPU-accelerated AI"
-  apt-get -y -q install nvidia-driver firmware-misc-nonfree && touch "$STATE/nvidia-reboot" || fail "nvidia driver"
+  kmaj=$(uname -r | cut -d. -f1)
+  if [ "${kmaj:-0}" -ge 7 ]; then
+    # NVIDIA's proprietary driver (550) does not build on Linux 7.x yet. Baking it would
+    # break the DKMS build and the display. Stay on the open nouveau driver, which works on
+    # 7.x, until Debian ships an NVIDIA release that supports this kernel (madz-update will
+    # pick it up then). Users who need the proprietary driver can boot the 6.12 kernel.
+    step "NVIDIA GPU on Linux $(uname -r): keeping the open nouveau driver (proprietary driver not built for 7.x yet)"
+  else
+    step "NVIDIA GPU detected: installing driver for GPU-accelerated AI"
+    apt-get -y -q install nvidia-driver firmware-misc-nonfree && touch "$STATE/nvidia-reboot" || fail "nvidia driver"
+  fi
 fi
 
 newj=$(printf '%s\n' "${NEW_MODELS[@]:-}" | jq -R . | jq -sc 'map(select(length>0))')

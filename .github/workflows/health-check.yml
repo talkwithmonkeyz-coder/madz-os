@@ -56,11 +56,12 @@ jobs:
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
           sudo apt-get update -q
-          sudo apt-get install -y qemu-system-x86 python3-pil
+          sudo apt-get install -y qemu-system-x86 python3-pil ovmf
       - name: Health check (4 GB RAM, 2 CPUs)
         run: |
           python3 ci/perf/bench.py madz-os-amd64.iso "out/${{ matrix.target.label }}" --mem 4096 --cpus 2 \
-            --guest ci/health/guest_health.py --minutes 120
+            --guest ci/health/guest_health.py --minutes ${{ matrix.target.minutes || 120 }} \
+            --boot-entry ${{ matrix.target.boot_entry || 0 }} ${{ matrix.target.guest_env && format('--guest-env {0}', matrix.target.guest_env) || '' }} ${{ matrix.target.uefi && '--uefi' || '' }}
       - name: Summary
         if: always()
         run: |

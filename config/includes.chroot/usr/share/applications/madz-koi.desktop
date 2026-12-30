@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Koi
+GenericName=Reverse shell handler
+Comment=Handle multiple reverse-shell sessions, upgrade to PTY, run modules (authorised testing)
+Exec=/usr/local/bin/madz-koi
+Icon=madz-koi
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=reverse;shell;listener;session;koi;pty;handler;

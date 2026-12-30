@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz CryptoLyzer
+GenericName=TLS/SSL analyzer
+Comment=Analyse a server's TLS/SSL, SSH and DNSSEC configuration (authorised testing)
+Exec=/usr/local/bin/madz-crypto
+Icon=madz-crypto
+Terminal=false
+Categories=X-Madz-Security;Network;Security;
+Keywords=tls;ssl;crypto;cipher;certificate;cryptolyzer;scan;

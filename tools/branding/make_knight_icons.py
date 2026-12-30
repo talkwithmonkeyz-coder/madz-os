@@ -71,6 +71,13 @@ G = {
     "disk": ["M3 6h18v12H3z", "M3 13h18", "F:M16 15h2v1.5h-2z"],
     "network": ["M12 3v5M5 21v-4h14v4", "M12 8a2 2 0 1 0 .01 0", "M12 10v7"],
     "shark": ["M2.5 15c3 2 6 2 9 0s6-2 9 0", "M2.5 19c3 2 6 2 9 0s6-2 9 0", "M7 12c2-5 6-8 10-9-1.5 3-1.5 6 0 9"],
+    # Kali 2026.4 parity tools (original glyphs)
+    "crypto": ["M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z", "F:M12 8.8a2 2 0 0 0-1.1 3.7V15.2h2.2v-2.7A2 2 0 0 0 12 8.8z"],
+    "koi": ["M3.5 8.5c4.5-1 6 1.5 8.5 1.5s4-2.5 8.5-1.5", "M3.5 15.5c4.5-1 6 1.5 8.5 1.5s4-2.5 8.5-1.5", "F:M6.5 6h1.6v1.6H6.5z", "F:M15.9 16.4h1.6v1.6h-1.6z"],
+    "rekono": ["M6.8 7.8l5.2 3.7 5.2-3.7M12 11.5v6", "F:M4 5h3.3v3.3H4z", "F:M16.7 5h3.3v3.3h-3.3z", "F:M10.3 16h3.3v3.3h-3.3z"],
+    "scrappy": ["M6 2.5h8l4 4v6", "M14 2.5v4h4", "M9 10h4", "M13 14.8a3.4 3.4 0 1 0 .01 0", "M15.5 17.4l3.3 3.4"],
+    "zed": ["M7 7l-4 5 4 5M17 7l4 5-4 5", "F:M13.2 5.5l-3.4 7.3h2.5l-1.1 5 5-8.3h-2.8l1.4-4z"],
+    "rdp": ["M3 5.5h11v8H3z", "M6.5 16.5h4M8.5 13.5v3", "M12.5 9.5h8.5v10h-8.5z", "M14.5 12.5h4.5M14.5 15h4.5"],
 }
 
 # icon name -> glyph (madz apps use the same names as /usr/share/madz/icons)
@@ -84,6 +91,8 @@ APPS = {
     "madz-terminal": "terminal", "madz-theme": "theme", "madz-timemachine": "timemachine",
     "madz-update": "update", "madz-vision": "vision", "madz-voice": "voice", "madz-vpn": "vpn",
     "madz-widgets": "widgets", "madz-jarvis": "jarvis", "madz-read": "read", "madz-control": "control",
+    "madz-crypto": "crypto", "madz-koi": "koi", "madz-rekono": "rekono", "madz-scrappy": "scrappy",
+    "madz-zed": "zed", "madz-rdp": "rdp",
     # everyday apps on the dock / menu
     "org.kde.dolphin": "folder", "system-file-manager": "folder",
     "firefox": "browser", "firefox-esr": "browser", "web-browser": "browser", "internet-web-browser": "browser",

@@ -377,6 +377,15 @@ def cpu_by_proc(seconds: float) -> list:
 
 def system_phase() -> dict:
     return {
+        "kernel": sh("uname -r").strip(),
+        "kernels_installed": sh("ls /boot/vmlinuz-* 2>/dev/null | sed 's@.*/vmlinuz-@@'").strip().splitlines(),
+        "initrds_installed": sh("ls /boot/initrd.img-* 2>/dev/null | sed 's@.*/initrd.img-@@'").strip().splitlines(),
+        "live_kernels": sh("ls /run/live/medium/live/vmlinuz* /lib/live/mount/medium/live/vmlinuz* 2>/dev/null").strip().splitlines(),
+        "live_initrds": sh("ls /run/live/medium/live/initrd* /lib/live/mount/medium/live/initrd* 2>/dev/null").strip().splitlines(),
+        "boot_menu_grub": sh("grep -hE 'menuentry|linux .*vmlinuz' /run/live/medium/boot/grub/*.cfg "
+                             "/lib/live/mount/medium/boot/grub/*.cfg 2>/dev/null | sed 's/^[[:space:]]*//'").strip().splitlines(),
+        "boot_menu_isolinux": sh("grep -hiE 'label|menu label|linux|append.*vmlinuz' /run/live/medium/isolinux/*.cfg "
+                                 "/run/live/medium/syslinux/*.cfg 2>/dev/null | sed 's/^[[:space:]]*//' | head -60").strip().splitlines(),
         "failed_system": sh("systemctl --failed --no-legend --plain 2>&1").strip().splitlines(),
         "failed_user": sh("systemctl --user --failed --no-legend --plain 2>&1").strip().splitlines(),
         "errors": sh("journalctl -b -p err --no-pager -o short-monotonic 2>/dev/null | tail -120").strip().splitlines(),
@@ -405,6 +414,15 @@ def main():
     R["system_before"] = system_phase()
     log("system info collected")
     post("/partial", json.dumps(R, indent=1).encode())
+    # Quick mode: just confirm this boot reached a desktop and report the kernel.
+    # Used for the 6.12 fallback-entry boot, where the full app tour is redundant.
+    if os.environ.get("MADZ_HEALTH_QUICK") == "1":
+        R["desktop_reached"] = bool(windows())
+        R["summary"] = {"quick": True, "kernel": R["system_before"].get("kernel"),
+                        "desktop_reached": R["desktop_reached"]}
+        log("quick boot check: kernel=%s desktop=%s" % (R["system_before"].get("kernel"), R["desktop_reached"]))
+        post("/result", json.dumps(R, indent=1).encode())
+        return
     entries = desktop_entries()
     log(f"{len(entries)} menu apps to try")
     # self-test the window detector with Konsole

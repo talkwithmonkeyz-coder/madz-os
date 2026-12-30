@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Madz Remote Desktop
+GenericName=Remote desktop (RDP)
+Comment=Connect to another computer, or let others connect to yours, over RDP
+Exec=/usr/local/bin/madz-rdp
+Icon=madz-rdp
+Terminal=false
+Categories=Network;RemoteAccess;System;
+Keywords=remote;desktop;rdp;krdp;krdc;screen;share;connect;

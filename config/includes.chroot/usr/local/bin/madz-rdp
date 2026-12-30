@@ -1,0 +1,15 @@
+#!/bin/bash
+# madz-rdp - Madz Remote Desktop: let another computer connect to this one over RDP (KRDP),
+# or connect out to another machine (KRDC). Standard RDP, works with smart cards and Kerberos.
+set -eu
+case "${1:-}" in
+  --connect|connect)
+    exec krdc "${@:2}" ;;
+  --server|server|"")
+    # Open the KDE "Remote Desktop" settings so the user can turn the RDP server on/off.
+    if command -v systemsettings >/dev/null 2>&1; then
+      exec systemsettings kcm_krdpserver
+    fi
+    exec krdc ;;
+esac
+exec krdc "$@"
