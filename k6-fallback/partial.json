@@ -1,0 +1,227 @@
+{
+ "version": 1,
+ "system_before": {
+  "kernel": "6.12.122+deb13-amd64",
+  "kernels_installed": [
+   "6.12.122+deb13-amd64",
+   "7.3.8+deb13-amd64"
+  ],
+  "initrds_installed": [
+   "6.12.122+deb13-amd64",
+   "7.3.8+deb13-amd64"
+  ],
+  "live_kernels": [
+   "/run/live/medium/live/vmlinuz",
+   "/run/live/medium/live/vmlinuz-6.12.122+deb13-amd64",
+   "/run/live/medium/live/vmlinuz-7.3.8+deb13-amd64"
+  ],
+  "live_initrds": [
+   "/run/live/medium/live/initrd.img",
+   "/run/live/medium/live/initrd.img-6.12.122+deb13-amd64",
+   "/run/live/medium/live/initrd.img-7.3.8+deb13-amd64"
+  ],
+  "boot_menu_grub": [
+   "menuentry \"Live system (amd64)\" --hotkey=l {",
+   "menuentry \"Live system (amd64 fail-safe mode)\" {",
+   "menuentry \"Live system, kernel 6.12.122+deb13-amd64\" {",
+   "menuentry \"Live system, kernel 6.12.122+deb13-amd64 (fail-safe mode)\" {",
+   "menuentry \"Live system, kernel 7.3.8+deb13-amd64\" {",
+   "menuentry \"Live system, kernel 7.3.8+deb13-amd64 (fail-safe mode)\" {",
+   "# menuentry \"Alternate live boot\" {",
+   "# linux /live/vmlinuz-6.12.122+deb13-amd64 boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8 persistence persistence-label=persistence findiso=${iso_path} custom options here",
+   "# menuentry \"Alternate graphical installer\" {",
+   "# menuentry \"Alternate textual installer\" {",
+   "menuentry \"UEFI Firmware Settings\" --hotkey=f {",
+   "menuentry \"Verify integrity of the boot medium\" --hotkey=v {"
+  ],
+  "boot_menu_isolinux": [
+   "label live-amd64",
+   "menu label ^Live system (amd64)",
+   "linux /live/vmlinuz",
+   "append boot=live components quiet splash username=madz user-fullname=Madz hostname=madz-os locales=en_US.UTF-8 persistence persistence-label=persistence",
+   "label live-amd64-failsafe",
+   "menu label Live system (amd64 fail-safe mode)",
+   "linux /live/vmlinuz",
+   "append boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal persistence persistence-label=persistence",
+   "menu label ^Utilities",
+   "label mainmenu",
+   "menu label ^Back..",
+   "label hdt",
+   "menu label ^Hardware Detection Tool (HDT)"
+  ],
+  "failed_system": [],
+  "failed_user": [
+   "app-org.kde.krdpserver.service loaded failed failed KRDP Server"
+  ],
+  "errors": [],
+  "user_errors": [],
+  "coredumps": [],
+  "screens": [
+   "Output: 1 Virtual-1",
+   "\tenabled",
+   "\tconnected",
+   "\tpriority 1",
+   "\tUnknown",
+   "\tModes:  1:1280x800@75*!  2:5120x2160@50  3:4096x2160@50  4:3840x2160@60  5:3840x2160@60  6:3840x2160@50  7:1920x1440@60  8:2560x1080@50  9:1856x1392@60  10:1792x1344@60  11:2048x1152@60  12:1920x1200@60  13:1920x1080@60  14:1920x1080@50  15:1600x1200@60  16:1680x1050@60  17:1400x1050@60  18:1280x1024@60  19:1440x900@60  20:1280x960@60  21:1360x768@60  22:1280x768@60  23:1024x768@60  24:800x600@60  25:640x480@60  26:640x480@60 ",
+   "\tGeometry: 0,0 1280x800",
+   "\tScale: 1",
+   "\tRotation: 1",
+   "\tOverscan: 0",
+   "\tVrr: incapable",
+   "\tRgbRange: unknown",
+   "\tHDR: incapable",
+   "\tWide Color Gamut: incapable",
+   "\tICC profile: none",
+   "\tColor profile source: sRGB",
+   "\tColor power preference: prefer efficiency and performance",
+   "\tBrightness control: supported, set to 100% and dimming to 100%"
+  ],
+  "kdeglobals_dpi": "Scale=1",
+  "mem": [
+   "total        used        free      shared  buff/cache   available",
+   "Mem:            3915        2044         926         107        1377        1871",
+   "Swap:           3915           0        3915"
+  ],
+  "idle_cpu_top": [
+   {
+    "name": "pipewire-pulse",
+    "cpu_pct": 0.2
+   },
+   {
+    "name": "pipewire",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "madz-wake",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "kwin_wayland",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "org_kde_powerde",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "madz-widgets",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "parec",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "earlyoom",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "irqbalance",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "fail2ban-server",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "Xwayland",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "systemd",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "kthreadd",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "pool_workqueue_release",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "kworker/R-kvfree_rcu_reclaim",
+    "cpu_pct": 0.0
+   }
+  ],
+  "user_units": [
+   "app-@7bfd0b241d644aa2ab11ed172a2b5727.service      loaded active running MADZ_HEALTH_QUICK=1",
+   "app-madz\\x2dcontrol@autostart.service              loaded active running Madz Control Center",
+   "app-madz\\x2dwake@autostart.service                 loaded active running Madz AI wake word",
+   "app-madz\\x2dwidgets@autostart.service              loaded active running Madz Widgets",
+   "app-org.kde.kclockd\\x2dautostart@autostart.service loaded active running Clock",
+   "app-org.kde.kdeconnect.daemon@autostart.service    loaded active running KDE Connect",
+   "app-org.kde.xwaylandvideobridge@autostart.service  loaded active running Xwayland Video Bridge",
+   "at-spi-dbus-bus.service                            loaded active running Accessibility services bus",
+   "dbus.service                                       loaded active running D-Bus User Message Bus",
+   "dconf.service                                      loaded active running User preferences database",
+   "drkonqi-coredump-pickup.service                    loaded active running Consume pending crashes using DrKonqi",
+   "filter-chain.service                               loaded active running PipeWire filter chain daemon",
+   "madz-clip.service                                  loaded active running Madz Clipboard - record clipboard history for the AI clipboard panel",
+   "madz-remote.service                                loaded active running Madz Remote - phone control dashboard",
+   "mpris-proxy.service                                loaded active running Bluetooth mpris proxy",
+   "obex.service                                       loaded active running Bluetooth OBEX service",
+   "pipewire-pulse.service                             loaded active running PipeWire PulseAudio",
+   "pipewire.service                                   loaded active running PipeWire Multimedia Service",
+   "plasma-gmenudbusmenuproxy.service                  loaded active running Proxies GTK DBus menus to a Plasma readable format",
+   "plasma-kaccess.service                             loaded active running KAccess",
+   "plasma-kactivitymanagerd.service                   loaded active running KActivityManager Activity manager Service",
+   "plasma-kded6.service                               loaded active running KDE Daemon 6",
+   "plasma-krunner.service                             loaded active running KRunner",
+   "plasma-kscreen.service                             loaded active running KScreen",
+   "plasma-ksmserver.service                           loaded active running KDE Session Management Server",
+   "plasma-kwin_wayland.service                        loaded active running KDE Window Manager",
+   "plasma-plasmashell.service                         loaded active running KDE Plasma Workspace",
+   "plasma-polkit-agent.service                        loaded active running KDE PolicyKit Authentication Agent",
+   "plasma-powerdevil.service                          loaded active running Powerdevil",
+   "plasma-xdg-desktop-portal-kde.service              loaded active running Xdg Desktop Portal For KDE",
+   "plasma-xembedsniproxy.service                      loaded active running Handle legacy xembed system tray icons",
+   "ssh-agent.service                                  loaded active running OpenSSH Agent",
+   "wireplumber.service                                loaded active running Multimedia Service Session Manager",
+   "xdg-desktop-portal-gtk.service                     loaded active running Portal service (GTK/GNOME implementation)",
+   "xdg-desktop-portal.service                         loaded active running Portal service",
+   "xdg-document-portal.service                        loaded active running flatpak document portal service",
+   "xdg-permission-store.service                       loaded active running sandboxed app permission store"
+  ],
+  "failed_logs": [
+   "== app-org.kde.krdpserver.service",
+   "No journal files were opened due to insufficient permissions."
+  ],
+  "autostart": [
+   "/etc/xdg/autostart:",
+   "at-spi-dbus-bus.desktop",
+   "baloo_file.desktop",
+   "gmenudbusmenuproxy.desktop",
+   "im-launch.desktop",
+   "kaccess.desktop",
+   "kglobalacceld.desktop",
+   "konqy_preload.desktop",
+   "kup-daemon.desktop",
+   "madz-control.desktop",
+   "madz-perf-session.desktop",
+   "madz-wake.desktop",
+   "madz-widgets.desktop",
+   "orca-autostart.desktop",
+   "org.gnome.SettingsDaemon.DiskUtilityNotify.desktop",
+   "org.kde.discover.notifier.desktop",
+   "org.kde.kclockd-autostart.desktop",
+   "org.kde.kdeconnect.daemon.desktop",
+   "org.kde.plasma-fallback-session-restore.desktop",
+   "org.kde.plasmashell.desktop",
+   "org.kde.xwaylandvideobridge.desktop",
+   "pam_kwallet_init.desktop",
+   "pkcs11-register.desktop",
+   "polkit-kde-authentication-agent-1.desktop",
+   "powerdevil.desktop",
+   "spice-vdagent.desktop",
+   "vmware-user.desktop",
+   "xdg-user-dirs.desktop",
+   "xembedsniproxy.desktop",
+   "",
+   "/home/madz/.config/autostart:",
+   "madz-brief.desktop",
+   "madz-welcome.desktop",
+   "org.kde.discover.notifier.desktop"
+  ]
+ }
+}
