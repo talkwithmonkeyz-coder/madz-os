@@ -1,0 +1,14 @@
+[Unit]
+Description=Madz Pet (Madzu) desktop creature
+After=plasma-plasmashell.service graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'sleep 8'
+ExecStart=/usr/local/bin/madz-pet
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

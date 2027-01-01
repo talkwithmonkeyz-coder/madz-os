@@ -1,0 +1,4 @@
+madzu.glb — "Madz Kavasam" animated robot, supplied by the Madz OS author (Dev).
+Ships its own 17 animation clips (Standing, Walking, Running, Jumping, Landing, Waving,
+Pointing, Dancing, Happy, Excited, Surprised, Wink, Thinking, Sleepy, Flying, ...).
+madzu.json maps them to pet / AI actions; madzu_glb.js plays them (clip driver).

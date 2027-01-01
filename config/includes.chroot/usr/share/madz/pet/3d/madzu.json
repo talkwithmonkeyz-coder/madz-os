@@ -1,0 +1,45 @@
+{
+  "forward": "+z",
+  "height": 2.5,
+  "viewYaw": 0.9,
+  "viewYawRest": 12,
+  "fill": 0.35,
+  "jumpLift": 0.35,
+  "clips": {
+    "idle": "Standing",
+    "walk": "Walking",
+    "run": "Running",
+    "jump": "Jumping",
+    "land": "Landing",
+    "hi": "Waving",
+    "talk": "Happy",
+    "point": "Pointing",
+    "dance": "Dancing",
+    "happy": "Happy",
+    "excited": "Excited",
+    "surprised": "Surprised",
+    "wink": "Wink",
+    "think": "Thinking",
+    "sleep": "Sleepy",
+    "sit": "Thinking",
+    "fly": "Flying"
+  },
+  "once": [
+    "land"
+  ],
+  "lieDown": {
+    "x": 1.5708,
+    "z": 0.3,
+    "py": 0.45,
+    "pz": -1.7
+  },
+  "camera": {
+    "pos": [
+      2.6,
+      1.85,
+      4.0
+    ],
+    "lookY": 1.38
+  },
+  "perform": true
+}

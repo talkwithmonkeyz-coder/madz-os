@@ -479,9 +479,26 @@ def _nexus(text: str, speak: bool, dry_run: bool) -> str:
     return plan.reply
 
 
+def _pet(fn: str, *args) -> None:
+    """Madzu, the desktop robot, acts out the command (no-op when the pet is not running)."""
+    try:
+        import madz_pet_link as pet
+        getattr(pet, fn)(*args)
+    except Exception:  # noqa: BLE001 - the pet must never break voice control
+        pass
+
+
+PET_KIND_ACTS = {"open_app": "point", "close_app": "point", "open_folder": "point", "open_file": "point",
+                 "find_file": "think", "create_folder": "point", "trash_file": "point", "volume": "point",
+                 "brightness": "point", "lock": "wink", "screenshot": "wink", "vision": "think",
+                 "gaming": "excited", "time": "talk", "help": "hi", "ai": "think"}
+
+
 def handle(text: str, speak: bool = True, dry_run: bool = False) -> tuple[Intent, str]:
     """One voice turn: parse -> act -> answer. Returns (intent, spoken reply)."""
     intent = parse(text)
+    if not dry_run and intent.kind not in ("none",):
+        _pet("react", PET_KIND_ACTS.get(intent.kind, "think"), "", 6)
     if intent.kind != "none" and _nexus_wants(text, intent):
         reply = _nexus(text, speak, dry_run)
         if reply and not dry_run:
@@ -511,6 +528,9 @@ def handle(text: str, speak: bool = True, dry_run: bool = False) -> tuple[Intent
         else:
             reply = out
     if not dry_run:
+        bad = intent.kind == "none" or reply.startswith(("Sorry", "I could not", "No file", "Could not",
+                                                           "That command looks dangerous"))
+        _pet("outcome", not bad, reply)
         notify(f"“{text}”", reply)
         if speak:
             say(reply)

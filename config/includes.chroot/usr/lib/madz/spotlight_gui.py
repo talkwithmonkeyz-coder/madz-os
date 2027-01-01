@@ -91,6 +91,15 @@ def load_apps():
     return apps
 
 
+
+def _pet(act, say="", secs=3.0):
+    """Madzu, the desktop robot, acts out what Madz AI is doing (no-op without the pet)."""
+    try:
+        import madz_pet_link as pet
+        pet.react(act, say, secs)
+    except Exception:  # noqa: BLE001
+        pass
+
 class AiWorker(QtCore.QThread):
     done = QtCore.pyqtSignal(str)
 
@@ -112,9 +121,12 @@ class AiWorker(QtCore.QThread):
                        "If the user wants an ACTION on this computer, reply with exactly one line "
                        "'cmd: <bash>'. Otherwise just answer. Understand Tamil/Tanglish/English, reply same.")
             msgs = [{"role": "system", "content": sysmsg}, {"role": "user", "content": self.prompt}]
+            _pet("think", "", 20)
             out = ai.strip_thinking(ai.chat(msgs, purpose="fast")).strip()
+            _pet("point" if out.startswith("cmd:") else "talk", "" if out.startswith("cmd:") else out[:140], 5)
         except Exception as e:
             out = f"AI not ready: {e}"
+            _pet("surprised", "AI not ready", 3)
         self.done.emit(out)
 
 

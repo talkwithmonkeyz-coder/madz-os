@@ -51,6 +51,15 @@ QLabel#status {{ color:{P['text3']}; font-size: 12px; }}
 """
 
 
+
+def _pet(act, say="", secs=3.0):
+    """Madzu, the desktop robot, acts out what Madz AI is doing (no-op without the pet)."""
+    try:
+        import madz_pet_link as pet
+        pet.react(act, say, secs)
+    except Exception:  # noqa: BLE001
+        pass
+
 class Worker(QThread):
     chunk = pyqtSignal(str)
     done = pyqtSignal(str)
@@ -62,12 +71,16 @@ class Worker(QThread):
 
     def run(self) -> None:
         parts = []
+        _pet("think", "", 30)
         try:
             for c in ai.chat_stream(self.messages):
                 parts.append(c)
                 self.chunk.emit(c)
-            self.done.emit(ai.strip_thinking("".join(parts)))
+            out = ai.strip_thinking("".join(parts))
+            _pet("talk", out.strip()[:140], 6)
+            self.done.emit(out)
         except ai.AIError as e:
+            _pet("surprised", "AI not ready", 3)
             self.failed.emit(str(e))
 
 
