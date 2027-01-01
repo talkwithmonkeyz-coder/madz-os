@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import time
 
 # Animations Madzu has (madzu.json "clips"). Anything else is ignored by the pet.
 ACTS = ("hi", "think", "point", "happy", "excited", "surprised", "wink", "dance",
@@ -28,9 +29,13 @@ def socket_path() -> str:
     return os.path.join(run, "madz-pet.sock")
 
 
-def react(act: str | None = None, say: str = "", secs: float = 3.0) -> bool:
-    """Ask Madzu to play `act` (and say `say`). Returns True if the pet got it."""
-    msg = {"act": act if act in ACTS else None, "say": (say or "")[:160], "secs": float(secs)}
+def react(act: str | None = None, say: str = "", secs: float = 3.0, go: str | None = None) -> bool:
+    """Ask Madzu to play `act` (and say `say`). Returns True if the pet got it.
+
+    go = "dock" | "tray": Madzu first runs over to the dock (apps, files, web) or the
+    system tray corner (volume, Wi-Fi, theme...) and does the action there."""
+    msg = {"act": act if act in ACTS else None, "say": (say or "")[:160], "secs": float(secs),
+           "go": go if go in ("dock", "tray") else None}
     if not msg["act"] and not msg["say"]:
         return False
     try:
@@ -57,9 +62,24 @@ def act_for_step(tool: str) -> str:
     return STEP_ACTS.get(tool, "point")
 
 
+# where on screen Madzu goes to carry a step out
+STEP_GO = {
+    "app.open": "dock", "app.close": "dock", "folder.open": "dock", "file.open": "dock",
+    "folder.create": "dock", "file.trash": "dock", "web.open": "dock", "web.search": "dock",
+    "volume": "tray", "brightness": "tray", "bluetooth": "tray", "wifi": "tray", "theme": "tray",
+    "media": None, "power": "tray", "timer": "tray", "notify": "tray",
+}
+
+
 def step(tool: str, say: str = "") -> bool:
-    """A NEXUS step is running: act it out (point at the app, dance for music...)."""
-    return react(act_for_step(tool), say, 2.5)
+    """A NEXUS step is running: Madzu runs to the dock / tray and acts it out
+    (points at the app, dances for music...). Waits a moment so the pet arrives
+    just as the thing happens on screen."""
+    go = STEP_GO.get(tool)
+    ok = react(act_for_step(tool), say, 3.0, go)
+    if ok and go:
+        time.sleep(1.3)
+    return ok
 
 
 def outcome(ok: bool, reply: str = "") -> bool:

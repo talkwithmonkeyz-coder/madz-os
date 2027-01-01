@@ -2,7 +2,7 @@
   "forward": "+z",
   "height": 2.5,
   "viewYaw": 0.9,
-  "viewYawRest": 3.0,
+  "viewYawRest": 12,
   "fill": 0.35,
   "jumpLift": 0.35,
   "clips": {
@@ -25,23 +25,21 @@
     "fly": "Flying"
   },
   "once": [
-    "point",
-    "surprised",
-    "wink",
     "land"
   ],
   "lieDown": {
     "x": 1.5708,
     "z": 0.3,
     "py": 0.45,
-    "pz": -2.4
+    "pz": -1.7
   },
   "camera": {
     "pos": [
-      3.4,
-      2.2,
-      5.3
+      2.6,
+      1.85,
+      4.0
     ],
     "lookY": 1.38
-  }
+  },
+  "perform": true
 }

@@ -42,7 +42,7 @@ try:
 except Exception:
     HAVE_WEB = False
 
-W, H = 300, 300         # window box
+W, H = 340, 340         # window box
 FPS = 33
 GROUND_MARGIN = 6
 FEET = int(H * 0.84)    # feet y inside the window
@@ -84,6 +84,8 @@ class Behaviour:
         self.anim = QtCore.QTimer(self); self.anim.timeout.connect(self.tick); self.anim.start(FPS)
         self.brain = QtCore.QTimer(self); self.brain.timeout.connect(self.think); self.brain.start(2600)
         self.busy = False          # a request is being carried out
+        self.pending = None        # (act, text, secs, point_at_x): do it once Madzu arrives
+        self.dash = False          # running to a task spot: much faster than roaming
         self._bridge = _Bridge(); self._bridge.reply.connect(self._on_reply)
         self._start_link()
         self._place()
@@ -95,6 +97,8 @@ class Behaviour:
     # ---- decisions ----
     def think(self):
         if self.dragging or (self.state == PetBrain.SLEEP and self.t < self.rest_until):
+            return
+        if self.dash or self.pending or self.busy:     # on a job for the user: no roaming
             return
         if self.follow:
             return
@@ -144,12 +148,17 @@ class Behaviour:
                 self.vx = 0; self.state = PetBrain.IDLE
         elif self.state in (PetBrain.WALK, PetBrain.RUN) and self.target_x is not None:
             dist = self.target_x - self.x
-            if abs(dist) < 8:
-                self.vx = 0; self.target_x = None
+            speed = 11.0 if self.dash else (3.2 if self.state == PetBrain.RUN else 1.7)
+            if abs(dist) < max(8, speed):
+                self.vx = 0; self.target_x = None; self.dash = False
                 self.state = PetBrain.REST; self.rest_until = self.t + random.randint(60, 160)
+                if self.pending:
+                    name, text, secs, at = self.pending; self.pending = None
+                    self.face = 1 if at >= self.x else -1
+                    self.act(name, text, secs)
             else:
                 self.face = 1 if dist > 0 else -1
-                self.vx = (3.2 if self.state == PetBrain.RUN else 1.7) * self.face
+                self.vx = speed * self.face
         elif self.state != PetBrain.JUMP:
             self.vx *= 0.82
 
@@ -175,9 +184,30 @@ class Behaviour:
         self._render_say(text, secs)
 
     # ---- the face of Madz AI ----
-    def act(self, name, text="", secs=3.0):
-        """Play a reaction clip (think/point/happy/hi/...) and optionally say something."""
+    def spot(self, where):
+        """Screen x Madzu stands at to act on the dock / the tray, and the x it points at."""
+        g = self.scr
+        if where == "tray":            # Madz top bar: status icons at the right end
+            at = g.x() + g.width() - 40
+            return max(g.x() + 60, at - 170), at
+        at = g.x() + g.width() // 2     # dock: bottom centre
+        side = -1 if self.x < at else 1
+        return at + side * 190, at
+
+    def act(self, name, text="", secs=3.0, go=None):
+        """Play a reaction clip (think/point/happy/hi/...) and optionally say something.
+        With go="dock"/"tray", Madzu first runs there and does it on arrival."""
         secs = max(1.0, min(float(secs or 3), 30.0))
+        if go in ("dock", "tray") and not self.dragging:
+            x, at = self.spot(go)
+            if self.state == PetBrain.SLEEP:
+                self.state = PetBrain.IDLE
+            if abs(x - self.x) > 30:
+                self.pending = (name, text, secs, at)
+                self.target_x = float(x); self.state = PetBrain.RUN; self.dash = True
+                self.follow = False
+                return
+            self.face = 1 if at >= self.x else -1
         if name == "sleep":
             self.sleep(); name = None
         elif name == "jump":
@@ -225,7 +255,7 @@ class Behaviour:
         while c.canReadLine():
             try:
                 m = json.loads(bytes(c.readLine()).decode("utf-8", "replace"))
-                self.act(m.get("act"), str(m.get("say") or ""), m.get("secs") or 3)
+                self.act(m.get("act"), str(m.get("say") or ""), m.get("secs") or 3, m.get("go"))
                 if m.get("act") in ("happy", "surprised"):
                     self.busy = False
             except (ValueError, AttributeError):

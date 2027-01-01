@@ -193,6 +193,11 @@ if cfg.get("clips"):   # every mapped clip must exist in the model
     for st in ("idle", "walk", "sleep", "hi", "think", "point", "happy", "surprised"):
         assert st in cfg["clips"], "pet action without a clip: " + st
 assert "act(name, secs)" in s, "scene madzu.act() missing"
+if cfg.get("perform"):   # big, readable actions on top of the clips
+    pf = open(d + "/madzu_perform.js").read()
+    for a in ("hi", "point", "think", "happy", "excited", "surprised", "wink", "dance", "talk", "walk", "run"):
+        assert f"\n  {a}: {{" in pf, "performance pose missing: " + a
+    assert "makePerformer" in open(d + "/madzu_glb.js").read(), "performance layer not wired"
 assert os.path.exists(R + "/usr/share/madz/pet/madzu.png"), "sprite fallback png missing"
 gui = open(R + "/usr/lib/madz/pet_gui.py").read()
 url = gui.split('SCENE_URL = "file://', 1)[1].split('"', 1)[0]
@@ -200,6 +205,7 @@ assert os.path.exists(R + url), "SCENE_URL target missing: " + url
 # Madzu is the face of Madz AI: NEXUS, voice, Spotlight and the AI HUD make it act
 link = open(R + "/usr/lib/madz/madz_pet_link.py").read()
 assert "def react(" in link and "def outcome(" in link and "def step(" in link, "pet link api missing"
+assert "STEP_GO" in link and "def spot(" in gui, "Madzu does not go to the dock / tray to act"
 assert "_start_link" in gui and "nexus_core" in gui, "pet does not listen / carry out commands"
 for f in ("nexus_core.py", "voice_intents.py", "spotlight_gui.py", "jarvis_gui.py"):
     assert "madz_pet_link" in open(R + "/usr/lib/madz/" + f).read(), f + " does not drive Madzu"

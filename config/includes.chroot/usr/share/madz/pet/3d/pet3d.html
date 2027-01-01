@@ -8,8 +8,8 @@
   html,body{ margin:0; height:100%; background:transparent; overflow:hidden; }
   #c{ display:block; width:100vw; height:100vh; }
   #bubble{ position:fixed; left:50%; top:4px; transform:translateX(-50%);
-    font-family:-apple-system,Inter,system-ui,sans-serif; font-size:13px; color:#eafcff;
-    background:rgba(8,16,30,.92); border:1px solid #00f0ff; padding:5px 10px; border-radius:11px;
+    font-family:-apple-system,Inter,system-ui,sans-serif; font-size:15px; font-weight:600; color:#eafcff;
+    background:rgba(8,16,30,.92); border:1px solid #00f0ff; padding:6px 12px; border-radius:12px;
     white-space:nowrap; opacity:0; transition:opacity .2s; pointer-events:none; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
   #bubble:after{ content:""; position:absolute; left:50%; bottom:-8px; transform:translateX(-50%);
     border:6px solid transparent; border-top-color:rgba(8,16,30,.92); }
@@ -180,9 +180,10 @@ function animate(){
   // a reaction (think/point/happy...) wins over the base state, except mid-air or asleep
   // (the Qt side stops walking while Madzu acts, so it never slides)
   const shown = (acting && state!=='jump' && state!=='sleep') ? actName : state;
-  if(glbPet){ glbPet.update(shown, { t, jumpY, talking, acting: shown===actName, actSeq }); glbPet.root.rotation.y = puppy.rotation.y; }
+  if(glbPet){ glbPet.update(shown, { t, jumpY, talking, acting: shown===actName, actSeq, face }); glbPet.root.rotation.y = puppy.rotation.y; }
 
-  renderer.render(scene, camera);
+  // __renderEvery: offline frame-stepped recordings draw every Nth tick only
+  if (!(window.__renderEvery > 1 && t % window.__renderEvery)) renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
 // Real 3D model (madzu.glb) if present; procedural puppy above is the fallback.

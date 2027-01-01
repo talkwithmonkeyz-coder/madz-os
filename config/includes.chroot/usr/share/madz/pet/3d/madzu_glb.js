@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
+import { makePerformer } from './madzu_perform.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -102,11 +103,13 @@ function clipDriver(root, model, clips, cfg = {}, norm = null) {
   for (const st of cfg.once || []) if (byState[st]) {
     byState[st].setLoop(THREE.LoopOnce, 1); byState[st].clampWhenFinished = true; }
   // "lay": lie the whole model down (e.g. sleep) when its clip only sleeps standing up
-  const lay = new THREE.Group();
-  if (norm && cfg.lieDown) { root.add(lay); lay.add(norm); }
+  const lay = new THREE.Group(), perfGroup = new THREE.Group();
+  if (norm && (cfg.lieDown || cfg.perform)) { root.add(perfGroup); perfGroup.add(lay); lay.add(norm); }
+  // performance layer: bigger, livelier actions on top of the clips (madzu_perform.js)
+  const perf = cfg.perform && norm ? makePerformer(model, perfGroup) : null;
   const L = cfg.lieDown || {};
   let lie = 0;
-  let cur = null, seq = 0; const clock = new THREE.Clock();
+  let cur = null, seq = 0, seqPrev = 0; const clock = new THREE.Clock();
   return {
     kind: 'clips', root, cfg, clips: clips.map(c => c.name), states: Object.keys(byState),
     has: st => !!byState[st],
@@ -118,7 +121,10 @@ function clipDriver(root, model, clips, cfg = {}, norm = null) {
       else if (ctx.actSeq !== seq && ctx.acting) want.reset().play();   // same reaction asked again
       seq = ctx.actSeq;
       want.timeScale = st === 'sleep' && want === byState.sit ? 0.35 : 1;
-      mixer.update(Math.min(clock.getDelta(), 0.1));
+      const dt = Math.min(clock.getDelta(), 0.1);
+      mixer.update(dt);
+      if (perf && perf.ok) perf.apply(key, dt, ctx.acting && ctx.actSeq !== seqPrev, st === 'walk' || st === 'run', ctx.face || 1);
+      seqPrev = ctx.actSeq;
       // root motion extras that clips rarely include
       root.position.y = ctx.jumpY * (cfg.jumpLift ?? 1);
       if (!byState.walk && (st === 'walk' || st === 'run')) root.position.y += Math.abs(Math.sin(ctx.t * 0.3)) * 0.08;
